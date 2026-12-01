@@ -339,6 +339,33 @@ export function Step3() {
       </div>
 
       <div className="mt-3 space-y-2.5">{p.chapters.map(card)}</div>
+      <button
+        type="button"
+        onClick={() => {
+          const uid = () => Math.random().toString(36).slice(2, 9)
+          const epilogueAt = p.chapters.findIndex((c) => c.kind === 'epilogue')
+          const insertAt = epilogueAt >= 0 ? epilogueAt : p.chapters.length
+          const next = [...p.chapters]
+          next.splice(insertAt, 0, {
+            id: 'ch-' + uid(),
+            kind: 'part',
+            title: '새로운 장',
+            badges: ['실전'],
+            summary: '이 장에서 다룰 내용을 적어 주세요.',
+            change: '이 장을 읽고 달라질 점을 적어 주세요.',
+            sections: [
+              { id: 'sec-' + uid(), title: '새 절' },
+              { id: 'sec-' + uid(), title: '새 절 2' },
+            ],
+            body: '',
+            words: 0,
+          })
+          patch({ chapters: next, outlineConfirmed: false })
+        }}
+        className="mt-2 w-full rounded-xl border border-dashed border-ink-line py-2.5 text-[12.5px] font-semibold text-ink-mute transition hover:border-crimson/40 hover:text-crimson"
+      >
+        ＋ 장 추가
+      </button>
 
       <div className="mt-5 rounded-2xl border border-ink-line bg-white p-4">
         <p className="mb-1 text-[12.5px] font-semibold text-ink-soft">고칠 곳이 있나요</p>
