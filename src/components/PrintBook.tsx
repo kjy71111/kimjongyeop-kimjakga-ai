@@ -32,7 +32,7 @@ export function PrintBook({ project: p }: { project: BookProject }) {
       <style>{`@page { size: ${size.w}mm ${size.h}mm; margin: ${m}mm; }`}</style>
 
       {p.design.titlePage && (
-        <section className="print-page" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', minHeight: `${size.h - m * 2}mm` }}>
+        <section className="print-break" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', minHeight: `${size.h - m * 2}mm` }}>
           {p.cover.tagline && (
             <span style={{ display: 'inline-block', background: accent, color: '#fff', padding: '3px 10px', fontSize: '10pt', letterSpacing: '0.1em', marginBottom: '10mm', alignSelf: 'flex-start' }}>
               {p.cover.tagline}
@@ -45,7 +45,7 @@ export function PrintBook({ project: p }: { project: BookProject }) {
         </section>
       )}
 
-      <section className="print-page">
+      <section className="print-break">
         <h2 style={{ fontSize: '15pt', fontWeight: 700, borderBottom: '1px solid #ddd', paddingBottom: '3mm', marginBottom: '6mm' }}>목차</h2>
         <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
           {p.chapters.map((c, i) => (
@@ -60,7 +60,7 @@ export function PrintBook({ project: p }: { project: BookProject }) {
       </section>
 
       {p.chapters.map((c, i) => (
-        <section key={c.id} className="print-page" style={{ fontSize: '10.5pt', lineHeight: p.design.lineHeight }}>
+        <section key={c.id} className="print-chapter" style={{ fontSize: '10.5pt', lineHeight: p.design.lineHeight }}>
           <p style={{ fontSize: '9pt', letterSpacing: '0.16em', color: accent, fontWeight: 700, marginBottom: '2mm' }}>{chapterLabel(p, i)}</p>
           <h2 style={{ fontSize: '17pt', fontWeight: 700, margin: '0 0 6mm', lineHeight: 1.4 }}>{c.title}</h2>
           <Markdown text={c.body} className="print-body" />

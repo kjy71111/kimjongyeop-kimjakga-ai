@@ -121,23 +121,30 @@ body {
   .print-only {
     display: block !important;
   }
+  .print-only {
+    orphans: 2;
+    widows: 2;
+  }
   .print-only p,
   .print-only li {
-    font-size: 10.5pt !important;
-    line-height: 1.85 !important;
+    font-size: 10pt !important;
+    line-height: 1.78 !important;
     color: #1b1b1f !important;
     text-align: left !important;
   }
   .print-only h2 {
     break-after: avoid;
   }
-  .print-page {
+  .print-break {
     break-after: page;
     page-break-after: always;
   }
-  .print-page:last-child {
-    break-after: auto;
-    page-break-after: auto;
+  .print-chapter {
+    break-inside: auto;
+    margin-top: 12mm;
+  }
+  .print-chapter:first-of-type {
+    margin-top: 0;
   }
   a {
     color: inherit;
