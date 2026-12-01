@@ -468,7 +468,7 @@ const P_PRIN: Para[] = [
     `한 가지 주의할 점이 있습니다. 기준을 너무 촘촘하게 만들면 지키지 못합니다. 처음에는 세 개면 충분합니다. 지키면서 하나씩 조정하십시오. 기준은 완성해서 두는 것이 아니라, 쓰면서 고쳐 가는 것입니다.`,
 
   (c) => `원리는 단순합니다. ${j(c.obj, '은/는')} 줄이는 것이 아니라 고르는 일입니다. 고르는 기준이 생기면 매일의 판단이 사라지고, 판단이 사라지면 실천이 남습니다.`,
-  (c) => `${c.cause}. 이 문장이 이 책의 중심입니다. 원인을 정확히 짚으면 방법은 하나로 좁혀집니다. 반대로 원인을 비껴가면 방법만 늘어납니다.`,
+  (c) => `이유는 하나입니다. ${c.cause}. 이 문장이 이 책의 중심입니다. 원인을 정확히 짚으면 방법은 하나로 좁혀집니다. 반대로 원인을 비껴가면 방법만 늘어납니다.`,
   (c) => `기준을 세울 때는 세 가지만 정합니다. 무엇을 위해 하는지, 언제 멈출지, 무엇으로 확인할지. 이 셋이 없으면 어떤 방법도 오래가지 않습니다.`,
   (c) => `좋은 기준은 남이 알아볼 수 있어야 합니다. 머릿속에만 있는 기준은 다음 날 사라집니다. 종이에 적어 눈에 보이는 곳에 두십시오.`,
   (c) => `${c.reader}에게 필요한 건 더 많은 정보가 아닙니다. 지금 상황에서 버려도 되는 선택지를 알려주는 기준입니다.`,
@@ -489,7 +489,7 @@ const P_METH: Para[] = [
   (c) =>
     `2주가 지나면 한 번 돌아보십시오. 무엇이 쉬웠고 무엇이 어려웠는지, 예상과 무엇이 달랐는지. 이 회고가 다음 2주의 계획을 바꿉니다. 회고 없이 반복하면 같은 방법을 계속 쓰게 됩니다.`,
 
-  (c) => `첫 2주는 결과를 만들지 않습니다. 대신 ${j(c.action, '을/를')} 합니다. 이 행동의 목적은 성과가 아니라 판단의 근거를 만드는 것입니다.`,
+  (c) => `첫 2주는 결과를 만들지 않습니다. 대신 ‘${c.action}’ 하나만 합니다. 이 행동의 목적은 성과가 아니라 판단의 근거를 만드는 것입니다.`,
   (c) => `할 일은 세 개로 제한합니다. ${c.action}. 그리고 ${c.action2}. ${c.action3}. 이 이상은 하지 않습니다.`,
   (c) => `기록은 한 줄이면 충분합니다. 오늘 한 행동과 그 결과만 적습니다. 2주가 지나면 이 한 줄들이 내 상황의 지도가 됩니다.`,
   (c) =>
@@ -558,14 +558,27 @@ function poolFor(role: 'open' | 'diag' | 'prin' | 'meth' | 'main' | 'expand'): P
   }
 }
 
-function take(pool: Para[], c: Ctx, start: number, count: number): string[] {
+function sectionPool(title: string, role: 'open' | 'diag' | 'prin' | 'meth' | 'main' | 'expand'): Para[] {
+  if (/기록|체크|정리하는 방법|방법/.test(title)) return P_METH
+  if (/기준|질문/.test(title)) return P_PRIN
+  if (/이번 주|할 세|실행|2주/.test(title)) return P_METH
+  if (/장면|반복|원인|진단/.test(title)) return P_DIAG
+  if (/흔들|최소|유지/.test(title)) return P_MAIN
+  if (/달라|다음|확인|확장|옮기/.test(title)) return P_EXPAND
+  return poolFor(role)
+}
+
+function takeUnique(pool: Para[], c: Ctx, start: number, count: number, used: Set<string>): string[] {
   const out: string[] = []
   let i = 0
   let guard = 0
-  while (out.length < count && guard < pool.length * 3) {
+  while (out.length < count && guard < pool.length * 4) {
     const fn = pick(pool, start + i)
     const text = fn(c, start + i)
-    if (text) out.push(text)
+    if (text && !used.has(text)) {
+      used.add(text)
+      out.push(text)
+    }
     i++
     guard++
   }
@@ -576,11 +589,11 @@ export function writeChapter(p: BookProject, chapter: Chapter, index: number): s
   const c = buildContext(p)
   const field = getField(p.fieldId)
   const role = chapter.kind === 'prologue' ? 'open' : chapter.kind === 'epilogue' ? 'expand' : (['diag', 'prin', 'meth', 'main', 'expand'] as const)[Math.min(Math.max(index - 1, 0), 4)]
-  const depthCount = p.research.depth === 'light' ? 9 : p.research.depth === 'deep' ? 14 : 11
-  const paras = take(poolFor(role), c, c.n + index * 3, depthCount)
+  const used = new Set<string>()
 
   let md = ''
   if (chapter.kind === 'prologue') {
+    const paras = takeUnique(poolFor('open'), c, c.n + index * 3, 6, used)
     md = paras.slice(0, 5).join('\n\n')
     md +=
       '\n\n**이 책의 순서**\n\n' +
@@ -595,24 +608,22 @@ export function writeChapter(p: BookProject, chapter: Chapter, index: number): s
         .join('\n')
     md += `\n\n${paras[5] ?? ''}`
   } else if (chapter.kind === 'epilogue') {
-    md = paras.slice(0, 4).join('\n\n')
+    const paras = takeUnique(poolFor('expand'), c, c.n + index * 3, 4, used)
+    md = paras.join('\n\n')
     md += `\n\n이 책에서 가장 중요한 문장을 다시 적습니다. ${j(c.core, '은/는')} 재능이 아니라 순서의 문제입니다. 오늘 하나를 정했다면, 이 책의 역할은 끝났습니다.`
   } else {
-    const intro = [paras[0], paras[1]]
-    const rest = paras.slice(2)
+    const intro = takeUnique(poolFor(role), c, c.n + index * 3, 2, used)
     const sections = chapter.sections.length ? chapter.sections : [{ id: 's', title: '본문' }]
-    let k = 0
     md = intro.join('\n\n')
-    for (const sec of sections) {
-      md += `\n\n## ${sec.title}\n\n`
-      const a = rest[k++]
-      const b = rest[k++]
-      md += [a, b].filter(Boolean).join('\n\n')
-    }
+    sections.forEach((sec, si) => {
+      const paras = takeUnique(sectionPool(sec.title, role), c, c.n + index * 5 + si * 2, 3, used)
+      md += `\n\n## ${sec.title}\n\n` + paras.join('\n\n')
+    })
     const scene = pick(field.lex.scenes, c.n + index)
     md += `\n\n> **독자 사례** — ${scene}`
     md += `\n\n**이번 주에 해볼 것**\n\n` + [c.action, c.action2, c.action3].map((a) => `- ${a}`).join('\n')
-    md += `\n\n${rest[k] ?? paras[paras.length - 1]}`
+    const closing = takeUnique(poolFor(role), c, c.n + index * 7 + 3, 1, used)[0]
+    md += `\n\n${closing ?? ''}`
   }
 
   // 인터뷰 답변을 장마다 하나씩 반영
