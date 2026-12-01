@@ -94,6 +94,8 @@ async function readError(res: Response, who: string): Promise<string> {
     detail = await res.text().catch(() => '')
   }
   if (res.status === 401 || res.status === 403) return `${who} 키가 거부되었어요. 키를 다시 확인해 주세요. (${res.status})`
+  if (res.status === 400 && /api key not valid|invalid_api_key|incorrect api key/i.test(detail)) return `${who} 키가 올바르지 않아요. 키를 다시 확인해 주세요. (400)`
+  if (res.status === 404) return `${who}에서 모델을 찾지 못했어요. 모델 이름을 확인해 주세요. (404)`
   if (res.status === 429) return `${who} 사용 한도에 걸렸어요. 잠시 뒤 다시 시도해 주세요. (429)`
   return `${who} 오류 ${res.status}: ${detail.slice(0, 160)}`
 }
