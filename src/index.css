@@ -1,0 +1,146 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --accent: #d93a2f;
+  --accent-soft: #fdecea;
+  color-scheme: light;
+}
+
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: #fbf9f5;
+  color: #17181c;
+}
+
+body {
+  font-family: 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;
+  word-break: keep-all;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+#root {
+  min-height: 100vh;
+}
+
+::selection {
+  background: #ffd9d3;
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-[15px] font-semibold transition select-none;
+  }
+  .btn-primary {
+    @apply btn bg-crimson text-white shadow-[0_10px_24px_-14px_rgba(217,58,47,0.9)] hover:bg-crimson-deep active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-[#e7c9c5] disabled:shadow-none;
+  }
+  .btn-ghost {
+    @apply btn border border-ink-line bg-white text-ink-soft hover:border-ink-mute/50 hover:text-ink;
+  }
+  .btn-quiet {
+    @apply btn bg-paper-warm text-ink-soft hover:bg-[#ece7de];
+  }
+  .card {
+    @apply rounded-2xl border border-ink-line bg-paper-card shadow-card;
+  }
+  .field {
+    @apply w-full rounded-xl border border-ink-line bg-white px-4 py-3 text-[15px] text-ink outline-none transition placeholder:text-ink-mute/70 focus:border-crimson focus:ring-4 focus:ring-crimson/10;
+  }
+  .label {
+    @apply mb-2 block text-[13px] font-semibold tracking-tight text-ink-soft;
+  }
+  .chip {
+    @apply inline-flex items-center gap-1 rounded-full border border-ink-line bg-white px-2.5 py-1 text-[11px] font-semibold text-ink-mute;
+  }
+  .eyebrow {
+    @apply text-[12px] font-bold uppercase tracking-[0.14em] text-crimson;
+  }
+  .h1 {
+    @apply font-serif text-[26px] leading-[1.35] font-bold tracking-tight text-ink sm:text-[30px];
+  }
+  .h2 {
+    @apply font-serif text-[20px] leading-snug font-bold tracking-tight text-ink;
+  }
+  .prose-book p {
+    @apply mb-4 text-[15.5px] leading-[1.95] text-ink-soft;
+  }
+}
+
+.scrollbar-thin {
+  scrollbar-width: thin;
+  scrollbar-color: #d8d3ca transparent;
+}
+.scrollbar-thin::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.scrollbar-thin::-webkit-scrollbar-thumb {
+  background: #d8d3ca;
+  border-radius: 999px;
+}
+
+.skeleton {
+  background: linear-gradient(90deg, #f1ece4 0%, #faf7f2 40%, #f1ece4 80%);
+  background-size: 320px 100%;
+  animation: shimmer 1.2s linear infinite;
+}
+
+/* ---------- book preview ---------- */
+.book-page {
+  background: #fff;
+  color: #1b1b1f;
+}
+
+.book-page p {
+  margin: 0 0 0.9em;
+  text-align: left;
+}
+
+/* ---------- print ---------- */
+.print-only {
+  display: none;
+}
+
+@media print {
+  html,
+  body {
+    background: #fff !important;
+  }
+  .app-shell,
+  .no-print {
+    display: none !important;
+  }
+  .print-only {
+    display: block !important;
+  }
+  .print-only p,
+  .print-only li {
+    font-size: 10.5pt !important;
+    line-height: 1.85 !important;
+    color: #1b1b1f !important;
+    text-align: left !important;
+  }
+  .print-only h2 {
+    break-after: avoid;
+  }
+  .print-page {
+    break-after: page;
+    page-break-after: always;
+  }
+  .print-page:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+}

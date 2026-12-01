@@ -1,0 +1,137 @@
+import { Cover } from '../components/Cover'
+import { PAPER, bookFont, marginMm } from '../components/PrintBook'
+import { buildHtml, buildMarkdown, buildTxt, downloadText, safeName } from '../lib/export'
+import { useStore } from '../store'
+
+export function Step8({ onDetail, onAddons }: { onDetail: () => void; onAddons: () => void }) {
+  const { project: p, patch, goStep, toast } = useStore()
+  const totalChars = p.chapters.reduce((s, c) => s + c.words, 0)
+  const written = p.chapters.filter((c) => c.body.trim()).length
+  const name = safeName(p.cover.title || p.title)
+  const size = PAPER[p.design.size]
+
+  return (
+    <div className="mx-auto w-full max-w-[820px]">
+      <div className="mb-3 flex items-center gap-2 text-[12px] text-ink-mute">
+        <button type="button" className="rounded p-1 hover:bg-paper-warm" onClick={() => goStep(7, 1)} aria-label="이전 단계">
+          ‹
+        </button>
+        <span className="font-semibold text-ink-soft">8단계 완성 파일</span>
+      </div>
+
+      <div className="flex items-start gap-3">
+        <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-leaf text-[12px] text-white">✓</span>
+        <div>
+          <h1 className="h1">책이 완성됐어요</h1>
+          <p className="mt-1 text-[13px] text-ink-mute">
+            {p.cover.title || p.title} · {p.chapters.length}장 · {totalChars.toLocaleString('ko-KR')}자
+          </p>
+        </div>
+      </div>
+
+      <div className="mt-6 grid gap-5 sm:grid-cols-[180px_1fr]">
+        <div>
+          <div className="overflow-hidden rounded-lg border border-ink-line shadow-card">
+            <Cover cover={p.cover} />
+          </div>
+        </div>
+        <div className="space-y-3">
+          <div className="grid grid-cols-3 gap-2">
+            {[
+              { n: p.chapters.length, l: '장' },
+              { n: written, l: '완성된 장' },
+              { n: totalChars, l: '글자' },
+            ].map((s) => (
+              <div key={s.l} className="rounded-xl border border-ink-line bg-white px-3 py-3">
+                <p className="font-serif text-[20px] font-bold leading-none text-ink">{s.n.toLocaleString('ko-KR')}</p>
+                <p className="mt-1.5 text-[11px] text-ink-mute">{s.l}</p>
+              </div>
+            ))}
+          </div>
+          <div className="rounded-xl border border-ink-line bg-white px-4 py-3 text-[12px] leading-relaxed text-ink-soft">
+            판형 {size.label} · 여백 {marginMm(p.design.margin)}mm · {bookFont(p.design.font).includes('Sans') ? '고딕' : p.design.font === 'batang' ? '바탕' : '명조'}
+            <br />
+            인쇄 창에서 ‘PDF로 저장’을 고르면 판매용 파일이 돼요.
+          </div>
+        </div>
+      </div>
+
+      <div className="mt-6 grid gap-2.5 sm:grid-cols-2">
+        <button
+          type="button"
+          className="btn-primary sm:col-span-2"
+          onClick={() => {
+            toast('인쇄 창이 열려요. 대상에서 ‘PDF로 저장’을 골라 주세요.')
+            setTimeout(() => window.print(), 350)
+          }}
+        >
+          🖨 인쇄 · PDF로 저장
+        </button>
+        <button
+          type="button"
+          className="btn-ghost"
+          onClick={() => {
+            downloadText(`${name}.md`, buildMarkdown(p), 'text/markdown;charset=utf-8')
+            toast('Markdown 파일을 내려받았어요.')
+          }}
+        >
+          .md 내려받기
+        </button>
+        <button
+          type="button"
+          className="btn-ghost"
+          onClick={() => {
+            downloadText(`${name}.html`, buildHtml(p), 'text/html;charset=utf-8')
+            toast('HTML 파일을 내려받았어요.')
+          }}
+        >
+          .html 내려받기
+        </button>
+        <button
+          type="button"
+          className="btn-ghost"
+          onClick={() => {
+            downloadText(`${name}.txt`, buildTxt(p), 'text/plain;charset=utf-8')
+            toast('텍스트 파일을 내려받았어요.')
+          }}
+        >
+          .txt 내려받기
+        </button>
+        <button type="button" className="btn-quiet" onClick={() => goStep(4, 5)}>
+          원고 더 고치기
+        </button>
+      </div>
+
+      <div className="mt-7 rounded-2xl border border-ink-line bg-paper-warm p-5">
+        <p className="text-[12px] font-semibold text-ink-soft">이 책으로 더 할 수 있는 일</p>
+        <p className="mt-1 text-[12.5px] leading-relaxed text-ink-mute">
+          완성된 책을 그대로 써서 판매 상세페이지와 추가 상품(워크시트·체크리스트)을 만들 수 있어요.
+        </p>
+        <div className="mt-3 grid gap-2 sm:grid-cols-2">
+          <button type="button" className="btn-ghost" onClick={onDetail}>
+            📄 상세페이지 만들기
+          </button>
+          <button type="button" className="btn-ghost" onClick={onAddons}>
+            🎁 추가 상품 기획하기
+          </button>
+        </div>
+      </div>
+
+      <div className="mt-6 flex items-center gap-3">
+        <button type="button" className="btn-ghost shrink-0" onClick={() => goStep(7, 1)}>
+          이전
+        </button>
+        <button
+          type="button"
+          className="btn-primary flex-1"
+          onClick={() => {
+            patch((prev) => ({ cover: { ...prev.cover, title: prev.cover.title || prev.title }, updatedAt: Date.now() }))
+            toast('저장했어요. 왼쪽 ‘내 책 목록’에서 다시 열 수 있어요.')
+          }}
+        >
+          이 책 저장하기
+        </button>
+      </div>
+    </div>
+  )
+}

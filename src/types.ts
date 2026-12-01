@@ -1,0 +1,191 @@
+export type Relation = 'done' | 'doing' | 'interested'
+
+export type Demand = 'very-high' | 'high' | 'global'
+
+export interface NicheCard {
+  title: string
+  sub: string
+}
+
+export interface Angle {
+  head: string
+  sub: string
+  hook: string
+}
+
+export interface Lexicon {
+  readers: string[]
+  pains: string[]
+  causes: string[]
+  objects: string[]
+  actions: string[]
+  metrics: string[]
+  scenes: string[]
+  myths: string[]
+  wins: string[]
+  angles: Angle[]
+}
+
+export interface FieldDef {
+  id: string
+  label: string
+  emoji: string
+  desc: string
+  niches: NicheCard[]
+  lex: Lexicon
+}
+
+export interface TopicIdea {
+  id: string
+  title: string
+  subtitle: string
+  demand: Demand
+  badges: string[]
+  target: string
+  hook: string
+  outline: string[]
+  rank: number
+}
+
+export interface Section {
+  id: string
+  title: string
+}
+
+export type ChapterKind = 'prologue' | 'part' | 'epilogue'
+
+export interface Chapter {
+  id: string
+  kind: ChapterKind
+  title: string
+  badges: string[]
+  summary: string
+  change: string
+  sections: Section[]
+  body: string
+  words: number
+}
+
+export interface ResearchStats {
+  videos: number
+  comments: number
+  papers: number
+}
+
+export interface EvidenceItem {
+  label: string
+  kind: string
+  note: string
+}
+
+export interface ResearchReport {
+  stats: ResearchStats
+  insight: string
+  summary: string
+  painPoints: string[]
+  evidence: EvidenceItem[]
+  differentiators: string[]
+  keywords: string[]
+}
+
+export interface CoverSpec {
+  title: string
+  subtitle: string
+  author: string
+  style: CoverStyleId
+  tagline: string
+}
+
+export type CoverStyleId = 'modern-white' | 'deep-navy' | 'crimson' | 'forest' | 'sand' | 'ink-serif'
+
+export type PaperSize = 'a4' | 'b5' | 'ebook'
+
+export interface DesignSpec {
+  size: PaperSize
+  font: 'serif' | 'sans' | 'batang'
+  margin: 'narrow' | 'normal' | 'wide'
+  accent: string
+  lineHeight: number
+  titlePage: boolean
+}
+
+export interface DetailPage {
+  headline: string
+  subhead: string
+  promises: string[]
+  story: string[]
+  forWhom: string[]
+  faq: { q: string; a: string }[]
+  price: string
+  cta: string
+}
+
+export interface AddonProduct {
+  kind: string
+  title: string
+  purpose: string
+  items: string[]
+}
+
+export interface AddonBundle {
+  intro: string
+  products: AddonProduct[]
+  bundleTitle: string
+  bundleCopy: string
+  price: string
+}
+
+export interface InterviewAnswer {
+  q: string
+  a: string
+}
+
+export interface BookProject {
+  id: string
+  createdAt: number
+  updatedAt: number
+  title: string
+  step: number
+  subStep: number
+  fieldId: string
+  customFieldLabel: string
+  niche: string
+  relation: Relation | null
+  experience: string
+  mixGlobal: boolean
+  topics: TopicIdea[]
+  selectedTopicId: string | null
+  research: {
+    youtube: boolean
+    papers: boolean
+    depth: 'light' | 'normal' | 'deep'
+    ownMaterial: string
+    done: boolean
+    report: ResearchReport | null
+  }
+  interview: InterviewAnswer[]
+  interviewSkipped: boolean
+  outlineConfirmed: boolean
+  chapters: Chapter[]
+  writeMode: 'one' | 'all' | null
+  voiceSample: string
+  ownManuscript: string
+  tone: 'friendly' | 'expert' | 'workbook'
+  polish: { readability: boolean; summaryBox: boolean; appliedAt: number | null }
+  cover: CoverSpec
+  design: DesignSpec
+  detailPage: DetailPage | null
+  addons: AddonBundle | null
+}
+
+export type AiProvider = 'demo' | 'gemini' | 'anthropic' | 'openai'
+
+export interface AiSettings {
+  provider: AiProvider
+  geminiKey: string
+  geminiModel: string
+  anthropicKey: string
+  anthropicModel: string
+  openaiKey: string
+  openaiModel: string
+}

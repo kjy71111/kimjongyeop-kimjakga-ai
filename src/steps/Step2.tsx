@@ -1,0 +1,281 @@
+import { useState } from 'react'
+import { SubStepBar, Spin, Toggle, Badge } from '../components/ui'
+import { generateResearch } from '../engine/demo'
+import { aiResearch, isAiReady } from '../engine/ai'
+import { useStore } from '../store'
+import type { ResearchReport } from '../types'
+
+const DEPTHS = [
+  { id: 'light' as const, label: '가볍게', desc: '핵심만 빠르게 · 1분쯤' },
+  { id: 'normal' as const, label: '보통', desc: '근거와 사례까지 · 2분쯤' },
+  { id: 'deep' as const, label: '깊게', desc: '원인·사례를 여러 층으로 · 3분쯤' },
+]
+
+export function Step2() {
+  const { project: p, patch, goStep, ai, toast } = useStore()
+  const [researching, setResearching] = useState(false)
+  const [editingTopic, setEditingTopic] = useState(false)
+  const [showMaterial, setShowMaterial] = useState(!!p.research.ownMaterial)
+  const topic = p.topics.find((t) => t.id === p.selectedTopicId) ?? p.topics[0]
+
+  async function runResearch() {
+    if (!topic || researching) return
+    setResearching(true)
+    try {
+      const report = isAiReady(ai) ? await aiResearch(p, topic, ai) : await new Promise<ResearchReport>((r) => setTimeout(() => r(generateResearch(p, topic)), 1700))
+      patch({ research: { ...p.research, done: true, report }, subStep: 2 })
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : '자료 조사를 완료하지 못했어요.'
+      toast(`${msg} 시범 모드 결과로 채웠어요.`)
+      patch({ research: { ...p.research, done: true, report: generateResearch(p, topic) }, subStep: 2 })
+    } finally {
+      setResearching(false)
+    }
+  }
+
+  async function onFile(file: File | undefined) {
+    if (!file) return
+    if (file.size > 2_000_000) {
+      toast('2MB 이하 파일만 붙일 수 있어요. 내용을 복사해 붙여넣어 주세요.')
+      return
+    }
+    const text = await file.text()
+    patch({ research: { ...p.research, ownMaterial: text.slice(0, 20000) } })
+    setShowMaterial(true)
+    toast(`${file.name} 내용을 반영했어요.`)
+  }
+
+  if (p.subStep >= 2 && p.research.report) {
+    const r = p.research.report
+    return (
+      <div className="mx-auto w-full max-w-[720px]">
+        <div className="mb-3 flex items-center gap-2 text-[12px] text-ink-mute">
+          <button type="button" className="rounded p-1 hover:bg-paper-warm" onClick={() => patch({ subStep: 1 })} aria-label="이전">
+            ‹
+          </button>
+          <span className="font-semibold text-ink-soft">2단계 자료 조사</span>
+          <span>·</span>
+          <span>보고서</span>
+        </div>
+        <SubStepBar total={2} current={2} />
+
+        <div className="flex items-start gap-2.5">
+          <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-leaf text-[12px] text-white">✓</span>
+          <div>
+            <h1 className="h1">자료 조사가 끝났어요</h1>
+            <p className="mt-1 text-[13px] text-ink-mute">
+              영상 {r.stats.videos}개 · 댓글 {r.stats.comments}개 · 논문 {r.stats.papers}편
+            </p>
+          </div>
+        </div>
+
+        <div className="mt-5 grid grid-cols-3 gap-2.5">
+          {[
+            { n: r.stats.videos, label: '영상' },
+            { n: r.stats.comments, label: '댓글' },
+            { n: r.stats.papers, label: '논문' },
+          ].map((s) => (
+            <div key={s.label} className="rounded-2xl border border-ink-line bg-white px-4 py-4">
+              <p className="font-serif text-[26px] font-bold leading-none text-ink">{s.n}</p>
+              <p className="mt-2 text-[11.5px] text-ink-mute">{s.label}</p>
+            </div>
+          ))}
+        </div>
+
+        <p className="mt-3 rounded-xl bg-paper-warm px-4 py-3 text-[12px] leading-relaxed text-ink-mute">
+          {p.research.papers
+            ? '유튜브 댓글과 연구 자료를 함께 모았어요. 인용한 연구는 원문을 확인한 뒤 사용해 주세요.'
+            : '유튜브 댓글을 중심으로 모았어요. 논문을 켜면 근거를 더 붙일 수 있어요.'}
+          {!isAiReady(ai) && ' (시범 모드에서는 예시 수치와 문장으로 채워집니다)'}
+        </p>
+
+        <div className="mt-4 rounded-2xl border border-ink-line bg-white p-5">
+          <p className="text-[12px] font-semibold text-ink-soft">리서치 지도</p>
+          <h2 className="mt-1 font-serif text-[17px] font-bold text-ink">통합 인사이트</h2>
+          <p className="mt-3 text-[13.5px] leading-[1.9] text-ink-soft">{r.insight}</p>
+
+          <div className="mt-5 grid gap-4 sm:grid-cols-2">
+            <div>
+              <p className="mb-2 text-[11.5px] font-bold text-crimson">독자의 진짜 고민</p>
+              <ul className="space-y-1.5">
+                {r.painPoints.slice(0, 5).map((x) => (
+                  <li key={x} className="flex gap-1.5 text-[12.5px] leading-relaxed text-ink-soft">
+                    <span className="mt-[7px] h-1 w-1 shrink-0 rounded-full bg-crimson/60" />
+                    <span>{x}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div>
+              <p className="mb-2 text-[11.5px] font-bold text-leaf">이 책의 차별화 포인트</p>
+              <ul className="space-y-1.5">
+                {r.differentiators.map((x) => (
+                  <li key={x} className="flex gap-1.5 text-[12.5px] leading-relaxed text-ink-soft">
+                    <span className="mt-[7px] h-1 w-1 shrink-0 rounded-full bg-leaf/60" />
+                    <span>{x}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+
+          <div className="mt-5 space-y-2">
+            {r.evidence.map((e) => (
+              <div key={e.label} className="rounded-xl border border-ink-line bg-paper/60 px-4 py-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge tone="navy">{e.kind}</Badge>
+                  <p className="text-[12.5px] font-semibold text-ink">{e.label}</p>
+                </div>
+                <p className="mt-1.5 text-[12px] leading-relaxed text-ink-mute">{e.note}</p>
+              </div>
+            ))}
+          </div>
+
+          <div className="mt-4 flex flex-wrap gap-1.5">
+            {r.keywords.slice(0, 8).map((k) => (
+              <span key={k} className="chip">
+                #{k}
+              </span>
+            ))}
+          </div>
+        </div>
+
+        <div className="mt-8 flex items-center gap-3">
+          <button type="button" className="btn-ghost shrink-0" onClick={() => patch({ subStep: 1 })}>
+            이전
+          </button>
+          <button type="button" className="btn-primary flex-1" onClick={() => goStep(3, 1)}>
+            목차 짜러 가기
+          </button>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="mx-auto w-full max-w-[720px]">
+      <div className="mb-3 flex items-center gap-2 text-[12px] text-ink-mute">
+        <button type="button" className="rounded p-1 hover:bg-paper-warm" onClick={() => goStep(1, 6)} aria-label="이전 단계">
+          ‹
+        </button>
+        <span className="font-semibold text-ink-soft">2단계 자료 조사</span>
+        <span>·</span>
+        <span>조사 방법</span>
+      </div>
+      <SubStepBar total={2} current={1} />
+
+      <h1 className="h1">
+        어떤 자료를 모아
+        <br className="sm:hidden" /> 드릴까요?
+      </h1>
+      <p className="mt-2 text-[14px] leading-relaxed text-ink-mute">많이 볼수록 책에 살이 붙어요. 필요한 만큼만 고르세요.</p>
+
+      <div className="mt-5 rounded-2xl border border-ink-line bg-white px-5 py-4">
+        <p className="text-[11.5px] font-semibold text-ink-mute">조사할 주제</p>
+        {editingTopic ? (
+          <div className="mt-2">
+            <input
+              className="field"
+              value={p.title}
+              onChange={(e) => patch((prev) => ({ title: e.target.value, cover: { ...prev.cover, title: e.target.value } }))}
+            />
+            <button type="button" className="mt-2 text-[12px] font-semibold text-crimson" onClick={() => setEditingTopic(false)}>
+              저장
+            </button>
+          </div>
+        ) : (
+          <div className="mt-1 flex items-start justify-between gap-3">
+            <p className="text-[14px] font-bold leading-snug text-ink">{p.title || topic?.title}</p>
+            <button type="button" className="shrink-0 rounded-lg bg-paper-warm px-2.5 py-1 text-[11.5px] font-semibold text-ink-soft" onClick={() => setEditingTopic(true)}>
+              주제 글 고치기
+            </button>
+          </div>
+        )}
+      </div>
+
+      <p className="mb-2 mt-6 text-[13px] font-semibold text-ink-soft">어디서 모을까요</p>
+      <div className="space-y-2.5">
+        <Toggle
+          checked={p.research.youtube}
+          onChange={(v) => patch({ research: { ...p.research, youtube: v, done: false } })}
+          title="유튜브 댓글"
+          desc="인기 영상 6개에서 독자가 실제로 하는 말을 모아요"
+        />
+        <Toggle
+          checked={p.research.papers}
+          onChange={(v) => patch({ research: { ...p.research, papers: v, done: false } })}
+          title="전 세계 논문"
+          desc="연구 결과를 찾아 믿을 만한 근거로 써요"
+        />
+      </div>
+
+      <p className="mb-2 mt-6 text-[13px] font-semibold text-ink-soft">얼마나 깊게 볼까요</p>
+      <div className="grid grid-cols-3 gap-2 rounded-2xl border border-ink-line bg-white p-1.5">
+        {DEPTHS.map((d) => {
+          const active = p.research.depth === d.id
+          return (
+            <button
+              key={d.id}
+              type="button"
+              onClick={() => patch({ research: { ...p.research, depth: d.id, done: false } })}
+              className={`rounded-xl px-2 py-2.5 text-center transition ${active ? 'bg-paper-warm shadow-sm' : 'hover:bg-paper'}`}
+            >
+              <span className={`block text-[13px] font-bold ${active ? 'text-ink' : 'text-ink-mute'}`}>{d.label}</span>
+            </button>
+          )
+        })}
+      </div>
+      <p className="mt-2 text-[11.5px] text-ink-mute">{DEPTHS.find((d) => d.id === p.research.depth)?.desc}</p>
+
+      <p className="mb-2 mt-6 text-[13px] font-semibold text-ink-soft">따로 모아 둔 자료가 있다면</p>
+      {showMaterial ? (
+        <div className="rounded-2xl border border-ink-line bg-white p-4">
+          <textarea
+            className="field min-h-[120px] resize-y leading-relaxed"
+            placeholder="블로그 글, 상담 메모, 기존 원고 등 아무 내용이나 붙여넣어 주세요."
+            value={p.research.ownMaterial}
+            onChange={(e) => patch({ research: { ...p.research, ownMaterial: e.target.value, done: false } })}
+          />
+          <div className="mt-2 flex items-center justify-between">
+            <label className="cursor-pointer text-[12px] font-semibold text-ink-soft hover:text-crimson">
+              파일 올리기 (.txt, .md)
+              <input type="file" accept=".txt,.md,text/plain,text/markdown" className="hidden" onChange={(e) => onFile(e.target.files?.[0])} />
+            </label>
+            <span className="text-[11.5px] text-ink-mute">{p.research.ownMaterial.length.toLocaleString('ko-KR')}자</span>
+          </div>
+        </div>
+      ) : (
+        <button
+          type="button"
+          onClick={() => setShowMaterial(true)}
+          className="flex w-full items-center gap-3 rounded-2xl border border-dashed border-ink-line bg-white px-5 py-5 text-left transition hover:border-crimson/40 hover:bg-crimson-tint/30"
+        >
+          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-paper-warm text-[15px] text-ink-mute">+</span>
+          <span>
+            <span className="block text-[13.5px] font-semibold text-ink">내 자료 붙여넣기</span>
+            <span className="mt-0.5 block text-[11.5px] text-ink-mute">직접 모은 자료나 다른 곳에서 한 조사를 넣으면 가장 먼저 근거로 써요</span>
+          </span>
+        </button>
+      )}
+
+      <div className="mt-8 flex items-center gap-3">
+        <button type="button" className="btn-ghost shrink-0" onClick={() => goStep(1, 6)}>
+          이전
+        </button>
+        <button type="button" className="btn-primary flex-1" onClick={runResearch} disabled={researching || (!p.research.youtube && !p.research.papers && !p.research.ownMaterial.trim())}>
+          {researching ? (
+            <>
+              <Spin className="h-4 w-4 border-white/40 border-t-white" />
+              자료를 모으고 있어요
+            </>
+          ) : (
+            '자료 조사 시작'
+          )}
+        </button>
+      </div>
+      {researching && (
+        <p className="mt-3 text-center text-[12px] text-ink-mute">댓글을 읽고, 근거를 고르고, 인사이트를 정리하는 중이에요.</p>
+      )}
+    </div>
+  )
+}
