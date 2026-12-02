@@ -1,6 +1,8 @@
+import { useState } from 'react'
 import { Cover } from '../components/Cover'
 import { PAPER, bookFont, marginMm } from '../components/PrintBook'
 import { buildHtml, buildMarkdown, buildTxt, downloadText, safeName } from '../lib/export'
+import { buildBookPdf, savePdfFile } from '../lib/bookPdf'
 import { useStore } from '../store'
 
 export function Step8({ onDetail, onAddons }: { onDetail: () => void; onAddons: () => void }) {
@@ -9,6 +11,28 @@ export function Step8({ onDetail, onAddons }: { onDetail: () => void; onAddons: 
   const written = p.chapters.filter((c) => c.body.trim()).length
   const name = safeName(p.cover.title || p.title)
   const size = PAPER[p.design.size]
+  const [busy, setBusy] = useState(false)
+  const [progress, setProgress] = useState({ done: 0, total: 0 })
+
+  async function makePdf() {
+    if (busy) return
+    setBusy(true)
+    setProgress({ done: 0, total: 0 })
+    try {
+      const { blob, pages } = await buildBookPdf(p, (prog) => setProgress(prog))
+      const how = await savePdfFile(blob, `${name}.pdf`)
+      const mb = blob.size / (1024 * 1024)
+      const sizeLabel = mb >= 1 ? `${mb.toFixed(1)}MB` : `${Math.max(1, Math.round(blob.size / 1024))}KB`
+      if (how === 'share') toast(`PDF ${pages}쪽을 만들었어요. 공유 화면에서 ‘파일에 저장’을 골라 주세요.`)
+      else if (how === 'open') toast(`PDF ${pages}쪽을 새 창에서 열었어요. 화면에서 저장해 주세요.`)
+      else toast(`PDF ${pages}쪽(${sizeLabel})을 내려받았어요.`)
+    } catch (err) {
+      console.error('[bookPdf]', err)
+      toast('PDF를 만들지 못했어요. 잠시 뒤 다시 시도해 주세요.')
+    } finally {
+      setBusy(false)
+    }
+  }
 
   return (
     <div className="mx-auto w-full max-w-[820px]">
@@ -51,21 +75,32 @@ export function Step8({ onDetail, onAddons }: { onDetail: () => void; onAddons: 
           <div className="rounded-xl border border-ink-line bg-white px-4 py-3 text-[12px] leading-relaxed text-ink-soft">
             판형 {size.label} · 여백 {marginMm(p.design.margin)}mm · {bookFont(p.design.font).includes('Sans') ? '고딕' : p.design.font === 'batang' ? '바탕' : '명조'}
             <br />
-            인쇄 창에서 ‘PDF로 저장’을 고르면 판매용 파일이 돼요.
+            ‘PDF 파일 내려받기’를 누르면 판매용 PDF가 바로 저장돼요. 휴대폰에서도 됩니다.
           </div>
         </div>
       </div>
 
       <div className="mt-6 grid gap-2.5 sm:grid-cols-2">
+        <button type="button" className="btn-primary sm:col-span-2" disabled={busy} onClick={makePdf}>
+          {busy ? (
+            <>
+              <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" aria-hidden />
+              PDF 만드는 중{progress.total ? ` ${progress.done}/${progress.total}쪽` : '…'}
+            </>
+          ) : (
+            '📥 PDF 파일 내려받기'
+          )}
+        </button>
         <button
           type="button"
-          className="btn-primary sm:col-span-2"
+          className="btn-ghost hidden sm:inline-flex"
+          disabled={busy}
           onClick={() => {
-            toast('인쇄 창이 열려요. 대상에서 ‘PDF로 저장’을 골라 주세요.')
+            toast('인쇄 창에서 ‘PDF로 저장’을 고를 수 있어요. (PC)')
             setTimeout(() => window.print(), 350)
           }}
         >
-          🖨 인쇄 · PDF로 저장
+          🖨 인쇄하기
         </button>
         <button
           type="button"
