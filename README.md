@@ -30,6 +30,15 @@
 
 ## 개발
 
+준비물: **Node.js 20 이상**(LTS 권장), npm. Windows·macOS·Linux 모두 같은 순서로 설치합니다.
+
+1. 저장소 받기: `git clone https://github.com/kjy71111/kimjongyeop-kimjakga-ai.git`
+2. 폴더로 이동한 뒤 `npm install` (`--force` 불필요. 운영체제에 맞는 빌드 도구가 자동으로 골라집니다)
+3. `npm run dev` 후 브라우저에서 http://localhost:5173 열기
+4. 배포용 빌드는 `npm run build` → `dist/`
+
+API 키는 `.env`에 두지 않습니다. 앱 안 `AI 연결 설정`에서 넣으며, 키 없이도 시범 모드로 동작합니다.
+
 ```bash
 npm install
 npm run dev      # http://localhost:5173
