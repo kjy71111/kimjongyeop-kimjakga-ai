@@ -257,6 +257,7 @@ export function generateResearch(p: BookProject, topic: TopicIdea): ResearchRepo
 
   return {
     stats: buildStats(p, false),
+    origin: 'demo',
     insight,
     summary: `‘${topic.title}’의 핵심은 ${j(c.core, '을/를')} 잘하는 방법이 아니라, 지금 무엇을 먼저 바꿀지 정하는 데 있습니다. ${c.pain}는 대개 ${c.cause}. 그래서 이 책은 진단 → 기준 → 실행 → 유지 → 확장의 다섯 단계로 구성합니다.`,
     painPoints,

@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { Spin, Toggle, Markdown, Badge } from '../components/ui'
+import { Spin, Toggle, Markdown, Badge, ProgressBar } from '../components/ui'
 import { polishChapters, generateOutline } from '../engine/demo'
-import { aiPolish, isAiReady } from '../engine/ai'
+import { aiPolishChapter, isAiReady } from '../engine/ai'
 import { countChars } from '../lib/text'
 import { useStore } from '../store'
 
@@ -14,34 +14,60 @@ const TONES = [
 export function Step5() {
   const { project: p, patch, goStep, ai, toast } = useStore()
   const [working, setWorking] = useState(false)
+  const [progress, setProgress] = useState<{ done: number; total: number; title: string } | null>(null)
+  /** 장 id → 실패 이유. 실패한 장은 원문을 그대로 둔다. */
+  const [failed, setFailed] = useState<Record<string, string>>({})
   const [previewId, setPreviewId] = useState<string>(p.chapters[1]?.id ?? p.chapters[0]?.id ?? '')
   const after = p.chapters.reduce((s, c) => s + c.words, 0)
   const preview = p.chapters.find((c) => c.id === previewId) ?? p.chapters[0]
 
-  async function apply() {
+  /**
+   * AI 모드: 장마다 따로 호출한다(원고 전체를 한 번에 보내지 않음).
+   * 실패·잘림·분량 급감은 적용하지 않고 원문을 지킨 뒤 '실패한 장만 다시' 할 수 있게 남긴다.
+   */
+  async function apply(onlyIds?: string[]) {
     if (working) return
     setWorking(true)
     try {
-      if (isAiReady(ai)) {
-        const map = await aiPolish(p, ai)
-        const chapters = p.chapters.map((c) => {
-          const body = map[c.id] ?? c.body
-          return { ...c, body, words: countChars(body) }
-        })
-        patch({ chapters, polish: { ...p.polish, appliedAt: Date.now() } })
-      } else {
+      if (!isAiReady(ai)) {
         await new Promise((r) => setTimeout(r, 1200))
         patch({ chapters: polishChapters(p), polish: { ...p.polish, appliedAt: Date.now() } })
+        toast('원고를 다듬었어요.')
+        return
       }
-      toast('원고를 다듬었어요.')
-    } catch (e) {
-      const msg = e instanceof Error ? e.message : '다듬지 못했어요.'
-      toast(`${msg} 시범 모드로 다듬었어요.`)
-      patch({ chapters: polishChapters(p), polish: { ...p.polish, appliedAt: Date.now() } })
+      const targets = p.chapters.filter((c) => c.body.trim() && !c.error && (!onlyIds || onlyIds.includes(c.id)))
+      const nextFailed: Record<string, string> = onlyIds ? { ...failed } : {}
+      let ok = 0
+      for (let i = 0; i < targets.length; i++) {
+        const ch = targets[i]
+        setProgress({ done: i, total: targets.length, title: ch.title })
+        try {
+          const r = await aiPolishChapter(p, ch, ai)
+          const before = countChars(ch.body)
+          const afterChars = countChars(r.text)
+          if (r.truncated) nextFailed[ch.id] = '응답이 출력 한도에서 잘려 적용하지 않았어요.'
+          else if (afterChars < before * 0.5) nextFailed[ch.id] = `분량이 크게 줄어(${before.toLocaleString('ko-KR')}→${afterChars.toLocaleString('ko-KR')}자) 적용하지 않았어요.`
+          else {
+            delete nextFailed[ch.id]
+            ok++
+            patch((prev) => ({ chapters: prev.chapters.map((c) => (c.id === ch.id ? { ...c, body: r.text, words: afterChars } : c)) }))
+          }
+        } catch (e) {
+          nextFailed[ch.id] = e instanceof Error ? e.message : '다듬지 못했어요.'
+        }
+        setFailed({ ...nextFailed })
+      }
+      setProgress({ done: targets.length, total: targets.length, title: '' })
+      if (ok) patch({ polish: { ...p.polish, appliedAt: Date.now() } })
+      const nFail = Object.keys(nextFailed).length
+      toast(nFail ? `${ok}개 장을 다듬었고, ${nFail}개 장은 원문 그대로 두었어요.` : `${ok}개 장을 모두 다듬었어요.`)
     } finally {
       setWorking(false)
+      setProgress(null)
     }
   }
+
+  const failedList = p.chapters.filter((c) => failed[c.id])
 
   return (
     <div className="mx-auto w-full max-w-[760px]">
@@ -92,7 +118,7 @@ export function Step5() {
       </div>
 
       <div className="mt-5 flex flex-wrap items-center gap-3">
-        <button type="button" className="btn-primary" onClick={apply} disabled={working}>
+        <button type="button" className="btn-primary" onClick={() => apply()} disabled={working}>
           {working ? (
             <>
               <Spin className="h-4 w-4 border-white/40 border-t-white" />
@@ -108,6 +134,34 @@ export function Step5() {
           </span>
         )}
       </div>
+
+      {progress && (
+        <div className="mt-4 rounded-2xl border border-ink-line bg-white p-4">
+          <div className="mb-2 flex items-center justify-between gap-3 text-[12px] text-ink-mute">
+            <span className="truncate">{progress.title ? `‘${progress.title}’ 다듬는 중` : '마무리 중'}</span>
+            <span className="shrink-0 font-semibold text-ink">
+              {progress.done}/{progress.total}장
+            </span>
+          </div>
+          <ProgressBar value={progress.done} total={progress.total} />
+        </div>
+      )}
+
+      {failedList.length > 0 && !working && (
+        <div className="mt-4 rounded-2xl border border-crimson/30 bg-crimson-soft/40 p-4">
+          <p className="text-[13px] font-bold text-crimson-deep">{failedList.length}개 장은 원문 그대로 두었어요</p>
+          <ul className="mt-1.5 space-y-1 text-[12px] leading-relaxed text-ink-mute">
+            {failedList.map((c) => (
+              <li key={c.id}>
+                · <b className="text-ink-soft">{c.title}</b> — {failed[c.id]}
+              </li>
+            ))}
+          </ul>
+          <button type="button" className="btn-primary mt-3 w-full sm:w-auto" onClick={() => apply(failedList.map((c) => c.id))}>
+            실패한 장만 다시 다듬기
+          </button>
+        </div>
+      )}
 
       <div className="mt-6 rounded-2xl border border-ink-line bg-white p-4">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">

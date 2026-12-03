@@ -4,9 +4,19 @@ import { buildContext } from './demo'
 import { buildStats } from '../lib/researchStats'
 
 export class AiError extends Error {
-  constructor(message: string) {
+  status?: number
+  /** 429·5xx·네트워크 오류처럼 잠시 뒤 다시 하면 될 수 있는 오류 */
+  retryable: boolean
+  /** 출력 한도에 걸려 응답 끝이 잘림 */
+  truncated: boolean
+  retryAfterMs?: number
+  constructor(message: string, opts: { status?: number; retryable?: boolean; truncated?: boolean; retryAfterMs?: number } = {}) {
     super(message)
     this.name = 'AiError'
+    this.status = opts.status
+    this.retryable = !!opts.retryable
+    this.truncated = !!opts.truncated
+    this.retryAfterMs = opts.retryAfterMs
   }
 }
 
@@ -17,7 +27,18 @@ export function isAiReady(s: AiSettings): boolean {
   return false
 }
 
-async function callGemini(s: AiSettings, system: string, prompt: string, json: boolean): Promise<string> {
+/** AI 응답 본문과 '출력 한도에서 잘렸는지' 여부 */
+export interface AiResult {
+  text: string
+  truncated: boolean
+}
+
+/** 장 하나(최대 6,000자 안팎)를 한 번에 받을 수 있는 출력 한도 */
+const GEMINI_MAX_OUTPUT = 32768 // 2.5 계열은 생각(thinking) 토큰도 이 한도에서 빠진다
+const ANTHROPIC_MAX_OUTPUT = 16000
+const OPENAI_MAX_OUTPUT = 16000
+
+async function callGemini(s: AiSettings, system: string, prompt: string, json: boolean): Promise<AiResult> {
   const model = s.geminiModel || 'gemini-2.5-flash'
   const res = await fetch(
     `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(s.geminiKey.trim())}`,
@@ -29,20 +50,25 @@ async function callGemini(s: AiSettings, system: string, prompt: string, json: b
         contents: [{ role: 'user', parts: [{ text: prompt }] }],
         generationConfig: {
           temperature: 0.95,
-          maxOutputTokens: 8192,
+          maxOutputTokens: GEMINI_MAX_OUTPUT,
           ...(json ? { responseMimeType: 'application/json' } : {}),
         },
       }),
     },
   )
-  if (!res.ok) throw new AiError(await readError(res, 'Gemini'))
+  if (!res.ok) throw await errorFrom(res, 'Gemini')
   const data = await res.json()
-  const text = data?.candidates?.[0]?.content?.parts?.map((p: { text?: string }) => p.text ?? '').join('') ?? ''
-  if (!text) throw new AiError('Gemini가 빈 응답을 보냈어요. 모델 이름과 키를 확인해 주세요.')
-  return text
+  const cand = data?.candidates?.[0]
+  const text = cand?.content?.parts?.map((p: { text?: string }) => p.text ?? '').join('') ?? ''
+  const truncated = cand?.finishReason === 'MAX_TOKENS'
+  if (!text) {
+    if (truncated) throw new AiError('Gemini 응답이 출력 한도에서 잘려 본문이 비었어요. 분량을 줄이거나 다른 모델로 다시 시도해 주세요.', { truncated: true })
+    throw new AiError('Gemini가 빈 응답을 보냈어요. 모델 이름과 키를 확인해 주세요.')
+  }
+  return { text, truncated }
 }
 
-async function callAnthropic(s: AiSettings, system: string, prompt: string, maxTokens = 8000): Promise<string> {
+async function callAnthropic(s: AiSettings, system: string, prompt: string, maxTokens = ANTHROPIC_MAX_OUTPUT): Promise<AiResult> {
   const res = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: {
@@ -58,20 +84,21 @@ async function callAnthropic(s: AiSettings, system: string, prompt: string, maxT
       messages: [{ role: 'user', content: prompt }],
     }),
   })
-  if (!res.ok) throw new AiError(await readError(res, 'Anthropic'))
+  if (!res.ok) throw await errorFrom(res, 'Anthropic')
   const data = await res.json()
   const text = (data?.content ?? []).map((b: { text?: string }) => b.text ?? '').join('')
   if (!text) throw new AiError('Anthropic이 빈 응답을 보냈어요.')
-  return text
+  return { text, truncated: data?.stop_reason === 'max_tokens' }
 }
 
-async function callOpenAI(s: AiSettings, system: string, prompt: string, json: boolean): Promise<string> {
+async function callOpenAI(s: AiSettings, system: string, prompt: string, json: boolean): Promise<AiResult> {
   const res = await fetch('https://api.openai.com/v1/chat/completions', {
     method: 'POST',
     headers: { 'content-type': 'application/json', authorization: `Bearer ${s.openaiKey.trim()}` },
     body: JSON.stringify({
       model: s.openaiModel || 'gpt-4o-mini',
       temperature: 0.95,
+      max_completion_tokens: OPENAI_MAX_OUTPUT,
       ...(json ? { response_format: { type: 'json_object' } } : {}),
       messages: [
         { role: 'system', content: system },
@@ -79,40 +106,79 @@ async function callOpenAI(s: AiSettings, system: string, prompt: string, json: b
       ],
     }),
   })
-  if (!res.ok) throw new AiError(await readError(res, 'OpenAI'))
+  if (!res.ok) throw await errorFrom(res, 'OpenAI')
   const data = await res.json()
-  const text = data?.choices?.[0]?.message?.content ?? ''
+  const choice = data?.choices?.[0]
+  const text = choice?.message?.content ?? ''
   if (!text) throw new AiError('OpenAI가 빈 응답을 보냈어요.')
-  return text
+  return { text, truncated: choice?.finish_reason === 'length' }
 }
 
-async function readError(res: Response, who: string): Promise<string> {
+async function errorFrom(res: Response, who: string): Promise<AiError> {
   let detail = ''
   try {
-    const j = await res.json()
+    const j = await res.clone().json()
     detail = j?.error?.message ?? j?.message ?? JSON.stringify(j).slice(0, 200)
   } catch {
     detail = await res.text().catch(() => '')
   }
-  if (res.status === 401 || res.status === 403) return `${who} 키가 거부되었어요. 키를 다시 확인해 주세요. (${res.status})`
-  if (res.status === 400 && /api key not valid|invalid_api_key|incorrect api key/i.test(detail)) return `${who} 키가 올바르지 않아요. 키를 다시 확인해 주세요. (400)`
-  if (res.status === 404) return `${who}에서 모델을 찾지 못했어요. 모델 이름을 확인해 주세요. (404)`
-  if (res.status === 429) return `${who} 사용 한도에 걸렸어요. 잠시 뒤 다시 시도해 주세요. (429)`
-  return `${who} 오류 ${res.status}: ${detail.slice(0, 160)}`
+  const status = res.status
+  const ra = Number(res.headers.get('retry-after'))
+  const retryAfterMs = Number.isFinite(ra) && ra > 0 ? Math.min(ra * 1000, 10_000) : undefined
+  const retryable = status === 429 || status === 408 || status >= 500
+  let msg: string
+  if (status === 401 || status === 403) msg = `${who} 키가 거부되었어요. 키를 다시 확인해 주세요. (${status})`
+  else if (status === 400 && /api key not valid|invalid_api_key|incorrect api key/i.test(detail)) msg = `${who} 키가 올바르지 않아요. 키를 다시 확인해 주세요. (400)`
+  else if (status === 404) msg = `${who}에서 모델을 찾지 못했어요. 모델 이름을 확인해 주세요. (404)`
+  else if (status === 429) msg = `${who} 사용 한도에 걸렸어요. 잠시 뒤 다시 시도해 주세요. (429)`
+  else if (status >= 500) msg = `${who} 서버가 잠시 응답하지 않아요. 잠시 뒤 다시 시도해 주세요. (${status})`
+  else msg = `${who} 오류 ${status}: ${detail.slice(0, 160)}`
+  return new AiError(msg, { status, retryable, retryAfterMs })
 }
 
-export async function callAi(settings: AiSettings, system: string, prompt: string, opts?: { json?: boolean; maxTokens?: number }): Promise<string> {
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
+
+/** 429·5xx·네트워크 오류는 1.5초 → 4초 간격으로 최대 2번 더 시도한다. 키·모델 오류는 바로 실패. */
+async function withRetry<T>(fn: () => Promise<T>, retries = 2): Promise<T> {
+  const delays = [1500, 4000]
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await fn()
+    } catch (e) {
+      // fetch 자체가 실패(오프라인·CORS·DNS)하면 TypeError가 난다
+      const err =
+        e instanceof AiError
+          ? e
+          : e instanceof TypeError
+            ? new AiError('AI 서버에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.', { retryable: true })
+            : e
+      const canRetry = err instanceof AiError && err.retryable && attempt < retries
+      if (!canRetry) throw err
+      await wait(Math.max(err.retryAfterMs ?? 0, delays[attempt] ?? 4000))
+    }
+  }
+}
+
+/** 본문과 잘림 여부를 함께 돌려준다(원고 쓰기·다듬기용). */
+export async function callAiFull(settings: AiSettings, system: string, prompt: string, opts?: { json?: boolean; maxTokens?: number }): Promise<AiResult> {
   const json = !!opts?.json
   switch (settings.provider) {
     case 'gemini':
-      return callGemini(settings, system, prompt, json)
+      return withRetry(() => callGemini(settings, system, prompt, json))
     case 'anthropic':
-      return callAnthropic(settings, system, prompt, opts?.maxTokens ?? 8000)
+      return withRetry(() => callAnthropic(settings, system, prompt, opts?.maxTokens ?? ANTHROPIC_MAX_OUTPUT))
     case 'openai':
-      return callOpenAI(settings, system, prompt, json)
+      return withRetry(() => callOpenAI(settings, system, prompt, json))
     default:
       throw new AiError('AI 키가 연결되어 있지 않아요. 설정에서 키를 넣거나 시범 모드를 사용해 주세요.')
   }
+}
+
+/** 본문만 필요할 때. JSON 응답이 잘렸으면 해석할 수 없으므로 오류로 알린다. */
+export async function callAi(settings: AiSettings, system: string, prompt: string, opts?: { json?: boolean; maxTokens?: number }): Promise<string> {
+  const r = await callAiFull(settings, system, prompt, opts)
+  if (r.truncated && opts?.json) throw new AiError('AI 응답이 출력 한도에서 잘렸어요. 다시 시도해 주세요.', { truncated: true })
+  return r.text
 }
 
 function parseJson<T>(text: string): T {
@@ -201,7 +267,7 @@ JSON만 출력:
   const text = await callAi(s, SYSTEM, prompt, { json: true })
   const data = parseJson<Omit<ResearchReport, 'stats'>>(text)
   // 수치는 AI에게 받지 않는다. 작가 자료에서 센 값만 쓰고 나머지는 'AI 추정' 배지.
-  return { ...data, stats: buildStats(p, true) }
+  return { ...data, stats: buildStats(p, true), origin: 'ai' }
 }
 
 /* ---------------- 3단계 ---------------- */
@@ -232,7 +298,7 @@ JSON만 출력:
 }
 
 /* ---------------- 4단계 ---------------- */
-export async function aiWriteChapter(p: BookProject, chapter: Chapter, s: AiSettings): Promise<string> {
+export async function aiWriteChapter(p: BookProject, chapter: Chapter, s: AiSettings): Promise<AiResult> {
   const length = p.research.depth === 'light' ? '1,200자 이상' : p.research.depth === 'deep' ? '3,000자 이상' : '2,000자 이상'
   const prompt = `${projectBrief(p)}
 
@@ -248,27 +314,33 @@ export async function aiWriteChapter(p: BookProject, chapter: Chapter, s: AiSett
 - 문단은 4~6문장. 절이 있으면 "## 절 제목"으로 구분.
 - 구체적인 사례 1개와 "이번 주에 해볼 것" 목록 3개를 포함.
 - 마크다운으로만 출력하고, 제목(#)은 쓰지 마세요.`
-  return callAi(s, SYSTEM, prompt).then((t) => t.trim())
+  const r = await callAiFull(s, SYSTEM, prompt)
+  return { text: r.text.trim(), truncated: r.truncated }
 }
 
-export async function aiPolish(p: BookProject, s: AiSettings): Promise<Record<string, string>> {
-  const payload = p.chapters.map((c) => ({ id: c.id, title: c.title, body: c.body }))
+/**
+ * 5단계 — 한 장씩 다듬는다. 원고 전체를 한 번에 보내면 입력이 잘리고 출력 한도에 걸리므로 장 단위로 호출한다.
+ * JSON으로 감싸지 않고 마크다운 본문만 받는다(긴 본문을 JSON 문자열로 받으면 이스케이프가 깨지기 쉽다).
+ */
+export async function aiPolishChapter(p: BookProject, chapter: Chapter, s: AiSettings): Promise<AiResult> {
+  const tone = p.tone === 'friendly' ? '친근한 대화체(~해요)' : p.tone === 'workbook' ? '실전 워크북체(짧은 문장, 체크리스트)' : '전문가 신뢰체(~합니다)'
   const prompt = `${projectBrief(p)}
 
-아래 원고를 ${p.tone === 'friendly' ? '친근한 대화체' : p.tone === 'workbook' ? '실전 워크북체' : '전문가 신뢰체'}로 다듬어 주세요.
-- 의미와 사례는 유지하고 문장만 다듬습니다.
+아래는 책의 한 장입니다. ${tone}로 다듬어 주세요.
+장 제목: ${chapter.title}
+
+조건:
+- 의미·사례·숫자는 유지하고 문장만 다듬습니다. 내용을 새로 지어내지 않습니다.
+- 분량은 원문과 비슷하게 유지합니다(크게 줄이지 않습니다).
 - ${p.polish.readability ? '문단을 짧게 나누고 긴 문장을 끊어 가독성을 높입니다.' : '문단 구조는 유지합니다.'}
-- ${p.polish.summaryBox ? '각 장 끝에 "> **이 장의 요약**" 3줄을 붙입니다.' : '요약 박스는 넣지 않습니다.'}
+- ${p.polish.summaryBox ? '장 끝에 "> **이 장의 요약**" 아래로 3줄 요약을 붙입니다.' : '요약 박스는 넣지 않습니다.'}
+- "## 절 제목" 같은 마크다운 구조는 그대로 둡니다. 장 제목(#)은 쓰지 않습니다.
+- 다듬은 본문(마크다운)만 출력하고, 설명이나 머리말을 붙이지 않습니다.
 
-JSON만 출력: {"chapters":[{"id":"...","body":"..."}]}
-
-원고:
-${JSON.stringify(payload).slice(0, 60000)}`
-  const text = await callAi(s, SYSTEM, prompt, { json: true })
-  const data = parseJson<{ chapters: { id: string; body: string }[] }>(text)
-  const map: Record<string, string> = {}
-  for (const c of data.chapters ?? []) map[c.id] = c.body
-  return map
+원문:
+${chapter.body}`
+  const r = await callAiFull(s, SYSTEM, prompt)
+  return { text: r.text.trim(), truncated: r.truncated }
 }
 
 /* ---------------- 상세페이지 / 추가상품 ---------------- */

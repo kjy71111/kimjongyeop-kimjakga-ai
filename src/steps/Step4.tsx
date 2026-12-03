@@ -4,6 +4,7 @@ import { writeChapter } from '../engine/demo'
 import { aiWriteChapter, isAiReady } from '../engine/ai'
 import { countChars } from '../lib/text'
 import { useStore } from '../store'
+import type { Chapter } from '../types'
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
@@ -15,6 +16,7 @@ export function Step4() {
   const [currentIdx, setCurrentIdx] = useState(-1)
   const [openId, setOpenId] = useState<string | null>(null)
   const [editId, setEditId] = useState<string | null>(p.chapters.find((c) => c.body.trim())?.id ?? null)
+  const [busyId, setBusyId] = useState<string | null>(null)
   const stopRef = useRef(false)
   const startRef = useRef(false)
 
@@ -37,34 +39,89 @@ export function Step4() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sub])
 
+  const aiOn = isAiReady(ai)
+
+  /** 한 장을 쓴다. AI가 실패하면 본문을 바꾸지 않고 error만 남긴다(자동 대체 없음). */
+  async function writeOne(ch: Chapter, i: number): Promise<Partial<Chapter>> {
+    if (!aiOn) {
+      const body = writeChapter(p, ch, i)
+      return { body, words: countChars(body), gen: 'demo', error: undefined, truncated: false }
+    }
+    try {
+      const r = await aiWriteChapter(p, ch, ai)
+      return { body: r.text, words: countChars(r.text), gen: 'ai', error: undefined, truncated: r.truncated }
+    } catch (e) {
+      return { error: e instanceof Error ? e.message : 'AI가 이 장을 쓰지 못했어요.' }
+    }
+  }
+
+  function applyDelta(id: string, delta: Partial<Chapter>) {
+    patch((prev) => ({ chapters: prev.chapters.map((c) => (c.id === id ? { ...c, ...delta } : c)) }))
+  }
+
   async function runWriting(limit: number) {
     setRunning(true)
     stopRef.current = false
     let count = 0
+    let failed = 0
+    let cut = 0
     const next = [...p.chapters]
     for (let i = 0; i < Math.min(limit, next.length); i++) {
       if (stopRef.current) break
       setCurrentIdx(i)
-      await sleep(isAiReady(ai) ? 200 : 620)
-      let body = ''
-      try {
-        body = isAiReady(ai) ? await aiWriteChapter(p, next[i], ai) : writeChapter(p, next[i], i)
-      } catch (e) {
-        body = writeChapter(p, next[i], i)
-        if (i === 0) toast(e instanceof Error ? `${e.message} 시범 모드로 썼어요.` : '시범 모드로 썼어요.')
-      }
+      await sleep(aiOn ? 200 : 620)
+      const delta = await writeOne(next[i], i)
       if (stopRef.current) break
-      next[i] = { ...next[i], body, words: countChars(body) }
-      count++
+      next[i] = { ...next[i], ...delta }
+      if (delta.error) failed++
+      else {
+        count++
+        if (delta.truncated) cut++
+      }
       setDoneCount(count)
-      patch({ chapters: [...next] })
+      applyDelta(next[i].id, delta)
     }
     setCurrentIdx(-1)
     setRunning(false)
     startRef.current = false
-    if (p.writeMode === 'one') patch({ subStep: 3 })
+    if (failed) toast(`${failed}개 장을 AI가 쓰지 못했어요. ‘다시 쓰기’로 다시 시도해 주세요.`)
+    else if (cut) toast(`${cut}개 장의 끝이 출력 한도에서 잘렸을 수 있어요. 확인 후 다시 쓰기를 눌러 주세요.`)
+    if (p.writeMode === 'one' && !failed) patch({ subStep: 3 })
     else patch({ subStep: 4 })
   }
+
+  async function retryChapter(id: string) {
+    const i = p.chapters.findIndex((c) => c.id === id)
+    if (i < 0 || busyId) return
+    setBusyId(id)
+    const delta = await writeOne(p.chapters[i], i)
+    applyDelta(id, delta)
+    setBusyId(null)
+    if (delta.error) toast(delta.error)
+    return !delta.error
+  }
+
+  async function retryAllFailed() {
+    const ids = p.chapters.filter((c) => c.error).map((c) => c.id)
+    for (const id of ids) {
+      const i = p.chapters.findIndex((c) => c.id === id)
+      setBusyId(id)
+      const delta = await writeOne(p.chapters[i], i)
+      applyDelta(id, delta)
+    }
+    setBusyId(null)
+  }
+
+  /** 사용자가 고를 때만: 시범 모드 문장으로 채우고 '예시 문장'으로 표시 */
+  function fallbackChapter(id: string) {
+    const i = p.chapters.findIndex((c) => c.id === id)
+    if (i < 0) return
+    const body = writeChapter(p, p.chapters[i], i)
+    applyDelta(id, { body, words: countChars(body), gen: 'fallback', error: undefined, truncated: false })
+    toast('시범 모드 예시 문장으로 채웠어요. 판매 전에 꼭 고쳐 써 주세요.')
+  }
+
+  const failedChapters = p.chapters.filter((c) => c.error)
 
   function stop() {
     stopRef.current = true
@@ -227,8 +284,8 @@ export function Step4() {
 
         <div className="mt-5 overflow-hidden rounded-2xl border border-ink-line bg-white">
           {p.chapters.map((c, i) => {
-            const status = c.body.trim() ? 'done' : currentIdx === i && running ? 'writing' : currentIdx > i ? 'queued' : i === 0 && !running && doneCount === 0 ? 'queued' : 'queued'
-            const label = status === 'done' ? '완료' : status === 'writing' ? '쓰는 중' : '기다리는 중'
+            const status = currentIdx === i && running ? 'writing' : c.error ? 'failed' : c.body.trim() ? 'done' : 'queued'
+            const label = status === 'done' ? '완료' : status === 'writing' ? '쓰는 중' : status === 'failed' ? '실패' : '기다리는 중'
             return (
               <div key={c.id} className="flex items-center justify-between gap-3 border-b border-ink-line px-4 py-3 last:border-0">
                 <div className="flex min-w-0 items-center gap-2.5">
@@ -236,6 +293,8 @@ export function Step4() {
                     <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-leaf text-[10px] text-white">✓</span>
                   ) : status === 'writing' ? (
                     <Spin className="h-4 w-4" />
+                  ) : status === 'failed' ? (
+                    <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-crimson text-[10px] text-white">!</span>
                   ) : (
                     <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full border border-ink-line text-[9px] text-ink-mute">•</span>
                   )}
@@ -244,13 +303,13 @@ export function Step4() {
                     <span className="ml-2 text-ink-mute">{c.title}</span>
                   </span>
                 </div>
-                <span className={`shrink-0 text-[11.5px] ${status === 'done' ? 'text-leaf' : status === 'writing' ? 'text-crimson' : 'text-ink-mute'}`}>{label}</span>
+                <span className={`shrink-0 text-[11.5px] ${status === 'done' ? 'text-leaf' : status === 'writing' || status === 'failed' ? 'text-crimson' : 'text-ink-mute'}`}>{label}</span>
               </div>
             )
           })}
         </div>
 
-        {!running && doneCount > 0 && (
+        {!running && (doneCount > 0 || failedChapters.length > 0) && (
           <div className="mt-6 flex items-center gap-3">
             <button type="button" className="btn-ghost shrink-0" onClick={() => patch({ subStep: 1 })}>
               이전
@@ -367,22 +426,59 @@ export function Step4() {
           </div>
         </div>
 
+        {failedChapters.length > 0 && (
+          <div className="mt-4 rounded-2xl border border-crimson/30 bg-crimson-soft/40 p-4">
+            <p className="text-[13px] font-bold text-crimson-deep">{failedChapters.length}개 장을 AI가 쓰지 못했어요</p>
+            <p className="mt-1 text-[12px] leading-relaxed text-ink-mute">
+              {failedChapters[0].error} 다른 문장을 자동으로 넣지 않았어요. 다시 쓰거나, 원하면 장마다 ‘시범 모드로 대체’를 눌러 예시 문장으로 채울 수 있어요.
+            </p>
+            <button type="button" className="btn-primary mt-3 w-full sm:w-auto" disabled={!!busyId} onClick={retryAllFailed}>
+              {busyId ? '다시 쓰는 중…' : '실패한 장 모두 다시 쓰기'}
+            </button>
+          </div>
+        )}
+
         <div className="mt-5 overflow-hidden rounded-2xl border border-ink-line bg-white">
           {p.chapters.map((c, i) => (
-            <button
-              key={c.id}
-              type="button"
-              onClick={() => setOpenId(openId === c.id ? null : c.id)}
-              className="flex w-full items-center justify-between gap-3 border-b border-ink-line px-4 py-3 text-left last:border-0 hover:bg-paper"
-            >
-              <span className="flex min-w-0 items-center gap-2">
+            <div key={c.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-b border-ink-line px-4 py-3 last:border-0 hover:bg-paper">
+              <button type="button" onClick={() => setOpenId(openId === c.id ? null : c.id)} className="flex min-w-0 flex-1 items-center gap-2 text-left">
                 <span className="w-12 shrink-0 text-[11px] font-bold text-ink-mute">
                   {c.kind === 'prologue' ? '프롤로그' : c.kind === 'epilogue' ? '에필로그' : `PART ${p.chapters.slice(0, i).filter((x) => x.kind === 'part').length + 1}`}
                 </span>
                 <span className="truncate text-[13px] text-ink-soft">{c.title}</span>
+              </button>
+              <span className="flex shrink-0 flex-wrap items-center gap-1.5">
+                {busyId === c.id ? (
+                  <>
+                    <Spin className="h-4 w-4" />
+                    <span className="text-[11px] text-crimson">쓰는 중</span>
+                  </>
+                ) : c.error ? (
+                  <>
+                    <Badge tone="red">실패</Badge>
+                    <button type="button" className="text-[11.5px] font-semibold text-crimson disabled:opacity-40" disabled={!!busyId} onClick={() => retryChapter(c.id)}>
+                      다시 쓰기
+                    </button>
+                    <button type="button" className="text-[11.5px] text-ink-mute underline disabled:opacity-40" disabled={!!busyId} onClick={() => fallbackChapter(c.id)}>
+                      시범 모드로 대체
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    {c.gen === 'fallback' && <Badge tone="gold">예시 문장</Badge>}
+                    {c.truncated && (
+                      <>
+                        <Badge tone="gold">끝이 잘렸을 수 있음</Badge>
+                        <button type="button" className="text-[11.5px] font-semibold text-crimson disabled:opacity-40" disabled={!!busyId} onClick={() => retryChapter(c.id)}>
+                          다시 쓰기
+                        </button>
+                      </>
+                    )}
+                    <span className="text-[11px] text-ink-mute">{c.words ? `${c.words.toLocaleString('ko-KR')}자` : '비어 있음'}</span>
+                  </>
+                )}
               </span>
-              <span className="shrink-0 text-[11px] text-ink-mute">{c.words ? `${c.words.toLocaleString('ko-KR')}자` : '비어 있음'}</span>
-            </button>
+            </div>
           ))}
         </div>
 
@@ -523,6 +619,13 @@ export function Step4() {
           </div>
         ))}
       </div>
+
+      {(failedChapters.length > 0 || p.chapters.some((c) => c.gen === 'fallback')) && (
+        <p className="mt-4 rounded-xl border border-crimson/30 bg-crimson-soft/40 px-4 py-3 text-[12px] leading-relaxed text-crimson-deep">
+          {failedChapters.length > 0 && `아직 ${failedChapters.length}개 장이 실패 상태예요. `}
+          {p.chapters.some((c) => c.gen === 'fallback') && '‘예시 문장’으로 채운 장이 있어요. 판매 전에 꼭 직접 고쳐 써 주세요.'}
+        </p>
+      )}
 
       <div className="mt-4 rounded-2xl border border-ink-line bg-white p-5">
         <p className="text-[12.5px] font-semibold text-ink-soft">다음에 할 일</p>

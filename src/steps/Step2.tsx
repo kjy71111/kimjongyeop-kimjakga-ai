@@ -17,21 +17,29 @@ export function Step2() {
   const [researching, setResearching] = useState(false)
   const [editingTopic, setEditingTopic] = useState(false)
   const [showMaterial, setShowMaterial] = useState(!!p.research.ownMaterial)
+  const [failMsg, setFailMsg] = useState<string | null>(null)
   const topic = p.topics.find((t) => t.id === p.selectedTopicId) ?? p.topics[0]
 
   async function runResearch() {
     if (!topic || researching) return
     setResearching(true)
+    setFailMsg(null)
     try {
       const report = isAiReady(ai) ? await aiResearch(p, topic, ai) : await new Promise<ResearchReport>((r) => setTimeout(() => r(generateResearch(p, topic)), 1700))
       patch({ research: { ...p.research, done: true, report }, subStep: 2 })
     } catch (e) {
-      const msg = e instanceof Error ? e.message : '자료 조사를 완료하지 못했어요.'
-      toast(`${msg} 시범 모드 결과로 채웠어요.`)
-      patch({ research: { ...p.research, done: true, report: generateResearch(p, topic) }, subStep: 2 })
+      // 자동으로 예시 리포트를 채우지 않는다. 사용자가 고르게 한다.
+      setFailMsg(e instanceof Error ? e.message : '자료 조사를 완료하지 못했어요.')
     } finally {
       setResearching(false)
     }
+  }
+
+  function fillExample() {
+    if (!topic) return
+    setFailMsg(null)
+    patch({ research: { ...p.research, done: true, report: generateResearch(p, topic) }, subStep: 2 })
+    toast('시범 모드 예시 리포트로 채웠어요.')
   }
 
   async function onFile(file: File | undefined) {
@@ -57,7 +65,7 @@ export function Step2() {
     const counted = cells.filter((c) => c.cell.source === 'material')
     const statLine = counted.length
       ? '내 자료 기준 · ' + counted.map((c) => `${c.label} ${c.cell.value}${c.unit}`).join(' · ')
-      : isAiReady(ai)
+      : (r.origin ? r.origin === 'ai' : isAiReady(ai))
         ? 'AI 추정 리포트 · 실제 검색 수치 없음'
         : '예시 리포트 · 자료 없음(직접 조사 권장)'
     return (
@@ -98,7 +106,7 @@ export function Step2() {
 
         <p className="mt-3 rounded-xl bg-paper-warm px-4 py-3 text-[12px] leading-relaxed text-ink-mute">
           이 앱은 유튜브·논문을 직접 검색하지 않아요. 숫자는 <b>붙여넣은 내 자료</b>에서 센 것만 보여 드려요.
-          {isAiReady(ai)
+          {(r.origin ? r.origin === 'ai' : isAiReady(ai))
             ? ' 아래 인사이트는 AI가 추정한 내용이니, 인용하기 전에 원문을 직접 확인해 주세요.'
             : ' 시범 모드의 아래 내용은 예시 문장이에요. 댓글·논문을 직접 모아 붙여넣으면 실제 근거로 바뀝니다.'}
         </p>
@@ -287,6 +295,20 @@ export function Step2() {
           )}
         </button>
       </div>
+      {failMsg && !researching && (
+        <div className="mt-4 rounded-2xl border border-crimson/30 bg-crimson-soft/40 p-4">
+          <p className="text-[13px] font-bold text-crimson-deep">AI가 자료 조사를 끝내지 못했어요</p>
+          <p className="mt-1 text-[12px] leading-relaxed text-ink-mute">{failMsg}</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button type="button" className="btn-primary" onClick={runResearch}>
+              다시 시도
+            </button>
+            <button type="button" className="btn-ghost" onClick={fillExample}>
+              시범 모드 예시로 채우기
+            </button>
+          </div>
+        </div>
+      )}
       {researching && (
         <p className="mt-3 text-center text-[12px] text-ink-mute">자료를 정리하고 인사이트를 만드는 중이에요.</p>
       )}
