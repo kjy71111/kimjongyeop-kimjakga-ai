@@ -4,6 +4,8 @@ export type Demand = 'very-high' | 'high' | 'global'
 
 export interface NicheCard {
   title: string
+  /** 기본 엔진이 제목에 쓰는 짧은 명사구(없으면 title을 줄여 쓴다) */
+  core?: string
   sub: string
 }
 

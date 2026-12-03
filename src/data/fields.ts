@@ -1,15 +1,27 @@
-import { fields1 } from './fields1'
-import { fields2 } from './fields2'
-import { fields3 } from './fields3'
+import { fieldsGeneral } from './fieldsGeneral'
 import { fieldsLaw } from './fieldsLaw'
 import { fieldsWork } from './fieldsWork'
 import type { FieldDef, FieldGroupId } from '../types'
 
-// 'custom'(직접 적기)이 맨 끝에 있어야 getField의 기본값이 된다(fields3 마지막).
-export const FIELDS: FieldDef[] = [...fieldsLaw, ...fieldsWork, ...fields1, ...fields2, ...fields3]
+// 'custom'(직접 적기)이 맨 끝에 있어야 getField의 기본값이 된다(fieldsGeneral 마지막).
+export const FIELDS: FieldDef[] = [...fieldsLaw, ...fieldsWork, ...fieldsGeneral]
+
+/** 라운드 3에서 합친 예전 분야 id → 새 id (예전에 저장된 책을 그대로 열기 위해) */
+export const FIELD_ALIASES: Record<string, string> = {
+  expert: 'productivity',
+  entrepreneur: 'money-making',
+  purpose: 'growth',
+  education: 'parenting',
+  survival: 'hobby',
+}
+
+export function resolveFieldId(id: string): string {
+  return FIELD_ALIASES[id] ?? id
+}
 
 export function getField(id: string): FieldDef {
-  return FIELDS.find((f) => f.id === id) ?? FIELDS[FIELDS.length - 1]
+  const rid = resolveFieldId(id)
+  return FIELDS.find((f) => f.id === rid) ?? FIELDS[FIELDS.length - 1]
 }
 
 export interface FieldGroup {
@@ -22,13 +34,14 @@ export interface FieldGroup {
 /** 1단계 분야 탭. 여기 없는 분야는 '삶'으로 들어간다. */
 export const FIELD_GROUPS: FieldGroup[] = [
   { id: 'law', label: '법률', emoji: '⚖️', ids: fieldsLaw.map((f) => f.id) },
-  { id: 'ai', label: 'AI·일', emoji: '🤖', ids: ['ai-automation', 'ai-writing', 'branding', 'productivity', 'expert'] },
-  { id: 'money', label: '돈·커리어', emoji: '💰', ids: ['money-making', 'money-mgmt', 'realestate', 'invest-study', 'career', 'entrepreneur'] },
+  { id: 'ai', label: 'AI·일', emoji: '🤖', ids: ['ai-automation', 'ai-writing', 'branding', 'productivity'] },
+  { id: 'money', label: '돈·커리어', emoji: '💰', ids: ['money-making', 'money-mgmt', 'realestate', 'invest-study', 'career'] },
   { id: 'life', label: '삶', emoji: '🌱', ids: [] },
 ]
 
 export function groupOf(fieldId: string): FieldGroupId {
-  return FIELD_GROUPS.find((g) => g.ids.includes(fieldId))?.id ?? 'life'
+  const rid = resolveFieldId(fieldId)
+  return FIELD_GROUPS.find((g) => g.ids.includes(rid))?.id ?? 'life'
 }
 
 export function fieldsOfGroup(id: FieldGroupId): FieldDef[] {

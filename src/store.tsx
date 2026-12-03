@@ -1,3 +1,4 @@
+import { resolveFieldId } from './data/fields'
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { AiSettings, AuthorProfile, BookProject } from './types'
 import { readAuthors, writeAuthors } from './lib/authors'
@@ -49,7 +50,8 @@ export function newProject(): BookProject {
 /** 예전 버전에 저장된 책에는 새 칸이 없다. 기본값을 채워 읽는다. */
 export function normalizeProject(raw: Partial<BookProject>): BookProject {
   const base = newProject()
-  return { ...base, ...raw, authorOverride: raw.authorOverride ?? {}, topicCount: raw.topicCount ?? 18, targetChars: raw.targetChars ?? 5000 } as BookProject
+  const fieldId = raw.fieldId ? resolveFieldId(raw.fieldId) : base.fieldId
+  return { ...base, ...raw, fieldId, authorOverride: raw.authorOverride ?? {}, topicCount: raw.topicCount ?? 18, targetChars: raw.targetChars ?? 5000 } as BookProject
 }
 
 export const defaultAi = (): AiSettings => ({

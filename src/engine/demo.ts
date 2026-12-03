@@ -52,7 +52,8 @@ function tidy(text: string): string {
 export function buildContext(p: BookProject): Ctx {
   const field = getField(p.fieldId)
   const raw = (p.niche || '').trim() || field.niches[0].title
-  const core = p.fieldId === 'custom' && p.customFieldLabel.trim() ? p.customFieldLabel.trim() : toNoun(raw)
+  const card = field.niches.find((x) => x.title === raw)
+  const core = p.fieldId === 'custom' && p.customFieldLabel.trim() ? p.customFieldLabel.trim() : (card ? (card.core ?? field.label) : toNoun(raw))
   const rnd = seeded(p.id + '|' + raw)
   const n = Math.floor(rnd() * 97)
   const lex = field.lex
@@ -100,13 +101,13 @@ const TOPIC_PATTERNS: ((c: Ctx) => { title: string; subtitle: string; hook: stri
   (c) => ({ title: `${shorten(c.core, 16)}에서 사람들이 멈추는 지점`, subtitle: '실패가 반복되는 자리를 찾는 법', hook: '멈추는 자리는 사람마다 다르지만 이유는 비슷하다' }),
   (c) => ({ title: `${shorten(c.core, 16)} 워크북`, subtitle: '쓰고 확인하며 끝까지 가는 실습형', hook: '읽고 덮는 책이 아니라 채우는 책' }),
   (c) => ({ title: `${shorten(c.core, 16)} 사례집 — 실제로 있었던 12가지 장면`, subtitle: '남의 실수에서 내 순서를 찾는다', hook: '사례는 조언보다 오래 기억된다' }),
-  (c) => ({ title: `${shorten(c.reader, 18)}를 위한 ${shorten(c.core, 14)} 안내서`, subtitle: '처음 겪는 사람이 가장 먼저 알아야 할 것', hook: '독자를 좁힐수록 더 많이 팔린다' }),
-  (c) => ({ title: `${shorten(c.myth, 22)}? 그 오해부터 풀어야 합니다`, subtitle: '흔한 오해 7가지와 실제', hook: '반전이 있는 제목은 클릭을 부른다' }),
+  (c) => ({ title: `처음 만나는 ${shorten(c.core, 16)} 안내서`, subtitle: `${j(c.reader, '을/를')} 위해 쓴 첫 안내`, hook: '독자를 좁힐수록 더 많이 팔린다' }),
+  (c) => ({ title: `${shorten(c.core, 16)}, 흔한 오해 7가지`, subtitle: `${c.myth.match(/“(.+?)”/)?.[1] ?? '알려진 말'}? 실제와 다른 점`, hook: '반전이 있는 제목은 클릭을 부른다' }),
   (c) => ({ title: `체크리스트로 끝내는 ${shorten(c.core, 16)}`, subtitle: '한 장씩 체크하며 따라가는 구성', hook: '바로 쓸 수 있는 도구를 원하는 독자' }),
   (c) => ({ title: `${shorten(c.core, 16)} Q&A 50`, subtitle: '가장 많이 묻는 질문에 짧고 정확하게', hook: '검색으로 들어오는 독자의 질문 그대로' }),
-  (c) => ({ title: `${j(shorten(c.metric, 14), '을/를')} 숫자로 보는 ${shorten(c.core, 12)}`, subtitle: '감이 아니라 기록으로 판단하기', hook: '숫자가 있으면 결정이 쉬워진다' }),
+  (c) => ({ title: `숫자로 점검하는 ${shorten(c.core, 16)}`, subtitle: `${c.metric}부터 기록하기`, hook: '숫자가 있으면 결정이 쉬워진다' }),
   (c) => ({ title: `${shorten(c.core, 14)} 처음 90일`, subtitle: '첫 3개월 동안 할 일과 하지 말 일', hook: '시작 직후가 가장 많이 포기하는 시기' }),
-  (c) => ({ title: `${shorten(c.win, 20)}까지 — 나의 기록`, subtitle: '직접 겪은 순서를 그대로 공개합니다', hook: '경험담은 신뢰를 만든다' }),
+  (c) => ({ title: `${shorten(c.core, 16)}, 직접 해 본 사람의 기록`, subtitle: '직접 겪은 순서를 그대로 공개합니다', hook: '경험담은 신뢰를 만든다' }),
   (c) => ({ title: `${shorten(c.core, 14)} 실수 노트`, subtitle: '돈과 시간을 날리는 10가지 실수', hook: '손해를 피하려는 마음이 구매를 만든다' }),
   (c) => ({ title: `${shorten(c.core, 14)} 서식·템플릿 모음`, subtitle: '복사해서 바로 쓰는 양식과 예시', hook: '양식은 오래 두고 쓰는 책이 된다' }),
   (c) => ({ title: `바쁜 사람을 위한 ${shorten(c.core, 14)} 10분 루틴`, subtitle: '하루 10분으로 유지하는 법', hook: '시간이 없다는 핑계를 지운다' }),
@@ -298,7 +299,7 @@ export function generateOutline(p: BookProject, topic: TopicIdea): Chapter[] {
       kind: 'part',
       title: `왜 같은 자리에서 반복되는가`,
       badges: BADGE_SETS[0],
-      summary: `상황 앞에서 굳어버리는 이유는 성격이 아니라 ${c.cause}. 실패가 반복되는 지점을 먼저 찾습니다.`,
+      summary: `같은 문제가 되풀이되는 까닭은 능력이 아니라 ${c.cause}. 막히는 지점을 먼저 짚어 냅니다.`,
       change: '나를 탓하는 대신, 반복되는 구조를 보게 됩니다',
       sections: [
         { id: 'sec-' + uid(), title: '반복되는 장면' },
@@ -312,8 +313,8 @@ export function generateOutline(p: BookProject, topic: TopicIdea): Chapter[] {
       kind: 'part',
       title: `기준을 내 것으로 바꾸는 법`,
       badges: BADGE_SETS[1],
-      summary: `준비한 대본이 오히려 말을 막습니다. ${j(c.obj, '을/를')} 판단하는 기준을 내 것으로 바꾸는 장입니다.`,
-      change: '외운 문장 대신 상황을 읽는 기준이 생깁니다',
+      summary: `남이 정해 준 정답은 내 상황에서 자주 어긋납니다. ${j(c.obj, '을/를')} 판단하는 기준을 내 것으로 세우는 장입니다.`,
+      change: '남의 정답 대신 내 상황을 읽는 기준이 생깁니다',
       sections: [
         { id: 'sec-' + uid(), title: '기준을 세우는 세 가지 질문' },
         { id: 'sec-' + uid(), title: '남의 기준을 내 것으로 바꾸는 법' },
