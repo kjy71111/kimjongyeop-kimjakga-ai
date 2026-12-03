@@ -4,6 +4,7 @@ import { PAPER, bookFont, marginMm } from '../components/PrintBook'
 import { buildHtml, buildMarkdown, buildTxt, downloadText, safeName } from '../lib/export'
 import { buildBookPdf, savePdfFile } from '../lib/bookPdf'
 import { useStore } from '../store'
+import { LegalCheck } from '../components/LegalCheck'
 
 export function Step8({ onDetail, onAddons }: { onDetail: () => void; onAddons: () => void }) {
   const { project: p, patch, goStep, toast } = useStore()
@@ -136,6 +137,8 @@ export function Step8({ onDetail, onAddons }: { onDetail: () => void; onAddons: 
           원고 더 고치기
         </button>
       </div>
+
+      <LegalCheck compact />
 
       <div className="mt-7 rounded-2xl border border-ink-line bg-paper-warm p-5">
         <p className="text-[12px] font-semibold text-ink-soft">이 책으로 더 할 수 있는 일</p>

@@ -150,7 +150,10 @@ export function generateTopics(p: BookProject): TopicIdea[] {
     badges.push(demand === 'very-high' ? '수요 매우 높음' : demand === 'high' ? '수요 높음' : '해외에서 인기')
     if (p.mixGlobal && demand !== 'global' && i % 3 === 1) badges.push('해외에서 인기')
 
-    const outline = [
+    const legalOutline = field.legal?.outlineTemplate.map((t, k) =>
+      t.kind === 'prologue' ? `프롤로그 — ${t.title}` : t.kind === 'epilogue' ? `에필로그 — ${t.title}` : `PART ${k} — ${t.title}`,
+    )
+    const outline = legalOutline ?? [
       `프롤로그 — ${c.relationLine.replace(/으로$/, '')}, 시작하며`,
       `PART 1 — 지금 반복되는 장면을 진단하기`,
       `PART 2 — ${j(pick(field.lex.objects, i), '을/를')} 판단하는 기준`,
@@ -380,6 +383,18 @@ export function generateOutline(p: BookProject, topic: TopicIdea): Chapter[] {
   parts[4].title = '흔들리는 날을 지나는 최소 장치'
   parts[5].title = `90일 뒤, ${c.win}`
   parts[6].title = '이제, 조금 편안한 마음으로'
+
+  const tplItems = field.legal?.outlineTemplate
+  if (tplItems && tplItems.length === parts.length) {
+    tplItems.forEach((t, k) => {
+      parts[k].title = t.title
+      parts[k].sections = t.sections.map((title) => ({ id: 'sec-' + uid(), title }))
+    })
+    const must = field.legal!.mustInclude
+    for (let k = 1; k <= 5; k++) {
+      parts[k].summary = `${j(tplItems[k].title, "을/를")} 다룹니다. 핵심 소재: ${pick(must, k - 1)}. 사례 인물은 가명으로 씁니다.`
+    }
+  }
 
   if (topic) {
     // 선택한 주제의 예상 목차 방향을 PART 2에 반영

@@ -1,4 +1,5 @@
 import type { BookProject } from '../types'
+import { CHECKLIST_TITLE, LEGAL_NOTICE_TITLE, checklistMarkdown, legalNoticeMarkdown, markCitations, needsLegalNotice } from './legal'
 
 export function safeName(title: string): string {
   const t = (title || '내책').replace(/[\\/:*?"<>|]/g, '').replace(/\s+/g, '_').trim()
@@ -26,6 +27,32 @@ export function chapterLabel(p: BookProject, index: number): string {
   return `PART ${n}`
 }
 
+/** 완성 파일의 본문 앞·뒤에 고정으로 붙는 쪽(법률 고지, 사실 확인 체크리스트 등) */
+export interface BookExtra {
+  id: string
+  label: string
+  title: string
+  body: string
+}
+
+/** 목차 앞에 들어가는 쪽 */
+export function frontExtras(p: BookProject): BookExtra[] {
+  if (!needsLegalNotice(p)) return []
+  return [{ id: 'legal-notice', label: '알림', title: LEGAL_NOTICE_TITLE, body: legalNoticeMarkdown(p) }]
+}
+
+/** 마지막 장 뒤에 들어가는 쪽 */
+export function backExtras(p: BookProject): BookExtra[] {
+  const out: BookExtra[] = []
+  if (needsLegalNotice(p)) out.push({ id: 'fact-check', label: '부록', title: CHECKLIST_TITLE, body: checklistMarkdown(p, (i) => chapterLabel(p, i)) })
+  return out
+}
+
+/** 완성 파일에 들어갈 본문: 판례·조문 인용에 [근거 확인 필요]를 빠짐없이 붙인다. */
+export function exportBody(body: string): string {
+  return markCitations(body || '')
+}
+
 export function buildMarkdown(p: BookProject): string {
   const lines: string[] = []
   lines.push(`# ${p.cover.title || p.title || '제목 없는 책'}`)
@@ -33,19 +60,27 @@ export function buildMarkdown(p: BookProject): string {
   lines.push('')
   if (p.cover.author) lines.push(`지은이 · ${p.cover.author}`)
   lines.push('')
+  for (const x of frontExtras(p)) {
+    lines.push(`## ${x.title}`, '', x.body, '', '---', '')
+  }
+  const back = backExtras(p)
   lines.push('## 목차')
   p.chapters.forEach((c, i) => {
     lines.push(`- ${chapterLabel(p, i)}. ${c.title}`)
   })
+  back.forEach((x) => lines.push(`- ${x.label}. ${x.title}`))
   lines.push('')
   p.chapters.forEach((c, i) => {
     lines.push('---')
     lines.push('')
     lines.push(`## ${chapterLabel(p, i)}. ${c.title}`)
     lines.push('')
-    lines.push(c.body.trim() || '_(아직 쓰지 않은 장입니다)_')
+    lines.push(exportBody(c.body).trim() || '_(아직 쓰지 않은 장입니다)_')
     lines.push('')
   })
+  for (const x of back) {
+    lines.push('---', '', `## ${x.label}. ${x.title}`, '', x.body, '')
+  }
   return lines.join('\n')
 }
 
@@ -107,15 +142,19 @@ export function buildHtml(p: BookProject): string {
       : p.design.font === 'batang'
         ? `'Gowun Batang','Noto Serif KR',serif`
         : `'Noto Sans KR',sans-serif`
-  const pages = p.chapters
-    .map(
-      (c, i) => `<section class="chapter">
-  <p class="kicker">${escapeHtml(chapterLabel(p, i))}</p>
-  <h2>${escapeHtml(c.title)}</h2>
-  ${mdToHtml(c.body || '아직 쓰지 않은 장입니다.')}
-</section>`,
-    )
+  const section = (kicker: string, h: string, body: string, cls = 'chapter') => `<section class="${cls}">
+  <p class="kicker">${escapeHtml(kicker)}</p>
+  <h2>${escapeHtml(h)}</h2>
+  ${mdToHtml(body)}
+</section>`
+  const front = frontExtras(p)
+    .map((x) => section(x.label, x.title, x.body, 'chapter notice'))
     .join('\n')
+  const back = backExtras(p)
+  const pages = [
+    ...p.chapters.map((c, i) => section(chapterLabel(p, i), c.title, exportBody(c.body) || '아직 쓰지 않은 장입니다.')),
+    ...back.map((x) => section(x.label, x.title, x.body, 'chapter extra')),
+  ].join('\n')
 
   return `<!doctype html>
 <html lang="ko">
@@ -145,6 +184,7 @@ export function buildHtml(p: BookProject): string {
   .chapter p { font-size: 16px; margin: 0 0 1em; text-align: justify; }
   .chapter h2, .chapter h3 { font-weight:700; }
   .chapter h3 { font-size:18px; margin: 28px 0 12px; }
+  .notice { border:1px solid #e8e4dc; border-radius:6px; padding:28px 28px 12px; background:#fbfaf7; }
   blockquote { margin: 0 0 1.2em; padding: 12px 16px; background:#fdf6f4; border-left:3px solid var(--accent); font-size:14.5px; color:#444; }
   blockquote p { margin: 0 0 4px; font-size:14.5px; }
   ul { margin: 0 0 1.2em; padding-left: 20px; }
@@ -165,10 +205,12 @@ export function buildHtml(p: BookProject): string {
     ${p.cover.subtitle ? `<p class="sub">${escapeHtml(p.cover.subtitle)}</p>` : ''}
     <p class="author">지은이 · ${escapeHtml(p.cover.author || '')}</p>
   </header>
+  ${front}
   <nav class="toc">
     <h2>목차</h2>
     <ul>
       ${p.chapters.map((c, i) => `<li>${escapeHtml(chapterLabel(p, i))}. ${escapeHtml(c.title)}</li>`).join('')}
+      ${back.map((x) => `<li>${escapeHtml(x.label)}. ${escapeHtml(x.title)}</li>`).join('')}
     </ul>
   </nav>
   ${pages}
@@ -183,20 +225,29 @@ export function buildTxt(p: BookProject): string {
   if (p.cover.subtitle) lines.push(p.cover.subtitle)
   lines.push(`지은이 · ${p.cover.author}`)
   lines.push('')
-  lines.push('― 목차 ―')
-  p.chapters.forEach((c, i) => lines.push(`${chapterLabel(p, i)}. ${c.title}`))
-  lines.push('')
-  p.chapters.forEach((c, i) => {
-    lines.push('')
-    lines.push(`■ ${chapterLabel(p, i)}. ${c.title}`)
-    lines.push('')
-    const plain = (c.body || '')
+  const plain = (md: string) =>
+    md
       .replace(/^>\s?/gm, '')
       .replace(/^##\s?/gm, '')
       .replace(/^-\s?/gm, '· ')
       .replace(/\*\*([^*]+)\*\*/g, '$1')
       .trim()
-    lines.push(plain || '아직 쓰지 않은 장입니다.')
+  for (const x of frontExtras(p)) {
+    lines.push(`― ${x.title} ―`, '', plain(x.body), '')
+  }
+  const back = backExtras(p)
+  lines.push('― 목차 ―')
+  p.chapters.forEach((c, i) => lines.push(`${chapterLabel(p, i)}. ${c.title}`))
+  back.forEach((x) => lines.push(`${x.label}. ${x.title}`))
+  lines.push('')
+  p.chapters.forEach((c, i) => {
+    lines.push('')
+    lines.push(`■ ${chapterLabel(p, i)}. ${c.title}`)
+    lines.push('')
+    lines.push(plain(exportBody(c.body)) || '아직 쓰지 않은 장입니다.')
   })
+  for (const x of back) {
+    lines.push('', `■ ${x.label}. ${x.title}`, '', plain(x.body))
+  }
   return lines.join('\n')
 }

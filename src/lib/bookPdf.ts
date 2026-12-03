@@ -10,7 +10,7 @@
  */
 import type { BookProject } from '../types'
 import { PAPER, marginMm } from '../components/PrintBook'
-import { chapterLabel } from './export'
+import { backExtras, chapterLabel, exportBody, frontExtras } from './export'
 
 /* ------------------------------------------------------------------ */
 /* 단위                                                                */
@@ -75,8 +75,9 @@ function collectGlyphs(p: BookProject): string {
     '•—–·“”‘’…※→（）()[]{}<>&%$#@!?.,:;\'"',
   ]
   p.chapters.forEach((c, i) => {
-    parts.push(c.title || '', chapterLabel(p, i), c.body || '')
+    parts.push(c.title || '', chapterLabel(p, i), exportBody(c.body))
   })
+  for (const x of [...frontExtras(p), ...backExtras(p)]) parts.push(x.label, x.title, x.body)
   return parts.filter(Boolean).join(' ')
 }
 
@@ -737,18 +738,17 @@ function drawTitlePage(ctx: CanvasRenderingContext2D, p: BookProject, geo: Geo, 
   }
 }
 
-function chapterTitleBlocks(p: BookProject, index: number, accent: string): Block[] {
-  const ch = p.chapters[index]
+function chapterTitleBlocks(label: string, heading: string, accent: string): Block[] {
   const out: Block[] = []
   const kicker = baseBlock('kicker', [], pt(8.4), pt(8.4) * 1.6, accent)
-  kicker.lines = wrap(inlineRuns(chapterLabel(p, index)), pt(8.4), () => textAvail, em(8.4, 0.16))
+  kicker.lines = wrap(inlineRuns(label), pt(8.4), () => textAvail, em(8.4, 0.16))
   kicker.marginBottom = mm(2.6)
   kicker.keepNext = true
   kicker.pageBreakBefore = true
   out.push(kicker)
 
   const title = baseBlock('title', [], pt(15.5), pt(15.5) * 1.4, INK)
-  title.lines = wrap(inlineRuns(ch.title || '제목 없음'), pt(15.5), () => textAvail)
+  title.lines = wrap(inlineRuns(heading || '제목 없음'), pt(15.5), () => textAvail)
   title.marginBottom = mm(5.6)
   title.keepNext = true
   out.push(title)
@@ -811,8 +811,8 @@ export async function buildBookPdf(p: BookProject, onProgress?: (prog: PdfProgre
   const chapterStartBlock: number[] = []
   p.chapters.forEach((ch, i) => {
     chapterStartBlock.push(chapterBlocks.length)
-    chapterTitleBlocks(p, i, accent).forEach((b) => chapterBlocks.push(b))
-    const body = markdownBlocks(ch.body || '', style)
+    chapterTitleBlocks(chapterLabel(p, i), ch.title, accent).forEach((b) => chapterBlocks.push(b))
+    const body = markdownBlocks(exportBody(ch.body), style)
     if (!body.length) {
       const empty = baseBlock('p', [], pt(10), pt(10) * 1.8, INK_MUTE)
       empty.lines = wrap(inlineRuns('(아직 쓰지 않은 장입니다)'), pt(10), () => textAvail)
@@ -822,6 +822,23 @@ export async function buildBookPdf(p: BookProject, onProgress?: (prog: PdfProgre
     // 각 블록에 장 번호를 붙여 두면 시작 쪽을 찾기 쉽다
     for (let k = chapterStartBlock[i]; k < chapterBlocks.length; k++) chapterBlocks[k].chapterIndex = i
   })
+
+  // 마지막 장 뒤의 부록(사실 확인 체크리스트 등): 목차에도 이어서 싣는다
+  const back = backExtras(p)
+  back.forEach((x, k) => {
+    const start = chapterBlocks.length
+    chapterTitleBlocks(x.label, x.title, accent).forEach((b) => chapterBlocks.push(b))
+    markdownBlocks(x.body, style).forEach((b) => chapterBlocks.push(b))
+    for (let m = start; m < chapterBlocks.length; m++) chapterBlocks[m].chapterIndex = p.chapters.length + k
+  })
+
+  // 목차 앞의 고지(법률 고지 등)
+  const frontBlocks: Block[] = []
+  frontExtras(p).forEach((x) => {
+    chapterTitleBlocks(x.label, x.title, accent).forEach((b) => frontBlocks.push(b))
+    markdownBlocks(x.body, style).forEach((b) => frontBlocks.push(b))
+  })
+  const frontPages = frontBlocks.length ? paginate(frontBlocks, geo.CH) : []
 
   const chapterPages = paginate(chapterBlocks, geo.CH)
 
@@ -860,10 +877,22 @@ export async function buildBookPdf(p: BookProject, onProgress?: (prog: PdfProgre
       }
       out.push(b)
     })
+    back.forEach((x, k) => {
+      const b = baseBlock('toc', [], pt(10), pt(10) * 1.85, INK_SOFT)
+      b.lines = wrap([{ text: x.label, bold: true }, { text: '   ' + x.title, bold: false }], pt(10), () => textAvail)
+      b.align = 'left'
+      b.marginBottom = mm(1.2)
+      b.atomic = false
+      if (withNumbers) {
+        const start = chapterStartPage.get(p.chapters.length + k)
+        if (start) b.tocPage = start + offset
+      }
+      out.push(b)
+    })
     return out
   }
 
-  const titlePageCount = design.titlePage ? 1 : 0
+  const titlePageCount = (design.titlePage ? 1 : 0) + frontPages.length
   const tocProbe = paginate(tocBlocks(0, false), geo.CH)
   const offset = titlePageCount + tocProbe.length
   const tocPages = paginate(tocBlocks(offset, true), geo.CH)
@@ -875,6 +904,10 @@ export async function buildBookPdf(p: BookProject, onProgress?: (prog: PdfProgre
   if (design.titlePage) {
     jobs.push((ctx) => drawTitlePage(ctx, p, geo, accent))
   }
+
+  frontPages.forEach((items) => {
+    jobs.push((ctx) => drawItems(ctx, items, geo, accent))
+  })
 
   tocPages.forEach((items) => {
     jobs.push((ctx) => drawItems(ctx, items, geo, accent))

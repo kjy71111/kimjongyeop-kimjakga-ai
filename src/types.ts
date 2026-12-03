@@ -26,6 +26,23 @@ export interface Lexicon {
   angles: Angle[]
 }
 
+/** 1단계 분야 묶음(탭) */
+export type FieldGroupId = 'law' | 'ai' | 'money' | 'life'
+
+/** 법률 분야 목차 뼈대 한 칸(프롤로그 1 + PART 5 + 에필로그 1 = 7칸) */
+export interface LegalOutlineItem {
+  kind: ChapterKind
+  title: string
+  sections: string[]
+}
+
+/** 법률 분야 전용 규칙: 목차 템플릿 · 필수 소재 · 주의 규칙 */
+export interface LegalSpec {
+  outlineTemplate: LegalOutlineItem[]
+  mustInclude: string[]
+  rules: string[]
+}
+
 export interface FieldDef {
   id: string
   label: string
@@ -33,6 +50,8 @@ export interface FieldDef {
   desc: string
   niches: NicheCard[]
   lex: Lexicon
+  /** 법률 그룹 분야만 가진다 */
+  legal?: LegalSpec
 }
 
 export interface TopicIdea {

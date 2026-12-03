@@ -1,5 +1,5 @@
 import type { BookProject } from '../types'
-import { chapterLabel } from '../lib/export'
+import { backExtras, chapterLabel, exportBody, frontExtras } from '../lib/export'
 import { Markdown } from './ui'
 
 const SIZES = {
@@ -45,6 +45,14 @@ export function PrintBook({ project: p }: { project: BookProject }) {
         </section>
       )}
 
+      {frontExtras(p).map((x) => (
+        <section key={x.id} className="print-break" style={{ fontSize: '10.5pt', lineHeight: p.design.lineHeight }}>
+          <p style={{ fontSize: '9pt', letterSpacing: '0.16em', color: accent, fontWeight: 700, marginBottom: '2mm' }}>{x.label}</p>
+          <h2 style={{ fontSize: '15pt', fontWeight: 700, margin: '0 0 6mm', lineHeight: 1.4 }}>{x.title}</h2>
+          <Markdown text={x.body} className="print-body" />
+        </section>
+      ))}
+
       <section className="print-break">
         <h2 style={{ fontSize: '15pt', fontWeight: 700, borderBottom: '1px solid #ddd', paddingBottom: '3mm', marginBottom: '6mm' }}>목차</h2>
         <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
@@ -56,6 +64,12 @@ export function PrintBook({ project: p }: { project: BookProject }) {
               </span>
             </li>
           ))}
+          {backExtras(p).map((x) => (
+            <li key={x.id} style={{ fontSize: '10.5pt', padding: '2mm 0', borderBottom: '1px dotted #e5e5e5' }}>
+              <span style={{ color: accent, fontWeight: 700, marginRight: '3mm' }}>{x.label}</span>
+              {x.title}
+            </li>
+          ))}
         </ul>
       </section>
 
@@ -63,7 +77,15 @@ export function PrintBook({ project: p }: { project: BookProject }) {
         <section key={c.id} className="print-chapter" style={{ fontSize: '10.5pt', lineHeight: p.design.lineHeight }}>
           <p style={{ fontSize: '9pt', letterSpacing: '0.16em', color: accent, fontWeight: 700, marginBottom: '2mm' }}>{chapterLabel(p, i)}</p>
           <h2 style={{ fontSize: '17pt', fontWeight: 700, margin: '0 0 6mm', lineHeight: 1.4 }}>{c.title}</h2>
-          <Markdown text={c.body} className="print-body" />
+          <Markdown text={exportBody(c.body)} className="print-body" />
+        </section>
+      ))}
+
+      {backExtras(p).map((x) => (
+        <section key={x.id} className="print-chapter" style={{ fontSize: '10.5pt', lineHeight: p.design.lineHeight }}>
+          <p style={{ fontSize: '9pt', letterSpacing: '0.16em', color: accent, fontWeight: 700, marginBottom: '2mm' }}>{x.label}</p>
+          <h2 style={{ fontSize: '17pt', fontWeight: 700, margin: '0 0 6mm', lineHeight: 1.4 }}>{x.title}</h2>
+          <Markdown text={x.body} className="print-body" />
         </section>
       ))}
     </div>

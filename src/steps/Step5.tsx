@@ -5,6 +5,7 @@ import { aiPolishChapter, isAiReady } from '../engine/ai'
 import { countChars } from '../lib/text'
 import { useStore } from '../store'
 import { StyleCheck } from '../components/StyleCheck'
+import { LegalCheck } from '../components/LegalCheck'
 
 const TONES = [
   { id: 'friendly' as const, label: '친근한 대화체', sample: '이건 정말 많이들 물어보세요. 저도 그랬고요.' },
@@ -188,6 +189,7 @@ export function Step5() {
       </div>
 
       <StyleCheck />
+      <LegalCheck />
 
       {!p.chapters.some((c) => c.body.trim()) && (
         <button

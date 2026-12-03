@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { FIELDS, getField } from '../data/fields'
+import { FIELD_GROUPS, fieldsOfGroup, getField, groupOf } from '../data/fields'
 import { generateTopics } from '../engine/demo'
 import { aiTopics, isAiReady } from '../engine/ai'
 import { SubStepBar, Spin, Toggle, Badge } from '../components/ui'
@@ -53,6 +53,8 @@ export function Step1() {
   const field = p.fieldId ? getField(p.fieldId) : null
   const [loading, setLoading] = useState(false)
   const [showAll, setShowAll] = useState(false)
+  // 분야 탭: 이미 고른 분야가 있으면 그 묶음, 없으면 법률부터
+  const [group, setGroup] = useState(() => (p.fieldId ? groupOf(p.fieldId) : FIELD_GROUPS[0].id))
   // 후보가 많으면(18·24개) 처음엔 8개만 보여 주고 '더 보기'
   const shownTopics = showAll ? p.topics : p.topics.filter((t, i) => i < 8 || t.id === p.selectedTopicId)
   const [target, setTarget] = useState<'experience' | 'niche'>('experience')
@@ -135,8 +137,31 @@ export function Step1() {
           <p className="mt-2 text-[14px] leading-relaxed text-ink-mute">
             팔리는 책은 대개 내가 가장 많이 겪어 본 분야에서 나와요. 가까운 것 하나를 골라 주세요.
           </p>
-          <div className="mt-6 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
-            {FIELDS.map((f) => {
+          <div className="mt-6 flex flex-wrap gap-2" role="tablist" aria-label="분야 묶음">
+            {FIELD_GROUPS.map((g) => (
+              <button
+                key={g.id}
+                type="button"
+                role="tab"
+                aria-selected={group === g.id}
+                onClick={() => setGroup(g.id)}
+                className={`rounded-full border px-3.5 py-1.5 text-[13px] font-semibold transition ${
+                  group === g.id ? 'border-ink bg-ink text-white' : 'border-ink-line bg-white text-ink-soft hover:bg-paper'
+                }`}
+              >
+                <span className="mr-1">{g.emoji}</span>
+                {g.label}
+                <span className={`ml-1 text-[11px] ${group === g.id ? 'text-white/70' : 'text-ink-mute'}`}>{fieldsOfGroup(g.id).length}</span>
+              </button>
+            ))}
+          </div>
+          {group === 'law' && (
+            <p className="mt-3 rounded-xl bg-paper-warm px-4 py-2.5 text-[12px] leading-relaxed text-ink-mute">
+              법률 분야는 판례·조문 인용에 <b className="text-ink-soft">[근거 확인 필요]</b> 표시가 자동으로 붙고, 완성 파일 앞에 ‘법률 자문이 아님’ 고지와 끝에 사실 확인 체크리스트가 들어가요.
+            </p>
+          )}
+          <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
+            {fieldsOfGroup(group).map((f) => {
               const active = p.fieldId === f.id
               return (
                 <button
@@ -148,7 +173,8 @@ export function Step1() {
                   }`}
                 >
                   <span className="text-[26px] leading-none">{f.emoji}</span>
-                  <span className="text-[12.5px] font-semibold leading-tight text-ink">{f.label}</span>
+                  <span className="text-center text-[12.5px] font-semibold leading-tight text-ink">{f.label}</span>
+                  {f.legal && <span className="text-center text-[10.5px] leading-tight text-ink-mute">{f.desc}</span>}
                 </button>
               )
             })}

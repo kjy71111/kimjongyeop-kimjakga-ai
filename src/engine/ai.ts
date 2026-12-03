@@ -3,6 +3,8 @@ import { getField } from '../data/fields'
 import { buildContext } from './demo'
 import { buildStats } from '../lib/researchStats'
 import { authorSystemBlock, effectiveAuthor } from '../lib/authors'
+import { LEGAL_COMMON_RULES } from '../data/fieldsLaw'
+import { markCitations } from '../lib/legal'
 
 export class AiError extends Error {
   status?: number
@@ -204,11 +206,34 @@ const SYSTEM = `당신은 한국에서 실제로 잘 팔리는 전자책을 기�
 - 문장은 자연스러운 한국어로 쓰고, 번역투와 상투적인 AI 말투를 쓰지 않습니다.
 - 추상적인 조언 대신 구체적인 장면, 숫자, 행동을 씁니다.
 - 존재하지 않는 논문이나 통계를 인용하지 않습니다.
+- 판례·조문을 언급하면 사건번호·조문번호 바로 뒤에 [근거 확인 필요]를 붙이고, 확실하지 않은 번호는 지어내지 않습니다.
 - 요청한 JSON 형식을 정확히 지킵니다.`
 
 /** 모든 호출에 같은 시스템 프롬프트: 작가 규칙 + 이 책의 저자 프로필(책별 예외 반영). */
 export function systemFor(p: BookProject): string {
-  return SYSTEM + authorSystemBlock(effectiveAuthor(p))
+  return SYSTEM + legalSystemBlock(p) + authorSystemBlock(effectiveAuthor(p))
+}
+
+/** 법률 분야 책에만 붙는 규칙 블록: 공통 주의 규칙 + 분야 규칙 + 필수 소재 */
+export function legalSystemBlock(p: BookProject): string {
+  const legal = getField(p.fieldId).legal
+  if (!legal) return ''
+  const rules = [...LEGAL_COMMON_RULES, ...legal.rules].map((r) => `- ${r}`).join('\n')
+  return `
+
+[법률 분야 규칙 — 반드시 지킵니다]
+${rules}
+[이 분야 책에 꼭 들어갈 소재] ${legal.mustInclude.join(', ')}`
+}
+
+function legalOutlineHint(p: BookProject): string {
+  const legal = getField(p.fieldId).legal
+  if (!legal) return ''
+  const lines = legal.outlineTemplate.map((t, i) => {
+    const head = t.kind === 'prologue' ? '프롤로그' : t.kind === 'epilogue' ? '에필로그' : `PART ${i}`
+    return `- ${head}: ${t.title}${t.sections.length ? ` (절: ${t.sections.join(' / ')})` : ''}`
+  })
+  return `\n아래 법률 분야 목차 뼈대를 기본으로 삼으세요. 제목 표현은 주제에 맞게 다듬어도 되지만 구조와 순서는 유지합니다.\n${lines.join('\n')}\n`
 }
 
 const TONE_TEXT = (p: BookProject) =>
@@ -240,7 +265,7 @@ export async function aiTopics(p: BookProject, s: AiSettings): Promise<TopicIdea
 
 위 독자를 위한 전자책 주제 ${p.topicCount}개를 만들어 주세요. 서로 다른 각도(진단, 반전, 실전, 감정, 시스템, 사례집, 서식·체크리스트)를 섞고, 제목이 서로 겹치지 않게 하며,
 한국 아마존·교보·밀리의서재·크몽 전자책 시장에서 실제로 검색될 법한 제목으로 쓰세요.
-
+${getField(p.fieldId).legal ? '법률 분야이므로 사례집·서식집·체크리스트·Q&A 각도를 고루 넣고, "무조건 이기는" 같은 결과를 장담하는 제목은 쓰지 마세요.\n' : ''}
 JSON만 출력:
 {"topics":[{"title":"...","subtitle":"...","target":"타깃 독자 한 줄","hook":"왜 팔리는지 한 줄","demand":"very-high|high|global","outline":["프롤로그 — ...","PART 1 — ...","PART 2 — ...","PART 3 — ...","PART 4 — ...","PART 5 — ..."]}]}
 ${p.topicCount}개를 정확히 채우세요.`
@@ -286,7 +311,7 @@ export async function aiOutline(p: BookProject, topic: TopicIdea, s: AiSettings)
 자료 조사 인사이트: ${p.research.report?.insight ?? ''}
 
 이 책의 목차를 만들어 주세요. 프롤로그 1개 + PART 5개 + 에필로그 1개.
-각 PART는 2~3개의 절을 갖고, 배지는 "공감","내 경험","반전","실전","데이터" 중 1~2개를 고르세요.
+${legalOutlineHint(p)}각 PART는 2~3개의 절을 갖고, 배지는 "공감","내 경험","반전","실전","데이터" 중 1~2개를 고르세요.
 
 JSON만 출력:
 {"chapters":[{"kind":"prologue|part|epilogue","title":"...","badges":["공감"],"summary":"이 장의 핵심 내용 1~2문장","change":"→ 변화 포인트 한 문장","sections":["절 제목","절 제목"]}]}`
@@ -396,8 +421,9 @@ ${i === sections.length - 1 ? '- 이 장의 마지막 부분이므로 "이번 �
     parts.push(r.text.trim().replace(/^#{1,3}\s.*\n+/, ''))
   }
 
-  const text = single ? parts[0] : sections.map((t, i) => `## ${t}\n\n${parts[i]}`).join('\n\n')
-  return { text, truncated }
+  const joined = single ? parts[0] : sections.map((t, i) => `## ${t}\n\n${parts[i]}`).join('\n\n')
+  // 판례·조문 인용에 [근거 확인 필요]를 빠짐없이(AI가 빠뜨려도 로컬에서 붙인다)
+  return { text: markCitations(joined), truncated }
 }
 
 /**
@@ -417,12 +443,13 @@ export async function aiPolishChapter(p: BookProject, chapter: Chapter, s: AiSet
 - ${p.polish.readability ? '문단을 짧게 나누고 긴 문장을 끊어 가독성을 높입니다.' : '문단 구조는 유지합니다.'}
 - ${p.polish.summaryBox ? '장 끝에 "> **이 장의 요약**" 아래로 3줄 요약을 붙입니다.' : '요약 박스는 넣지 않습니다.'}
 - "## 절 제목" 같은 마크다운 구조는 그대로 둡니다. 장 제목(#)은 쓰지 않습니다.
+- [근거 확인 필요] 표시는 지우지 않습니다.
 - 다듬은 본문(마크다운)만 출력하고, 설명이나 머리말을 붙이지 않습니다.
 
 원문:
 ${chapter.body}`
   const r = await callAiFull(s, systemFor(p), prompt)
-  return { text: r.text.trim(), truncated: r.truncated }
+  return { text: markCitations(r.text.trim()), truncated: r.truncated }
 }
 
 export interface StyleFix {
