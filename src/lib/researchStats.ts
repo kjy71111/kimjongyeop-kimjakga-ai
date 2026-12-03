@@ -1,4 +1,5 @@
 import type { BookProject, ResearchStats, StatCell, StatSource } from '../types'
+import { researchMaterial } from './material'
 
 /*
  * 자료 조사 리포트의 '영상 · 댓글 · 논문' 세 칸.
@@ -41,7 +42,8 @@ export function countMaterial(text: string): MaterialCounts {
 
 /** 리포트를 만들 때 세 칸을 정한다. aiMode면 자료가 없는 칸은 'AI 추정', 아니면 '자료 없음'. */
 export function buildStats(p: BookProject, aiMode: boolean): ResearchStats {
-  const counts = countMaterial(p.research.ownMaterial)
+  // 숫자는 작가가 붙여넣거나 첨부한 파일에서 뽑은 글에서만 센다
+  const counts = countMaterial(researchMaterial(p, 80_000))
   const empty: StatSource = aiMode ? 'estimate' : 'none'
   const cell = (enabled: boolean, n: number): StatCell =>
     n > 0 ? { value: n, source: 'material' } : enabled ? { value: null, source: empty } : { value: null, source: 'off' }

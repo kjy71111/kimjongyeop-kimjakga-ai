@@ -116,6 +116,29 @@ export interface ResearchStats {
   papers: StatCell
 }
 
+/**
+ * 작가가 직접 붙인 파일에서 뽑은 글.
+ * 읽기는 브라우저 안에서만 하고(외부 서버 업로드 없음), 뽑은 글은 이 브라우저(localStorage)에만 남는다.
+ */
+export interface AttachedFile {
+  id: string
+  name: string
+  /** 소문자 확장자: txt · md · csv · json · pdf · hwpx · hwp · docx · xlsx · xls */
+  ext: string
+  /** 화면 배지에 쓰는 형식 이름 */
+  kindLabel: string
+  size: number
+  /** 뽑아낸 글자 수(공백 제외) */
+  chars: number
+  /** 뽑아낸 글(앞부분만 보관, 최대 30,000자) */
+  text: string
+  /** 일부만 뽑았거나 원문을 확인해야 할 때 안내 */
+  warn?: string
+  /** 뽑지 못했을 때 이유 */
+  error?: string
+  addedAt: number
+}
+
 export interface EvidenceItem {
   label: string
   kind: string
@@ -232,6 +255,8 @@ export interface BookProject {
     papers: boolean
     depth: 'light' | 'normal' | 'deep'
     ownMaterial: string
+    /** 붙인 파일에서 뽑은 자료(2단계) */
+    attachments: AttachedFile[]
     done: boolean
     report: ResearchReport | null
   }
@@ -242,6 +267,8 @@ export interface BookProject {
   writeMode: 'one' | 'all' | null
   voiceSample: string
   ownManuscript: string
+  /** 이미 써 둔 원고 파일(4단계) */
+  manuscriptFiles: AttachedFile[]
   tone: 'friendly' | 'expert' | 'workbook'
   polish: { readability: boolean; summaryBox: boolean; appliedAt: number | null }
   cover: CoverSpec

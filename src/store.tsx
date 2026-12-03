@@ -26,7 +26,7 @@ export function newProject(): BookProject {
     mixGlobal: true,
     topics: [],
     selectedTopicId: null,
-    research: { youtube: true, papers: true, depth: 'normal', ownMaterial: '', done: false, report: null },
+    research: { youtube: true, papers: true, depth: 'normal', ownMaterial: '', attachments: [], done: false, report: null },
     interview: [],
     interviewSkipped: false,
     outlineConfirmed: false,
@@ -34,6 +34,7 @@ export function newProject(): BookProject {
     writeMode: 'all',
     voiceSample: '',
     ownManuscript: '',
+    manuscriptFiles: [],
     tone: 'expert',
     polish: { readability: false, summaryBox: false, appliedAt: null },
     cover: { title: '', subtitle: '', author: '김종엽', style: 'deep-navy', tagline: '' },
@@ -51,7 +52,19 @@ export function newProject(): BookProject {
 export function normalizeProject(raw: Partial<BookProject>): BookProject {
   const base = newProject()
   const fieldId = raw.fieldId ? resolveFieldId(raw.fieldId) : base.fieldId
-  return { ...base, ...raw, fieldId, authorOverride: raw.authorOverride ?? {}, topicCount: raw.topicCount ?? 18, targetChars: raw.targetChars ?? 5000 } as BookProject
+  const research = { ...base.research, ...(raw.research ?? {}) }
+  // 예전 저장본에는 attachments가 없다
+  if (!Array.isArray(research.attachments)) research.attachments = []
+  return {
+    ...base,
+    ...raw,
+    fieldId,
+    research,
+    manuscriptFiles: Array.isArray(raw.manuscriptFiles) ? raw.manuscriptFiles : [],
+    authorOverride: raw.authorOverride ?? {},
+    topicCount: raw.topicCount ?? 18,
+    targetChars: raw.targetChars ?? 5000,
+  } as BookProject
 }
 
 export const defaultAi = (): AiSettings => ({

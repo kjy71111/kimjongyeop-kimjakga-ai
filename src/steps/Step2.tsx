@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import { SubStepBar, Spin, Toggle, Badge } from '../components/ui'
+import { FileAttach } from '../components/FileAttach'
 import { generateResearch } from '../engine/demo'
 import { aiResearch, isAiReady } from '../engine/ai'
 import { useStore } from '../store'
 import type { ResearchReport } from '../types'
 import { normalizeStats, STAT_BADGE, STAT_HINT } from '../lib/researchStats'
+import { materialStats } from '../lib/material'
 
 const DEPTHS = [
   { id: 'light' as const, label: '가볍게', desc: '핵심만 빠르게 · 1분쯤' },
@@ -16,9 +18,10 @@ export function Step2() {
   const { project: p, patch, goStep, ai, toast } = useStore()
   const [researching, setResearching] = useState(false)
   const [editingTopic, setEditingTopic] = useState(false)
-  const [showMaterial, setShowMaterial] = useState(!!p.research.ownMaterial)
   const [failMsg, setFailMsg] = useState<string | null>(null)
   const topic = p.topics.find((t) => t.id === p.selectedTopicId) ?? p.topics[0]
+  const attached = materialStats(p.research.attachments)
+  const hasMaterial = !!p.research.ownMaterial.trim() || attached.count > 0
 
   async function runResearch() {
     if (!topic || researching) return
@@ -40,18 +43,6 @@ export function Step2() {
     setFailMsg(null)
     patch({ research: { ...p.research, done: true, report: generateResearch(p, topic) }, subStep: 2 })
     toast('기본 엔진 예시 리포트로 채웠어요.')
-  }
-
-  async function onFile(file: File | undefined) {
-    if (!file) return
-    if (file.size > 2_000_000) {
-      toast('2MB 이하 파일만 붙일 수 있어요. 내용을 복사해 붙여넣어 주세요.')
-      return
-    }
-    const text = await file.text()
-    patch({ research: { ...p.research, ownMaterial: text.slice(0, 20000) } })
-    setShowMaterial(true)
-    toast(`${file.name} 내용을 반영했어요.`)
   }
 
   if (p.subStep >= 2 && p.research.report) {
@@ -105,7 +96,7 @@ export function Step2() {
         </div>
 
         <p className="mt-3 rounded-xl bg-paper-warm px-4 py-3 text-[12px] leading-relaxed text-ink-mute">
-          이 앱은 유튜브·논문을 직접 검색하지 않아요. 숫자는 <b>붙여넣은 내 자료</b>에서 센 것만 보여 드려요.
+          이 앱은 유튜브·논문을 직접 검색하지 않아요. 숫자는 <b>붙여넣거나 첨부한 내 자료</b>에서 센 것만 보여 드려요.
           {(r.origin ? r.origin === 'ai' : isAiReady(ai))
             ? ' 아래 인사이트는 AI가 추정한 내용이니, 인용하기 전에 원문을 직접 확인해 주세요.'
             : ' 기본 엔진의 아래 내용은 예시 문장이에요. 댓글·논문을 직접 모아 붙여넣으면 실제 근거로 바뀝니다.'}
@@ -250,41 +241,40 @@ export function Step2() {
       <p className="mt-2 text-[11.5px] text-ink-mute">{DEPTHS.find((d) => d.id === p.research.depth)?.desc}</p>
 
       <p className="mb-2 mt-6 text-[13px] font-semibold text-ink-soft">따로 모아 둔 자료가 있다면</p>
-      {showMaterial ? (
-        <div className="rounded-2xl border border-ink-line bg-paper-card p-4">
+      <div className="rounded-2xl border border-ink-line bg-paper-card p-4">
+        <FileAttach
+          files={p.research.attachments}
+          onChange={(next) => patch({ research: { ...p.research, attachments: next, done: false } })}
+          title="갖고 있는 자료 파일을 그대로 첨부"
+          hint="텍스트 · PDF · 한글(hwp·hwpx) · 워드(docx) · 엑셀(xlsx·xls) · 여러 개 한꺼번에"
+        />
+        <details className="group mt-3" open={!!(p.research.ownMaterial || attached.count)}>
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-2 text-[12px] font-semibold text-ink-soft">
+            <span>글로 복사해 붙여넣기 · 직접 고치기</span>
+            <span className="text-[11px] font-normal text-ink-mute">
+              {p.research.ownMaterial ? p.research.ownMaterial.length.toLocaleString('ko-KR') + '자' : '접기/펼치기'}
+            </span>
+          </summary>
           <textarea
-            className="field min-h-[120px] resize-y leading-relaxed"
+            className="field mt-2 min-h-[120px] resize-y leading-relaxed"
             placeholder="블로그 글, 상담 메모, 기존 원고 등 아무 내용이나 붙여넣어 주세요."
             value={p.research.ownMaterial}
             onChange={(e) => patch({ research: { ...p.research, ownMaterial: e.target.value, done: false } })}
           />
-          <div className="mt-2 flex items-center justify-between">
-            <label className="cursor-pointer text-[12px] font-semibold text-ink-soft hover:text-gold">
-              파일 올리기 (.txt, .md)
-              <input type="file" accept=".txt,.md,text/plain,text/markdown" className="hidden" onChange={(e) => onFile(e.target.files?.[0])} />
-            </label>
-            <span className="text-[11.5px] text-ink-mute">{p.research.ownMaterial.length.toLocaleString('ko-KR')}자</span>
-          </div>
-        </div>
-      ) : (
-        <button
-          type="button"
-          onClick={() => setShowMaterial(true)}
-          className="flex w-full items-center gap-3 rounded-2xl border border-dashed border-ink-line bg-paper-card px-5 py-5 text-left transition hover:border-gold/40 hover:bg-gold-tint/30"
-        >
-          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-paper-warm text-[15px] text-ink-mute">+</span>
-          <span>
-            <span className="block text-[13.5px] font-semibold text-ink">내 자료 붙여넣기</span>
-            <span className="mt-0.5 block text-[11.5px] text-ink-mute">직접 모은 자료나 다른 곳에서 한 조사를 넣으면 가장 먼저 근거로 써요</span>
-          </span>
-        </button>
-      )}
+        </details>
+        {hasMaterial && (
+          <p className="mt-2 text-[11.5px] leading-relaxed text-ink-mute">
+            {attached.count > 0 && `첨부한 파일 ${attached.count}개에서 ${attached.chars.toLocaleString('ko-KR')}자를 읽었어요. `}
+            이 자료에서 센 숫자만 ‘내 자료’로 표시해요. AI 리포트를 만들 때도 이 내용을 먼저 읽힙니다.
+          </p>
+        )}
+      </div>
 
       <div className="mt-8 flex items-center gap-3">
         <button type="button" className="btn-ghost shrink-0" onClick={() => goStep(1, 6)}>
           이전
         </button>
-        <button type="button" className="btn-primary flex-1" onClick={runResearch} disabled={researching || (!p.research.youtube && !p.research.papers && !p.research.ownMaterial.trim())}>
+        <button type="button" className="btn-primary flex-1" onClick={runResearch} disabled={researching || (!p.research.youtube && !p.research.papers && !hasMaterial)}>
           {researching ? (
             <>
               <Spin className="h-4 w-4 border-white/40 border-t-white" />

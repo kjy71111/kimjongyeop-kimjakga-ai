@@ -5,6 +5,7 @@ import { buildStats } from '../lib/researchStats'
 import { authorSystemBlock, effectiveAuthor } from '../lib/authors'
 import { LEGAL_COMMON_RULES } from '../data/fieldsLaw'
 import { markCitations } from '../lib/legal'
+import { manuscriptMaterial, researchMaterial } from '../lib/material'
 
 export class AiError extends Error {
   status?: number
@@ -239,6 +240,20 @@ function legalOutlineHint(p: BookProject): string {
 const TONE_TEXT = (p: BookProject) =>
   p.tone === 'friendly' ? '친근한 대화체(~해요)' : p.tone === 'workbook' ? '실전 워크북체(짧은 문장, 체크리스트)' : '전문가 신뢰체(~합니다)'
 
+/**
+ * 작가가 붙인 자료(붙여넣은 글 + 2단계에서 첨부한 파일) 발췌.
+ * 목차·초고·퇴고가 같은 자료를 보게 한다. 길이는 호출마다 다르게 준다(비용·입력 한도).
+ */
+function materialBlock(p: BookProject, cap: number, label = '작가가 준 자료(발췌)'): string {
+  const m = researchMaterial(p, cap)
+  return m ? `\n${label}:\n${m}\n` : ''
+}
+
+function manuscriptBlock(p: BookProject, cap: number): string {
+  const m = manuscriptMaterial(p, cap)
+  return m ? `\n작가가 이미 써 둔 원고(발쵸) — 말투·사실은 이 글과 어긋나지 않게 하세요:\n${m}\n` : ''
+}
+
 function projectBrief(p: BookProject): string {
   const c = buildContext(p)
   const field = getField(p.fieldId)
@@ -294,7 +309,7 @@ export async function aiResearch(p: BookProject, topic: TopicIdea, s: AiSettings
 당신은 지금 유튜브나 논문을 실제로 검색할 수 없습니다. 검색한 것처럼 쓰지 마세요.
 ${p.research.youtube ? '독자가 댓글에서 쓸 법한 표현을 "가설"로 제시하세요. 실제로 확인한 것처럼 단정하지 마세요.' : ''}
 ${p.research.papers ? '널리 알려진 이론·관점만 일반론으로 언급하고, 특정 논문 제목·저자·연도·수치를 지어내지 마세요. 연구 관련 evidence의 kind는 "근거 확인 필요"로 쓰세요.' : ''}
-${p.research.ownMaterial.trim() ? `작가가 준 자료:\n${p.research.ownMaterial.slice(0, 3000)}` : ''}
+${p.research.ownMaterial.trim() || p.research.attachments?.length ? materialBlock(p, 6000) : ''}
 
 JSON만 출력:
 {"insight":"통합 인사이트 3~4문장","summary":"요약 2~3문장","painPoints":["5개"],"evidence":[{"label":"...","kind":"독자 언어|연구 자료|1차 자료","note":"2문장"}],"differentiators":["4개"],"keywords":["7개"]}`
@@ -309,7 +324,7 @@ export async function aiOutline(p: BookProject, topic: TopicIdea, s: AiSettings)
   const prompt = `${projectBrief(p)}
 주제: ${topic.title}
 자료 조사 인사이트: ${p.research.report?.insight ?? ''}
-
+${materialBlock(p, 3000)}
 이 책의 목차를 만들어 주세요. 프롤로그 1개 + PART 5개 + 에필로그 1개.
 ${legalOutlineHint(p)}각 PART는 2~3개의 절을 갖고, 배지는 "공감","내 경험","반전","실전","데이터" 중 1~2개를 고르세요.
 
@@ -340,7 +355,7 @@ export async function aiBriefs(p: BookProject, chapters: Chapter[], s: AiSetting
     .map((c) => `- id:${c.id} | ${kindLabel(c)} | ${c.title} | 핵심: ${c.summary} | 절: ${c.sections.map((x) => x.title).join(' / ') || '(없음)'}`)
     .join('\n')
   const prompt = `${projectBrief(p)}
-
+${materialBlock(p, 2500)}
 아래 장들의 '장별 개요'를 만들어 주세요. 개요는 본문을 쓰기 전 설계도입니다.
 - 장마다 불릿 6~8개. 각 불릿은 이 장에서 실제로 다룰 내용 한 가지(주장·사례·방법·체크 포인트)를 한 문장으로.
 - 절이 있으면 절 순서를 따라 불릿을 배치합니다.
@@ -400,7 +415,7 @@ export async function aiWriteChapter(
     onSection?.({ index: i, total: sections.length, title: sections[i] })
     const prevTail = parts.length ? parts[parts.length - 1].slice(-900) : ''
     const prompt = `${projectBrief(p)}
-
+${materialBlock(p, 1500)}${manuscriptBlock(p, 1200)}
 책의 한 장을 절 단위로 쓰고 있습니다.
 장 제목: ${chapter.title} (${kindLabel(chapter)})
 핵심 내용: ${chapter.summary}
@@ -433,6 +448,7 @@ ${i === sections.length - 1 ? '- 이 장의 마지막 부분이므로 "이번 �
 export async function aiPolishChapter(p: BookProject, chapter: Chapter, s: AiSettings): Promise<AiResult> {
   const tone = TONE_TEXT(p)
   const prompt = `${projectBrief(p)}
+${materialBlock(p, 1200)}
 
 아래는 책의 한 장입니다. ${tone}로 다듬어 주세요.
 장 제목: ${chapter.title}

@@ -9,6 +9,7 @@ import type {
 import { getField } from '../data/fields'
 import { countChars, formal, j, josa, pick, seeded, shorten, toNoun, toTone } from '../lib/text'
 import { buildStats } from '../lib/researchStats'
+import { manuscriptMaterial, materialStats } from '../lib/material'
 
 export interface Ctx {
   field: string
@@ -194,6 +195,25 @@ export function generateResearch(p: BookProject, topic: TopicIdea): ResearchRepo
         : '고민의 원인과 실제 시도 사이의 간격을 중심으로 정리했습니다.'
 
   const evidence: ResearchReport['evidence'] = []
+  // 내 자료(붙여넣은 글·첨부 파일)가 있으면 가장 먼저 보여 준다 — 뒤에서 5개로 잘려도 남게
+  if (p.research.ownMaterial.trim()) {
+    evidence.push({
+      label: '직접 붙여넣은 자료',
+      kind: '내 자료',
+      note: `${countChars(p.research.ownMaterial).toLocaleString('ko-KR')}자의 자료를 반영했습니다. 이 자료의 사례와 표현을 우선 사용합니다.`,
+    })
+  }
+  {
+    const files = materialStats(p.research.attachments)
+    if (files.count > 0) {
+      const names = files.names.slice(0, 3).join(', ')
+      evidence.push({
+        label: `첨부한 파일 ${files.count}개`,
+        kind: '내 자료',
+        note: `${names}${files.names.length > 3 ? ' 외' : ''}에서 뽑은 글 ${files.chars.toLocaleString('ko-KR')}자를 반영했습니다. 같은 사례·표현을 책에서 먼저 씁니다.`,
+      })
+    }
+  }
   if (p.research.youtube) {
     evidence.push({
       label: '독자가 쓸 법한 표현(가설)',
@@ -225,14 +245,6 @@ export function generateResearch(p: BookProject, topic: TopicIdea): ResearchRepo
       ? '이 책에서 가장 값이 나가는 부분입니다. 일반론이 아니라 실제로 겪은 순서를 사례로 씁니다.'
       : '독자와 같은 자리에서 겪은 일을 사례로 둡니다. 성공담보다 실패와 수정의 기록이 따라 하기 쉽습니다.',
   })
-  if (p.research.ownMaterial.trim()) {
-    evidence.push({
-      label: '직접 붙여넣은 자료',
-      kind: '내 자료',
-      note: `${countChars(p.research.ownMaterial).toLocaleString('ko-KR')}자의 자료를 반영했습니다. 이 자료의 사례와 표현을 우선 사용합니다.`,
-    })
-  }
-
   const painPoints = [
     c.pain,
     `${j(c.core, '은/는')} 정보는 많은데, 내 상황에 맞는 순서가 없습니다.`,
@@ -645,7 +657,7 @@ export function writeChapter(p: BookProject, chapter: Chapter, index: number): s
 }
 
 function withOwnManuscript(p: BookProject, index: number, body: string): string {
-  const own = splitOwnManuscript(p.ownManuscript)
+  const own = splitOwnManuscript(manuscriptMaterial(p, 60_000))
   const piece = own[index - 1] ?? ''
   if (!piece) return body
   return `${body}\n\n## 내가 써 둔 원고\n\n${piece}`

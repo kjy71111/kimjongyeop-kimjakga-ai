@@ -3,6 +3,7 @@ import { SubStepBar, Spin, Badge } from '../components/ui'
 import { applyOutlineCommand, generateOutline, interviewQuestions } from '../engine/demo'
 import { aiOutline, isAiReady } from '../engine/ai'
 import { useSpeech } from '../lib/speech'
+import { materialStats } from '../lib/material'
 import { useStore } from '../store'
 import type { Chapter } from '../types'
 
@@ -325,6 +326,12 @@ export function Step3() {
         <div>
           <h1 className="h1">{p.outlineConfirmed ? '이 목차로 확정했어요' : '목차 초안이 나왔어요'}</h1>
           <p className="mt-1 text-[13px] text-ink-mute">총 {p.chapters.length}개 · {partCount >= 6 ? '두꺼운 책' : partCount >= 5 ? '보통 책' : '얇은 책'} · PART {partCount}개</p>
+          {materialStats(p.research.attachments).count > 0 && (
+            <p className="mt-1 text-[12px] text-ink-mute">
+              📎 첨부한 자료 {materialStats(p.research.attachments).count}개(
+              {materialStats(p.research.attachments).chars.toLocaleString('ko-KR')}자)를 근거로 목차를 만들었어요.
+            </p>
+          )}
         </div>
       </div>
 

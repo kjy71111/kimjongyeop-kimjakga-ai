@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ProgressBar, Spin, Badge, Markdown } from '../components/ui'
+import { FileAttach } from '../components/FileAttach'
 import { generateBrief, writeChapter } from '../engine/demo'
 import { aiBriefs, aiWriteChapter, isAiReady, type SectionProgress } from '../engine/ai'
 import { effectiveAuthor, toList } from '../lib/authors'
 import { countChars } from '../lib/text'
+import { materialStats } from '../lib/material'
 import { useStore } from '../store'
 import type { BookProject, Chapter } from '../types'
 
@@ -277,8 +279,17 @@ export function Step4() {
           </p>
         )}
 
-        <p className="mb-2 mt-6 text-[13px] font-semibold text-ink-soft">내 말투로 쓰고 싶다면</p>
-        <details className="group rounded-2xl border border-dashed border-ink-line bg-paper-card px-5 py-4">
+        {materialStats(p.research.attachments).count > 0 && (
+          <p className="mt-3 flex items-start gap-2 rounded-xl bg-paper-warm px-4 py-3 text-[12px] leading-relaxed text-ink-mute">
+            <span aria-hidden>📎</span>
+            <span>
+              2단계에서 첨부한 자료 {materialStats(p.research.attachments).count}개(
+              {materialStats(p.research.attachments).chars.toLocaleString('ko-KR')}자)가 이 책의 초고에 참고자료로 함께 전달돼요.
+            </span>
+          </p>
+        )}
+
+        <p className="mb-2 mt-6 text-[13px] font-semibold text-ink-soft">내 말투로 쓰고 싶다면</p>        <details className="group rounded-2xl border border-dashed border-ink-line bg-paper-card px-5 py-4">
           <summary className="flex cursor-pointer list-none items-center gap-3">
             <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-paper-warm text-[15px] text-ink-mute">+</span>
             <span>
@@ -310,21 +321,21 @@ export function Step4() {
             value={p.ownManuscript}
             onChange={(e) => patch({ ownManuscript: e.target.value })}
           />
-          <label className="mt-2 inline-block cursor-pointer text-[12px] font-semibold text-ink-soft hover:text-gold">
-            파일 올리기 (.txt, .md)
-            <input
-              type="file"
-              accept=".txt,.md,text/plain,text/markdown"
-              className="hidden"
-              onChange={async (e) => {
-                const f = e.target.files?.[0]
-                if (!f) return
-                const t = await f.text()
-                patch({ ownManuscript: t.slice(0, 40000) })
-                toast(`${f.name}을 반영했어요.`)
-              }}
+          <p className="mt-1 text-[11.5px] text-ink-mute">{countChars(p.ownManuscript).toLocaleString('ko-KR')}자</p>
+          <div className="mt-3">
+            <FileAttach
+              files={p.manuscriptFiles}
+              onChange={(next) => patch({ manuscriptFiles: next })}
+              compact
+              title="원고 파일 첨부"
+              hint="내가 쓴 원고·메모 파일을 그대로 · PDF · 한글 · 워드 · 엑셀 · 텍스트"
             />
-          </label>
+            {materialStats(p.manuscriptFiles).count > 0 && (
+              <p className="mt-2 text-[11.5px] leading-relaxed text-ink-mute">
+                원고 파일에서 뽑은 글은 장을 나눌 때 함께 쓰고, AI가 쓰는 초고에도 참고자료로 전달해요.
+              </p>
+            )}
+          </div>
         </details>
 
         <div className="mt-8 flex items-center gap-3">
