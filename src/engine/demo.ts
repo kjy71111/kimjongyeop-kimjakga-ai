@@ -94,10 +94,17 @@ export function buildContext(p: BookProject): Ctx {
 /* 1단계 — 팔리는 주제                                                  */
 /* ------------------------------------------------------------------ */
 
+/** 줄임표(…)가 붙어도 조사가 맞도록, 줄이기 전 단어로 조사를 고른다. */
+function withJosa(text: string, max: number, pair: string): string {
+  const cut = shorten(text, max)
+  const [a, b] = pair.split('/')
+  return cut + josa(text, a, b)
+}
+
 /** 분야 각도(angles)가 다 쓰이면 이어서 쓰는 제목 틀. 24개까지 겹치지 않도록 넉넉히 둔다. */
 const TOPIC_PATTERNS: ((c: Ctx) => { title: string; subtitle: string; hook: string })[] = [
   (c) => ({ title: `${shorten(c.core, 18)} — 30일 실전 노트`, subtitle: '매일 한 가지씩만 바꾸는 4주 설계', hook: '한 달이면 판단의 기준이 생긴다는 것' }),
-  (c) => ({ title: `${j(shorten(c.core, 16), '을/를')} 바꾸는 가장 작은 습관`, subtitle: '큰 결심 없이 하루 하나씩', hook: '작은 습관이 기준을 만든다는 것' }),
+  (c) => ({ title: `${withJosa(c.core, 16, '을/를')} 바꾸는 가장 작은 습관`, subtitle: '큰 결심 없이 하루 하나씩', hook: '작은 습관이 기준을 만든다는 것' }),
   (c) => ({ title: `${shorten(c.core, 18)}, 무엇부터 바꿔야 할까`, subtitle: '우선순위를 정하는 3단계', hook: '잘못된 순서가 노력을 두 배로 만든다' }),
   (c) => ({ title: `${shorten(c.core, 16)}에서 사람들이 멈추는 지점`, subtitle: '실패가 반복되는 자리를 찾는 법', hook: '멈추는 자리는 사람마다 다르지만 이유는 비슷하다' }),
   (c) => ({ title: `${shorten(c.core, 16)} 워크북`, subtitle: '쓰고 확인하며 끝까지 가는 실습형', hook: '읽고 덮는 책이 아니라 채우는 책' }),
@@ -159,7 +166,7 @@ export function generateTopics(p: BookProject): TopicIdea[] {
       `프롤로그 — ${c.relationLine.replace(/으로$/, '')}, 시작하며`,
       `PART 1 — 지금 반복되는 장면을 진단하기`,
       `PART 2 — ${j(pick(field.lex.objects, i), '을/를')} 판단하는 기준`,
-      `PART 3 — ${j(shorten(pick(field.lex.actions, i), 22), '을/를')} 시작하는 2주`,
+      `PART 3 — 첫 2주에 할 일: ${pick(field.lex.actions, i)}`,
       `PART 4 — 흔들리는 날의 최소 장치`,
       `PART 5 — 90일 뒤, ${pick(field.lex.wins, i)}`,
     ]
