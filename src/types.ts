@@ -29,7 +29,7 @@ export interface Lexicon {
 }
 
 /** 1단계 분야 묶음(탭) */
-export type FieldGroupId = 'law' | 'ai' | 'money' | 'life'
+export type FieldGroupId = 'law' | 'ai' | 'money' | 'life' | 'property' | 'biz' | 'edu'
 
 /** 법률 분야 목차 뼈대 한 칸(프롤로그 1 + PART 5 + 에필로그 1 = 7칸) */
 export interface LegalOutlineItem {

@@ -50,6 +50,8 @@ export function recommendedSites(group: FieldGroupId, fieldId: string): Site[] {
     if (['law-criminal', 'law-civil', 'law-family', 'law-rehab', 'law-precedent', 'law-life'].includes(fieldId)) ids.push('judge-game', 'courtroom-clue')
   } else if (group === 'money') {
     ids = ['kimsabu', 'claude-guide', 'homepage']
+  } else if (group === 'property') {
+    ids = ['law-home', 'homepage', 'claude-guide']
   } else if (group === 'ai') {
     ids = ['claude-guide', 'homepage']
   } else {
