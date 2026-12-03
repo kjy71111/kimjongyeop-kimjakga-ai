@@ -66,10 +66,24 @@ export interface Chapter {
   words: number
 }
 
+/**
+ * 자료 조사 수치의 출처.
+ * - material: 작가가 준 자료에서 실제로 센 값(이때만 숫자를 보여 준다)
+ * - estimate: AI 모드 — 숫자 없이 'AI 추정' 배지만
+ * - none: 자료 없음 — '직접 조사 권장'
+ * - off: 사용자가 그 출처를 끔
+ */
+export type StatSource = 'material' | 'estimate' | 'none' | 'off'
+
+export interface StatCell {
+  value: number | null
+  source: StatSource
+}
+
 export interface ResearchStats {
-  videos: number
-  comments: number
-  papers: number
+  videos: StatCell
+  comments: StatCell
+  papers: StatCell
 }
 
 export interface EvidenceItem {

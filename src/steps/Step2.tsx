@@ -4,6 +4,7 @@ import { generateResearch } from '../engine/demo'
 import { aiResearch, isAiReady } from '../engine/ai'
 import { useStore } from '../store'
 import type { ResearchReport } from '../types'
+import { normalizeStats, STAT_BADGE, STAT_HINT } from '../lib/researchStats'
 
 const DEPTHS = [
   { id: 'light' as const, label: '가볍게', desc: '핵심만 빠르게 · 1분쯤' },
@@ -47,6 +48,18 @@ export function Step2() {
 
   if (p.subStep >= 2 && p.research.report) {
     const r = p.research.report
+    const st = normalizeStats(r.stats, p)
+    const cells = [
+      { label: '영상', unit: '개', cell: st.videos },
+      { label: '댓글', unit: '개', cell: st.comments },
+      { label: '논문', unit: '편', cell: st.papers },
+    ]
+    const counted = cells.filter((c) => c.cell.source === 'material')
+    const statLine = counted.length
+      ? '내 자료 기준 · ' + counted.map((c) => `${c.label} ${c.cell.value}${c.unit}`).join(' · ')
+      : isAiReady(ai)
+        ? 'AI 추정 리포트 · 실제 검색 수치 없음'
+        : '예시 리포트 · 자료 없음(직접 조사 권장)'
     return (
       <div className="mx-auto w-full max-w-[720px]">
         <div className="mb-3 flex items-center gap-2 text-[12px] text-ink-mute">
@@ -63,30 +76,31 @@ export function Step2() {
           <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-leaf text-[12px] text-white">✓</span>
           <div>
             <h1 className="h1">자료 조사가 끝났어요</h1>
-            <p className="mt-1 text-[13px] text-ink-mute">
-              영상 {r.stats.videos}개 · 댓글 {r.stats.comments}개 · 논문 {r.stats.papers}편
-            </p>
+            <p className="mt-1 text-[13px] text-ink-mute">{statLine}</p>
           </div>
         </div>
 
         <div className="mt-5 grid grid-cols-3 gap-2.5">
-          {[
-            { n: r.stats.videos, label: '영상' },
-            { n: r.stats.comments, label: '댓글' },
-            { n: r.stats.papers, label: '논문' },
-          ].map((s) => (
-            <div key={s.label} className="rounded-2xl border border-ink-line bg-white px-4 py-4">
-              <p className="font-serif text-[26px] font-bold leading-none text-ink">{s.n}</p>
-              <p className="mt-2 text-[11.5px] text-ink-mute">{s.label}</p>
-            </div>
-          ))}
+          {cells.map((s) => {
+            const b = STAT_BADGE[s.cell.source]
+            return (
+              <div key={s.label} className="rounded-2xl border border-ink-line bg-white px-3 py-4 sm:px-4">
+                <p className="font-serif text-[26px] font-bold leading-none text-ink">{s.cell.value ?? '—'}</p>
+                <p className="mt-2 text-[11.5px] text-ink-mute">{s.label}</p>
+                <div className="mt-2">
+                  <Badge tone={b.tone}>{b.text}</Badge>
+                </div>
+                <p className="mt-1.5 text-[10.5px] leading-snug text-ink-mute">{STAT_HINT[s.cell.source]}</p>
+              </div>
+            )
+          })}
         </div>
 
         <p className="mt-3 rounded-xl bg-paper-warm px-4 py-3 text-[12px] leading-relaxed text-ink-mute">
-          {p.research.papers
-            ? '유튜브 댓글과 연구 자료를 함께 모았어요. 인용한 연구는 원문을 확인한 뒤 사용해 주세요.'
-            : '유튜브 댓글을 중심으로 모았어요. 논문을 켜면 근거를 더 붙일 수 있어요.'}
-          {!isAiReady(ai) && ' (시범 모드에서는 예시 수치와 문장으로 채워집니다)'}
+          이 앱은 유튜브·논문을 직접 검색하지 않아요. 숫자는 <b>붙여넣은 내 자료</b>에서 센 것만 보여 드려요.
+          {isAiReady(ai)
+            ? ' 아래 인사이트는 AI가 추정한 내용이니, 인용하기 전에 원문을 직접 확인해 주세요.'
+            : ' 시범 모드의 아래 내용은 예시 문장이에요. 댓글·논문을 직접 모아 붙여넣으면 실제 근거로 바뀝니다.'}
         </p>
 
         <div className="mt-4 rounded-2xl border border-ink-line bg-white p-5">
@@ -199,13 +213,13 @@ export function Step2() {
           checked={p.research.youtube}
           onChange={(v) => patch({ research: { ...p.research, youtube: v, done: false } })}
           title="유튜브 댓글"
-          desc="인기 영상 6개에서 독자가 실제로 하는 말을 모아요"
+          desc="독자가 쓰는 말을 반영해요 · 직접 모은 댓글·영상 링크를 아래에 붙이면 개수를 세요"
         />
         <Toggle
           checked={p.research.papers}
           onChange={(v) => patch({ research: { ...p.research, papers: v, done: false } })}
           title="전 세계 논문"
-          desc="연구 결과를 찾아 믿을 만한 근거로 써요"
+          desc="연구 관점을 반영해요 · DOI·논문 목록을 아래에 붙이면 편수를 세요"
         />
       </div>
 
@@ -274,7 +288,7 @@ export function Step2() {
         </button>
       </div>
       {researching && (
-        <p className="mt-3 text-center text-[12px] text-ink-mute">댓글을 읽고, 근거를 고르고, 인사이트를 정리하는 중이에요.</p>
+        <p className="mt-3 text-center text-[12px] text-ink-mute">자료를 정리하고 인사이트를 만드는 중이에요.</p>
       )}
     </div>
   )

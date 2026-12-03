@@ -8,6 +8,7 @@ import type {
 } from '../types'
 import { getField } from '../data/fields'
 import { countChars, formal, j, josa, pick, seeded, shorten, toNoun, toTone } from '../lib/text'
+import { buildStats } from '../lib/researchStats'
 
 export interface Ctx {
   field: string
@@ -187,10 +188,6 @@ export function generateTopics(p: BookProject): TopicIdea[] {
 export function generateResearch(p: BookProject, topic: TopicIdea): ResearchReport {
   const c = buildContext(p)
   const d = p.research.depth
-  const rnd = seeded(p.id + '-research')
-  const videos = p.research.youtube ? 4 + Math.floor(rnd() * 4) : 0
-  const comments = p.research.youtube ? 120 + Math.floor(rnd() * 140) : 0
-  const papers = p.research.papers ? 3 + Math.floor(rnd() * 4) : 0
 
   const depthLine =
     d === 'light'
@@ -202,26 +199,26 @@ export function generateResearch(p: BookProject, topic: TopicIdea): ResearchRepo
   const evidence: ResearchReport['evidence'] = []
   if (p.research.youtube) {
     evidence.push({
-      label: '유튜브 인기 영상 댓글의 반복 표현',
-      kind: '독자 언어',
-      note: `“${shorten(c.pain, 34)}”와 비슷한 문장이 여러 영상에서 되풀이됩니다. 독자가 실제로 쓰는 말을 제목과 첫 문단에 그대로 살립니다.`,
+      label: '독자가 쓸 법한 표현(가설)',
+      kind: '예시 · 직접 확인',
+      note: `“${shorten(c.pain, 34)}” 같은 문장을 독자가 쓸 가능성이 큽니다. 인기 영상 댓글에서 실제로 쓰이는지 직접 확인한 뒤 제목과 첫 문단에 살리세요.`,
     })
     evidence.push({
-      label: '댓글에서 가장 많이 나오는 질문 유형',
-      kind: '질문 패턴',
-      note: '“무엇부터 해야 하나요” 유형이 가장 많고, 그다음이 “저는 상황이 달라서요”입니다. 이 책은 그 두 질문에 순서로 답합니다.',
+      label: '자주 나올 만한 질문 유형(가설)',
+      kind: '예시 · 직접 확인',
+      note: '“무엇부터 해야 하나요”, “저는 상황이 달라서요” 유형을 먼저 가정했습니다. 댓글을 직접 모아 붙여넣으면 실제 질문으로 바꿀 수 있어요.',
     })
   }
   if (p.research.papers) {
     evidence.push({
-      label: '전 세계 연구·리포트의 공통 결론',
-      kind: '연구 자료',
-      note: '원인을 개인의 의지가 아니라 구조와 환경에서 찾는 흐름이 일관됩니다. 이 관점을 PART 2의 기준 세우기에 반영했습니다.',
+      label: '연구에서 흔히 다루는 관점(일반론)',
+      kind: '예시 · 근거 확인 필요',
+      note: '원인을 개인의 의지보다 구조와 환경에서 찾는 관점을 PART 2의 기준 세우기에 반영했습니다. 인용하려면 실제 논문을 찾아 출처를 붙이세요.',
     })
     evidence.push({
-      label: '행동 변화 연구에서 반복되는 조건',
-      kind: '연구 자료',
-      note: '작게 시작하고, 기록하고, 확인 가능한 피드백을 붙일 때 지속률이 올라간다는 결론이 반복됩니다.',
+      label: '행동 변화에서 자주 언급되는 조건(일반론)',
+      kind: '예시 · 근거 확인 필요',
+      note: '작게 시작하고, 기록하고, 확인 가능한 피드백을 붙이는 방식을 기본 틀로 썼습니다. 수치나 연구를 인용할 때는 원문을 확인하세요.',
     })
   }
   evidence.push({
@@ -256,10 +253,10 @@ export function generateResearch(p: BookProject, topic: TopicIdea): ResearchRepo
     '잘된 사례만이 아니라 실패한 사례와 수정 과정을 함께 다룹니다.',
   ]
 
-  const insight = `데이터에서 가장 눈에 띄는 것은, 독자들이 “${c.core}”를 겪는 이유가 의지 부족이 아니라 ${c.cause} 다시 말해 독자들은 “방법”보다 “순서”를 찾고 있습니다. 그래서 이 책은 정보를 더하는 대신, ${j(c.metric, '을/를')} 확인하는 장치를 함께 둡니다. ${depthLine}`
+  const insight = `(예시) 이 주제에서 먼저 짚어 볼 가설은, 독자들이 “${c.core}”를 겪는 이유가 의지 부족이 아니라 ${c.cause} 다시 말해 독자들은 “방법”보다 “순서”를 찾고 있습니다. 그래서 이 책은 정보를 더하는 대신, ${j(c.metric, '을/를')} 확인하는 장치를 함께 둡니다. ${depthLine}`
 
   return {
-    stats: { videos, comments, papers },
+    stats: buildStats(p, false),
     insight,
     summary: `‘${topic.title}’의 핵심은 ${j(c.core, '을/를')} 잘하는 방법이 아니라, 지금 무엇을 먼저 바꿀지 정하는 데 있습니다. ${c.pain}는 대개 ${c.cause}. 그래서 이 책은 진단 → 기준 → 실행 → 유지 → 확장의 다섯 단계로 구성합니다.`,
     painPoints,

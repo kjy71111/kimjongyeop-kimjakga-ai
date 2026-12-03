@@ -1,6 +1,7 @@
 import type { AddonBundle, AiSettings, BookProject, Chapter, DetailPage, ResearchReport, TopicIdea } from '../types'
 import { getField } from '../data/fields'
 import { buildContext } from './demo'
+import { buildStats } from '../lib/researchStats'
 
 export class AiError extends Error {
   constructor(message: string) {
@@ -190,14 +191,17 @@ export async function aiResearch(p: BookProject, topic: TopicIdea, s: AiSettings
 주제: ${topic.title}
 
 자료 조사 리포트를 만들어 주세요. 깊이: ${depth}.
-${p.research.youtube ? '유튜브 인기 영상 댓글에서 반복되는 독자 언어를 반영하세요.' : ''}
-${p.research.papers ? '해외 연구·리포트에서 반복되는 결론을 반영하세요. 실제로 존재하는 이론만 언급하고 특정 논문을 지어내지 마세요.' : ''}
+당신은 지금 유튜브나 논문을 실제로 검색할 수 없습니다. 검색한 것처럼 쓰지 마세요.
+${p.research.youtube ? '독자가 댓글에서 쓸 법한 표현을 "가설"로 제시하세요. 실제로 확인한 것처럼 단정하지 마세요.' : ''}
+${p.research.papers ? '널리 알려진 이론·관점만 일반론으로 언급하고, 특정 논문 제목·저자·연도·수치를 지어내지 마세요. 연구 관련 evidence의 kind는 "근거 확인 필요"로 쓰세요.' : ''}
 ${p.research.ownMaterial.trim() ? `작가가 준 자료:\n${p.research.ownMaterial.slice(0, 3000)}` : ''}
 
 JSON만 출력:
-{"stats":{"videos":0,"comments":0,"papers":0},"insight":"통합 인사이트 3~4문장","summary":"요약 2~3문장","painPoints":["5개"],"evidence":[{"label":"...","kind":"독자 언어|연구 자료|1차 자료","note":"2문장"}],"differentiators":["4개"],"keywords":["7개"]}`
+{"insight":"통합 인사이트 3~4문장","summary":"요약 2~3문장","painPoints":["5개"],"evidence":[{"label":"...","kind":"독자 언어|연구 자료|1차 자료","note":"2문장"}],"differentiators":["4개"],"keywords":["7개"]}`
   const text = await callAi(s, SYSTEM, prompt, { json: true })
-  return parseJson<ResearchReport>(text)
+  const data = parseJson<Omit<ResearchReport, 'stats'>>(text)
+  // 수치는 AI에게 받지 않는다. 작가 자료에서 센 값만 쓰고 나머지는 'AI 추정' 배지.
+  return { ...data, stats: buildStats(p, true) }
 }
 
 /* ---------------- 3단계 ---------------- */
