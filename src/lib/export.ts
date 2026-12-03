@@ -1,4 +1,6 @@
 import type { BookProject } from '../types'
+import { groupOf } from '../data/fields'
+import { LEARN_MORE_TITLE, learnMoreMarkdown, learnMoreSites } from '../data/links'
 import { CHECKLIST_TITLE, LEGAL_NOTICE_TITLE, checklistMarkdown, legalNoticeMarkdown, markCitations, needsLegalNotice } from './legal'
 
 export function safeName(title: string): string {
@@ -45,6 +47,10 @@ export function frontExtras(p: BookProject): BookExtra[] {
 export function backExtras(p: BookProject): BookExtra[] {
   const out: BookExtra[] = []
   if (needsLegalNotice(p)) out.push({ id: 'fact-check', label: '부록', title: CHECKLIST_TITLE, body: checklistMarkdown(p, (i) => chapterLabel(p, i)) })
+  if (p.design.learnMore !== false) {
+    const sites = learnMoreSites(groupOf(p.fieldId), p.fieldId)
+    if (sites.length) out.push({ id: 'learn-more', label: '부록', title: LEARN_MORE_TITLE, body: learnMoreMarkdown(sites) })
+  }
   return out
 }
 
@@ -105,7 +111,9 @@ function mdToHtml(md: string): string {
     }
   }
   function inline(t: string) {
-    return escapeHtml(t).replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    return escapeHtml(t)
+      .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+      .replace(/https?:\/\/[^\s<]+/g, (u) => `<a href="${u}" target="_blank" rel="noopener noreferrer">${u}</a>`)
   }
   for (const raw of md.split('\n')) {
     const line = raw.trim()

@@ -152,6 +152,19 @@ export function Step7() {
             PDF 맨 앞에 표지 1쪽 넣기
           </label>
 
+          <label className="flex items-start gap-2 text-[12.5px] text-ink-soft">
+            <input
+              type="checkbox"
+              checked={p.design.learnMore !== false}
+              onChange={(e) => setDesign({ learnMore: e.target.checked })}
+              className="mt-0.5 h-4 w-4 rounded border-ink-line"
+            />
+            <span>
+              완성 파일 끝에 ‘참고 자료·더 배우기’ 넣기
+              <span className="block text-[11.5px] text-ink-mute">분야에 맞는 연계 사이트 2~4곳의 이름·설명·주소가 들어가요.</span>
+            </span>
+          </label>
+
           <div className="rounded-2xl border border-ink-line bg-paper-warm px-4 py-3 text-[12px] leading-relaxed text-ink-soft">
             {size.label} · 여백 {m}mm · {FONTS.find((f) => f.id === p.design.font)?.label}
             <br />

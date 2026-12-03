@@ -36,7 +36,7 @@ export function newProject(): BookProject {
     tone: 'expert',
     polish: { readability: false, summaryBox: false, appliedAt: null },
     cover: { title: '', subtitle: '', author: '김종엽', style: 'crimson', tagline: '' },
-    design: { size: 'b5', font: 'serif', margin: 'normal', accent: '#C8102E', lineHeight: 1.8, titlePage: true },
+    design: { size: 'b5', font: 'serif', margin: 'normal', accent: '#C8102E', lineHeight: 1.8, titlePage: true, learnMore: true },
     detailPage: null,
     addons: null,
     authorId: null,

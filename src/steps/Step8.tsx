@@ -5,6 +5,9 @@ import { buildHtml, buildMarkdown, buildTxt, downloadText, safeName } from '../l
 import { buildBookPdf, savePdfFile } from '../lib/bookPdf'
 import { useStore } from '../store'
 import { LegalCheck } from '../components/LegalCheck'
+import { SiteCards } from '../components/SiteCards'
+import { groupOf } from '../data/fields'
+import { SELF_SITE, recommendedSites } from '../data/links'
 
 export function Step8({ onDetail, onAddons }: { onDetail: () => void; onAddons: () => void }) {
   const { project: p, patch, goStep, toast } = useStore()
@@ -139,6 +142,14 @@ export function Step8({ onDetail, onAddons }: { onDetail: () => void; onAddons: 
       </div>
 
       <LegalCheck compact />
+
+      <div className="mt-6 rounded-2xl border border-ink-line bg-white p-5">
+        <p className="text-[12px] font-semibold text-ink-soft">함께 보면 좋은 사이트</p>
+        <p className="mt-1 text-[12.5px] leading-relaxed text-ink-mute">
+          {p.design.learnMore !== false ? '완성 파일 끝 ‘참고 자료·더 배우기’에도 이 사이트들이 들어가 있어요(7단계에서 끌 수 있어요).' : '완성 파일에는 넣지 않았어요(7단계에서 켤 수 있어요).'}
+        </p>
+        <SiteCards className="mt-3" sites={recommendedSites(groupOf(p.fieldId), p.fieldId).filter((s) => s.id !== SELF_SITE).slice(0, 4)} />
+      </div>
 
       <div className="mt-7 rounded-2xl border border-ink-line bg-paper-warm p-5">
         <p className="text-[12px] font-semibold text-ink-soft">이 책으로 더 할 수 있는 일</p>

@@ -151,6 +151,8 @@ export interface DesignSpec {
   accent: string
   lineHeight: number
   titlePage: boolean
+  /** 완성 파일 끝에 '참고 자료·더 배우기'(연계 사이트)를 넣을지. 없으면 넣는다(기본 켬). */
+  learnMore?: boolean
 }
 
 export interface DetailPage {

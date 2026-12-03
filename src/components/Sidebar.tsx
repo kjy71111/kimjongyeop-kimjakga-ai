@@ -1,12 +1,16 @@
 import type { BookProject } from '../types'
+import { groupOf } from '../data/fields'
+import { SELF_SITE, recommendedSites } from '../data/links'
+import { SiteCards } from './SiteCards'
 
-export type Page = 'write' | 'detail' | 'addons' | 'author'
+export type Page = 'write' | 'detail' | 'addons' | 'author' | 'about'
 
 const icons: Record<string, string> = {
   write: '✎',
   detail: '📄',
   addons: '🎁',
   author: '✍',
+  about: '★',
 }
 
 export function Sidebar({
@@ -59,7 +63,10 @@ export function Sidebar({
           {navItem('addons', '추가 상품')}
         </nav>
         <p className="px-3 pb-1 pt-4 text-[11px] font-semibold tracking-wide text-ink-mute">나</p>
-        <nav className="space-y-0.5">{navItem('author', '내 저자 프로필')}</nav>
+        <nav className="space-y-0.5">
+          {navItem('author', '내 저자 프로필')}
+          {navItem('about', '만든 이')}
+        </nav>
 
         <button
           type="button"
@@ -105,6 +112,14 @@ export function Sidebar({
           <span className="block text-[13.5px] font-semibold leading-snug">{aiLabel}</span>
           <span className="mt-2 block text-[11.5px] text-white/70">시범 모드 · 내 API 키</span>
         </button>
+
+        <div className="mt-5">
+          <p className="px-1 pb-2 text-[11px] font-semibold tracking-wide text-ink-mute">함께 보면 좋은 사이트</p>
+          <SiteCards small sites={recommendedSites(groupOf(project.fieldId), project.fieldId).filter((s) => s.id !== SELF_SITE).slice(0, 2)} />
+          <button type="button" onClick={() => onPage('about')} className="mt-2 px-1 text-[11.5px] font-semibold text-ink-mute underline hover:text-ink">
+            모든 사이트 보기
+          </button>
+        </div>
       </div>
 
       <div className="border-t border-ink-line px-3 py-3">

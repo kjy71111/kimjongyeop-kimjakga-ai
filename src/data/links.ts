@@ -57,3 +57,16 @@ export function recommendedSites(group: FieldGroupId, fieldId: string): Site[] {
   }
   return ids.map(site)
 }
+
+export const LEARN_MORE_TITLE = '참고 자료·더 배우기'
+
+/** 완성 파일 끝 '참고 자료·더 배우기'에 넣을 사이트(이 앱 자신은 뺀다). */
+export function learnMoreSites(group: FieldGroupId, fieldId: string): Site[] {
+  return recommendedSites(group, fieldId).filter((s) => s.id !== SELF_SITE).slice(0, 4)
+}
+
+export function learnMoreMarkdown(sites: Site[]): string {
+  const lines = ['이 책과 함께 보면 좋은 곳을 모았습니다. 주소를 그대로 입력하면 열립니다.', '']
+  for (const s of sites) lines.push(`- **${s.name}** — ${s.desc}  ${s.url}`)
+  return lines.join('\n')
+}
