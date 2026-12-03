@@ -13,6 +13,7 @@ import { Step7 } from './steps/Step7'
 import { Step8 } from './steps/Step8'
 import { DetailPageView } from './pages/DetailPageView'
 import { AddonsView } from './pages/AddonsView'
+import { AuthorView } from './pages/AuthorView'
 import { StoreProvider, useStore } from './store'
 import { STEP_NAMES } from './components/StepPanel'
 
@@ -108,6 +109,7 @@ function Shell() {
               )}
               {page === 'detail' && <DetailPageView />}
               {page === 'addons' && <AddonsView />}
+              {page === 'author' && <AuthorView key={project.id} />}
             </main>
 
             {page === 'write' && <StepPanel project={project} onJump={jump} />}

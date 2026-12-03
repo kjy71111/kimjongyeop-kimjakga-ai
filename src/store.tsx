@@ -1,9 +1,13 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
-import type { AiSettings, BookProject } from './types'
+import type { AiSettings, AuthorProfile, BookProject } from './types'
+import { readAuthors, writeAuthors } from './lib/authors'
 
 const PKEY = 'kimjakga.projects.v2'
 const CUR = 'kimjakga.current.v2'
 const AKEY = 'kimjakga.ai.v2'
+/** '이번 세션만'을 고른 키는 sessionStorage에만 둔다(탭을 닫으면 사라짐). */
+const SKEY = 'kimjakga.aikeys.session.v1'
+const KEY_FIELDS = ['geminiKey', 'anthropicKey', 'openaiKey'] as const
 
 export function newProject(): BookProject {
   return {
@@ -35,11 +39,22 @@ export function newProject(): BookProject {
     design: { size: 'b5', font: 'serif', margin: 'normal', accent: '#C8102E', lineHeight: 1.8, titlePage: true },
     detailPage: null,
     addons: null,
+    authorId: null,
+    authorOverride: {},
+    topicCount: 18,
+    targetChars: 5000,
   }
+}
+
+/** 예전 버전에 저장된 책에는 새 칸이 없다. 기본값을 채워 읽는다. */
+export function normalizeProject(raw: Partial<BookProject>): BookProject {
+  const base = newProject()
+  return { ...base, ...raw, authorOverride: raw.authorOverride ?? {}, topicCount: raw.topicCount ?? 18, targetChars: raw.targetChars ?? 5000 } as BookProject
 }
 
 export const defaultAi = (): AiSettings => ({
   provider: 'demo',
+  keyStorage: 'local',
   geminiKey: '',
   geminiModel: 'gemini-2.5-flash',
   anthropicKey: '',
@@ -53,7 +68,7 @@ function readProjects(): BookProject[] {
     const raw = localStorage.getItem(PKEY)
     if (!raw) return []
     const list = JSON.parse(raw)
-    return Array.isArray(list) ? list : []
+    return Array.isArray(list) ? list.map(normalizeProject) : []
   } catch {
     return []
   }
@@ -62,10 +77,29 @@ function readProjects(): BookProject[] {
 export function readAi(): AiSettings {
   try {
     const raw = localStorage.getItem(AKEY)
-    if (!raw) return defaultAi()
-    return { ...defaultAi(), ...JSON.parse(raw) }
+    const a: AiSettings = raw ? { ...defaultAi(), ...JSON.parse(raw) } : defaultAi()
+    if (a.keyStorage === 'session') {
+      const sk = JSON.parse(sessionStorage.getItem(SKEY) || '{}')
+      for (const k of KEY_FIELDS) a[k] = typeof sk[k] === 'string' ? sk[k] : ''
+    }
+    return a
   } catch {
     return defaultAi()
+  }
+}
+
+/** 키 보관 방식에 따라 저장한다. session이면 localStorage에는 키를 빈 값으로 남긴다. */
+function writeAi(a: AiSettings) {
+  if (a.keyStorage === 'session') {
+    const keys: Record<string, string> = {}
+    for (const k of KEY_FIELDS) keys[k] = a[k]
+    sessionStorage.setItem(SKEY, JSON.stringify(keys))
+    const stripped = { ...a }
+    for (const k of KEY_FIELDS) stripped[k] = ''
+    localStorage.setItem(AKEY, JSON.stringify(stripped))
+  } else {
+    sessionStorage.removeItem(SKEY)
+    localStorage.setItem(AKEY, JSON.stringify(a))
   }
 }
 
@@ -81,6 +115,9 @@ interface Store {
   deleteBook: (id: string) => void
   toast: (msg: string) => void
   toastMsg: string | null
+  authors: AuthorProfile[]
+  saveAuthor: (a: AuthorProfile) => void
+  deleteAuthor: (id: string) => void
 }
 
 const Ctx = createContext<Store | null>(null)
@@ -97,6 +134,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   })
   const [ai, setAiState] = useState<AiSettings>(() => readAi())
   const [toastMsg, setToastMsg] = useState<string | null>(null)
+  const [authors, setAuthors] = useState<AuthorProfile[]>(() => readAuthors())
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -128,7 +166,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const newBook = useCallback(() => {
-    const p = newProject()
+    // 새 책은 가장 최근에 고친 저자 프로필을 이어 쓴다(책별 예외는 비어 있음)
+    const latest = [...readAuthors()].sort((x, y) => y.updatedAt - x.updatedAt)[0]
+    const p = { ...newProject(), authorId: latest?.id ?? null }
     setProject(p)
     setProjects((prev) => {
       const next = [p, ...prev]
@@ -156,7 +196,24 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const setAi = useCallback((a: AiSettings) => {
     setAiState(a)
-    localStorage.setItem(AKEY, JSON.stringify(a))
+    writeAi(a)
+  }, [])
+
+  const saveAuthor = useCallback((a: AuthorProfile) => {
+    setAuthors((prev) => {
+      const item = { ...a, updatedAt: Date.now() }
+      const next = prev.some((x) => x.id === a.id) ? prev.map((x) => (x.id === a.id ? item : x)) : [...prev, item]
+      writeAuthors(next)
+      return next
+    })
+  }, [])
+
+  const deleteAuthor = useCallback((id: string) => {
+    setAuthors((prev) => {
+      const next = prev.filter((x) => x.id !== id)
+      writeAuthors(next)
+      return next
+    })
   }, [])
 
   const toast = useCallback((msg: string) => {
@@ -165,8 +222,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const value = useMemo(
-    () => ({ project, projects, ai, setAi, patch, goStep, newBook, openBook, deleteBook, toast, toastMsg }),
-    [project, projects, ai, setAi, patch, goStep, newBook, openBook, deleteBook, toast, toastMsg],
+    () => ({ project, projects, ai, setAi, patch, goStep, newBook, openBook, deleteBook, toast, toastMsg, authors, saveAuthor, deleteAuthor }),
+    [project, projects, ai, setAi, patch, goStep, newBook, openBook, deleteBook, toast, toastMsg, authors, saveAuthor, deleteAuthor],
   )
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>

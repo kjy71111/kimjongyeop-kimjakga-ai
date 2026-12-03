@@ -4,6 +4,7 @@ import { polishChapters, generateOutline } from '../engine/demo'
 import { aiPolishChapter, isAiReady } from '../engine/ai'
 import { countChars } from '../lib/text'
 import { useStore } from '../store'
+import { StyleCheck } from '../components/StyleCheck'
 
 const TONES = [
   { id: 'friendly' as const, label: '친근한 대화체', sample: '이건 정말 많이들 물어보세요. 저도 그랬고요.' },
@@ -185,6 +186,8 @@ export function Step5() {
           {preview ? <Markdown text={preview.body} /> : <p className="text-[13px] text-ink-mute">원고가 아직 없어요.</p>}
         </div>
       </div>
+
+      <StyleCheck />
 
       {!p.chapters.some((c) => c.body.trim()) && (
         <button

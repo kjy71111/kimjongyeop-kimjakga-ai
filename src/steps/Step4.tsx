@@ -1,22 +1,44 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ProgressBar, Spin, Badge, Markdown } from '../components/ui'
-import { writeChapter } from '../engine/demo'
-import { aiWriteChapter, isAiReady } from '../engine/ai'
+import { generateBrief, writeChapter } from '../engine/demo'
+import { aiBriefs, aiWriteChapter, isAiReady, type SectionProgress } from '../engine/ai'
+import { effectiveAuthor, toList } from '../lib/authors'
 import { countChars } from '../lib/text'
 import { useStore } from '../store'
-import type { Chapter } from '../types'
+import type { BookProject, Chapter } from '../types'
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
+/** 화면 순서: 준비(1) → 장별 개요(7) → 쓰는 중(2) → 말투 확인(3) → 원고 확인(4) → 장별 편집(5) → 마무리(6) */
+const ORDER = [1, 7, 2, 3, 4, 5, 6]
+function Bars({ sub }: { sub: number }) {
+  const at = ORDER.indexOf(sub) + 1
+  return (
+    <div className="mb-4 flex gap-1.5" aria-hidden>
+      {ORDER.map((_, i) => (
+        <div key={i} className={`h-[3px] flex-1 rounded-full ${i < at ? 'bg-ink' : 'bg-ink-line'}`} />
+      ))}
+    </div>
+  )
+}
+
+const chapLabel = (chapters: Chapter[], c: Chapter, i: number) =>
+  c.kind === 'prologue' ? '프롤로그' : c.kind === 'epilogue' ? '에필로그' : `PART ${chapters.slice(0, i).filter((x) => x.kind === 'part').length + 1}`
+
 export function Step4() {
   const { project: p, patch, goStep, ai, toast } = useStore()
-  const sub = Math.min(Math.max(p.subStep, 1), 6)
+  const sub = Math.min(Math.max(p.subStep, 1), 7)
   const [running, setRunning] = useState(false)
   const [doneCount, setDoneCount] = useState(() => p.chapters.filter((c) => c.body.trim()).length)
   const [currentIdx, setCurrentIdx] = useState(-1)
   const [openId, setOpenId] = useState<string | null>(null)
   const [editId, setEditId] = useState<string | null>(p.chapters.find((c) => c.body.trim())?.id ?? null)
   const [busyId, setBusyId] = useState<string | null>(null)
+  const [section, setSection] = useState<SectionProgress | null>(null)
+  const [briefing, setBriefing] = useState(false)
+  const [briefFail, setBriefFail] = useState<string | null>(null)
+  /** 편집 중인 개요 원문(줄바꿈 유지). 포커스를 벗어날 때 목록으로 저장한다. */
+  const [briefDraft, setBriefDraft] = useState<Record<string, string>>({})
   const stopRef = useRef(false)
   const startRef = useRef(false)
 
@@ -42,15 +64,17 @@ export function Step4() {
   const aiOn = isAiReady(ai)
 
   /** 한 장을 쓴다. AI가 실패하면 본문을 바꾸지 않고 error만 남긴다(자동 대체 없음). */
-  async function writeOne(ch: Chapter, i: number): Promise<Partial<Chapter>> {
+  async function writeOne(ch: Chapter, i: number, proj: BookProject = p): Promise<Partial<Chapter>> {
     if (!aiOn) {
-      const body = writeChapter(p, ch, i)
+      const body = writeChapter(proj, ch, i)
       return { body, words: countChars(body), gen: 'demo', error: undefined, truncated: false }
     }
     try {
-      const r = await aiWriteChapter(p, ch, ai)
+      const r = await aiWriteChapter(proj, ch, ai, setSection)
+      setSection(null)
       return { body: r.text, words: countChars(r.text), gen: 'ai', error: undefined, truncated: r.truncated }
     } catch (e) {
+      setSection(null)
       return { error: e instanceof Error ? e.message : 'AI가 이 장을 쓰지 못했어요.' }
     }
   }
@@ -70,7 +94,7 @@ export function Step4() {
       if (stopRef.current) break
       setCurrentIdx(i)
       await sleep(aiOn ? 200 : 620)
-      const delta = await writeOne(next[i], i)
+      const delta = await writeOne(next[i], i, { ...p, chapters: next }) // 방금 쓴 앞 장들을 반영(앞 장 요약)
       if (stopRef.current) break
       next[i] = { ...next[i], ...delta }
       if (delta.error) failed++
@@ -123,6 +147,56 @@ export function Step4() {
 
   const failedChapters = p.chapters.filter((c) => c.error)
 
+  /* ---------- 장별 개요 ---------- */
+  const writeLimit = p.writeMode === 'one' ? Math.min(2, total) : total
+  const needBrief = p.chapters.slice(0, writeLimit)
+  const allConfirmed = needBrief.length > 0 && needBrief.every((c) => c.briefConfirmed && (c.brief?.length ?? 0) > 0)
+
+  /** 확정하지 않은 장만 개요를 만든다. AI가 실패하면 자동으로 채우지 않고 고르게 한다. */
+  async function makeBriefs(useDemo = false) {
+    if (briefing) return
+    const targets = p.chapters.filter((c) => !c.briefConfirmed)
+    if (!targets.length) return
+    setBriefing(true)
+    setBriefFail(null)
+    try {
+      let map: Record<string, string[]> = {}
+      if (aiOn && !useDemo) map = await aiBriefs(p, targets, ai)
+      else {
+        await sleep(500)
+        p.chapters.forEach((c, i) => {
+          if (!c.briefConfirmed) map[c.id] = generateBrief(p, c, i)
+        })
+      }
+      const missing = targets.filter((c) => !map[c.id]?.length).length
+      patch((prev) => ({ chapters: prev.chapters.map((c) => (map[c.id]?.length && !c.briefConfirmed ? { ...c, brief: map[c.id] } : c)) }))
+      if (missing) setBriefFail(`${missing}개 장의 개요를 받지 못했어요. 다시 만들거나 직접 적어 주세요.`)
+    } catch (e) {
+      setBriefFail(e instanceof Error ? e.message : '개요를 만들지 못했어요.')
+    } finally {
+      setBriefing(false)
+    }
+  }
+
+  function commitBrief(id: string) {
+    const text = briefDraft[id]
+    if (text === undefined) return
+    applyDelta(id, { brief: toList(text), briefConfirmed: false })
+    setBriefDraft((d) => {
+      const n = { ...d }
+      delete n[id]
+      return n
+    })
+  }
+
+  useEffect(() => {
+    // 개요 화면에 처음 들어왔고 개요가 하나도 없으면 바로 만든다
+    if (sub === 7 && !p.chapters.some((c) => c.brief?.length) && !briefing) makeBriefs()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sub])
+
+  const author = effectiveAuthor(p)
+
   function stop() {
     stopRef.current = true
     setRunning(false)
@@ -141,11 +215,7 @@ export function Step4() {
           <span>·</span>
           <span>쓰기 전 준비</span>
         </div>
-        <div className="mb-4 flex gap-1.5" aria-hidden>
-          {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className={`h-[3px] flex-1 rounded-full ${i < 1 ? 'bg-ink' : 'bg-ink-line'}`} />
-          ))}
-        </div>
+        <Bars sub={1} />
 
         <h1 className="h1">원고를 써 드릴게요</h1>
         <p className="mt-2 text-[14px] leading-relaxed text-ink-mute">먼저 한 장만 써 보고 말투를 확인할 수도 있어요.</p>
@@ -173,6 +243,39 @@ export function Step4() {
         <p className="mt-2 text-[11.5px] text-ink-mute">
           {p.writeMode === 'one' ? '프롤로그와 1장만 먼저 써요 · 3~5분' : `프롤로그부터 마지막 장까지 써요 · 장당 1~2분`}
         </p>
+
+        <p className="mb-2 mt-6 text-[13px] font-semibold text-ink-soft">장별 목표 분량</p>
+        <div className="grid grid-cols-3 gap-2 rounded-2xl border border-ink-line bg-white p-1.5">
+          {([4000, 5000, 6000] as const).map((n) => (
+            <button
+              key={n}
+              type="button"
+              onClick={() => patch({ targetChars: n })}
+              className={`rounded-xl px-2 py-2.5 text-center transition ${p.targetChars === n ? 'bg-paper-warm shadow-sm' : 'hover:bg-paper'}`}
+            >
+              <span className={`block text-[13.5px] font-bold ${p.targetChars === n ? 'text-ink' : 'text-ink-mute'}`}>{n.toLocaleString('ko-KR')}자</span>
+            </button>
+          ))}
+        </div>
+        <p className="mt-2 text-[11.5px] text-ink-mute">
+          {aiOn ? '절마다 나눠 써서 이어 붙여요. 장이 길수록 시간이 더 걸려요.' : '시범 모드는 예시 문장이라 목표 분량보다 짧게 나와요.'}
+        </p>
+
+        <p className="mb-2 mt-6 text-[13px] font-semibold text-ink-soft">저자 프로필</p>
+        {author ? (
+          <div className="rounded-2xl border border-ink-line bg-white px-5 py-4 text-[12.5px] leading-relaxed text-ink-soft">
+            <b className="text-ink">{author.name || '이름 없음'}</b> · 대표 문장 {author.signatureSentences.length}개
+            {author.avoidPhrases.length > 0 && ` · 피할 표현 ${author.avoidPhrases.length}개`}
+            {author.signatureSentences.length < 3 && (
+              <p className="mt-1 text-[12px] text-[#8a6520]">대표 문장이 3개보다 적어요. ‘내 저자 프로필’에서 채우면 말투가 더 닮아요.</p>
+            )}
+            <p className="mt-1 text-[11.5px] text-ink-mute">AI가 쓰는 모든 글에 이 프로필이 함께 전달돼요.</p>
+          </div>
+        ) : (
+          <p className="rounded-2xl border border-dashed border-ink-line bg-white px-5 py-4 text-[12.5px] leading-relaxed text-ink-mute">
+            아직 저자 프로필이 없어요. 왼쪽 메뉴 ‘내 저자 프로필’에서 어조·대표 문장을 적어 두면 ‘내 책처럼’ 써요. 없어도 진행할 수 있어요.
+          </p>
+        )}
 
         <p className="mb-2 mt-6 text-[13px] font-semibold text-ink-soft">내 말투로 쓰고 싶다면</p>
         <details className="group rounded-2xl border border-dashed border-ink-line bg-white px-5 py-4">
@@ -234,11 +337,119 @@ export function Step4() {
             disabled={!p.chapters.length}
             onClick={() => {
               if (!p.writeMode) patch({ writeMode: 'all' })
+              patch({ subStep: 7 })
+            }}
+          >
+            장별 개요 만들기
+          </button>
+        </div>
+      </div>
+    )
+  }
+
+  /* ---------------- 장별 개요 ---------------- */
+  if (sub === 7) {
+    return (
+      <div className="mx-auto w-full max-w-[760px]">
+        <div className="mb-3 flex items-center gap-2 text-[12px] text-ink-mute">
+          <button type="button" className="rounded p-1 hover:bg-paper-warm" onClick={() => patch({ subStep: 1 })} aria-label="이전">
+            ‹
+          </button>
+          <span className="font-semibold text-ink-soft">4단계 원고 쓰기</span>
+          <span>·</span>
+          <span>장별 개요</span>
+        </div>
+        <Bars sub={7} />
+        <h1 className="h1">장마다 무엇을 쓸지 먼저 정해요</h1>
+        <p className="mt-2 text-[14px] leading-relaxed text-ink-mute">
+          장별로 6~8개 불릿이에요. 고치고 ‘확정’하면 그 개요대로 본문을 써요. 개요를 먼저 정하면 원고 밀도가 올라가요.
+        </p>
+
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          <button type="button" className="btn-ghost" disabled={briefing} onClick={() => makeBriefs()}>
+            {briefing ? (
+              <>
+                <Spin className="h-4 w-4" /> 개요 만드는 중
+              </>
+            ) : (
+              '확정 안 한 장 개요 다시 만들기'
+            )}
+          </button>
+          <button
+            type="button"
+            className="btn-quiet"
+            disabled={briefing}
+            onClick={() => patch((prev) => ({ chapters: prev.chapters.map((c) => (c.brief?.length ? { ...c, briefConfirmed: true } : c)) }))}
+          >
+            모두 확정
+          </button>
+        </div>
+
+        {briefFail && !briefing && (
+          <div className="mt-4 rounded-2xl border border-crimson/30 bg-crimson-soft/40 p-4">
+            <p className="text-[13px] font-bold text-crimson-deep">개요를 다 만들지 못했어요</p>
+            <p className="mt-1 text-[12px] leading-relaxed text-ink-mute">{briefFail}</p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button type="button" className="btn-primary" onClick={() => makeBriefs()}>
+                다시 시도
+              </button>
+              {aiOn && (
+                <button type="button" className="btn-ghost" onClick={() => makeBriefs(true)}>
+                  시범 모드 예시 개요로 채우기
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
+        <div className="mt-5 space-y-3">
+          {p.chapters.map((c, i) => {
+            const n = c.brief?.length ?? 0
+            return (
+              <div key={c.id} className={`rounded-2xl border bg-white p-4 ${c.briefConfirmed ? 'border-leaf/40' : 'border-ink-line'}`}>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="min-w-0 truncate text-[13.5px] font-bold text-ink">
+                    <span className="mr-2 text-[11px] text-ink-mute">{chapLabel(p.chapters, c, i)}</span>
+                    {c.title}
+                  </p>
+                  <span className="flex items-center gap-1.5">
+                    <Badge tone={n >= 6 && n <= 8 ? 'green' : 'gold'}>불릿 {n}개</Badge>
+                    <button
+                      type="button"
+                      disabled={!n}
+                      onClick={() => applyDelta(c.id, { briefConfirmed: !c.briefConfirmed })}
+                      className={`rounded-full px-3 py-1 text-[12px] font-semibold disabled:opacity-40 ${c.briefConfirmed ? 'bg-leaf text-white' : 'bg-paper-warm text-ink-soft'}`}
+                    >
+                      {c.briefConfirmed ? '✓ 확정됨' : '확정'}
+                    </button>
+                  </span>
+                </div>
+                <textarea
+                  className="field mt-2.5 min-h-[150px] resize-y text-[13px] leading-[1.8]"
+                  placeholder={briefing ? '개요를 만들고 있어요…' : '한 줄에 불릿 하나씩 적어 주세요.'}
+                  value={briefDraft[c.id] ?? (c.brief ?? []).join('\n')}
+                  onChange={(e) => setBriefDraft((d) => ({ ...d, [c.id]: e.target.value }))}
+                  onBlur={() => commitBrief(c.id)}
+                />
+              </div>
+            )
+          })}
+        </div>
+
+        <div className="mt-8 flex items-center gap-3">
+          <button type="button" className="btn-ghost shrink-0" onClick={() => patch({ subStep: 1 })}>
+            이전
+          </button>
+          <button
+            type="button"
+            className="btn-primary flex-1"
+            disabled={!allConfirmed || briefing}
+            onClick={() => {
               setDoneCount(0)
               patch({ subStep: 2 })
             }}
           >
-            원고 쓰기 시작
+            {allConfirmed ? '확정한 개요로 본문 쓰기' : `개요를 확정해 주세요 (${needBrief.filter((c) => c.briefConfirmed).length}/${needBrief.length})`}
           </button>
         </div>
       </div>
@@ -254,11 +465,7 @@ export function Step4() {
           <span>·</span>
           <span>쓰는 중</span>
         </div>
-        <div className="mb-4 flex gap-1.5" aria-hidden>
-          {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className={`h-[3px] flex-1 rounded-full ${i < 2 ? 'bg-ink' : 'bg-ink-line'}`} />
-          ))}
-        </div>
+        <Bars sub={2} />
 
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-start gap-3">
@@ -301,6 +508,11 @@ export function Step4() {
                   <span className="truncate text-[13px] text-ink-soft">
                     {c.kind === 'prologue' ? '프롤로그' : c.kind === 'epilogue' ? '에필로그' : `PART ${p.chapters.slice(0, i).filter((x) => x.kind === 'part').length + 1}`}
                     <span className="ml-2 text-ink-mute">{c.title}</span>
+                    {status === 'writing' && section && section.total > 1 && (
+                      <span className="ml-2 text-[11px] text-crimson">
+                        절 {section.index + 1}/{section.total} · {section.title}
+                      </span>
+                    )}
                   </span>
                 </div>
                 <span className={`shrink-0 text-[11.5px] ${status === 'done' ? 'text-leaf' : status === 'writing' || status === 'failed' ? 'text-crimson' : 'text-ink-mute'}`}>{label}</span>
@@ -334,11 +546,7 @@ export function Step4() {
           <span>·</span>
           <span>말투 확인</span>
         </div>
-        <div className="mb-4 flex gap-1.5" aria-hidden>
-          {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className={`h-[3px] flex-1 rounded-full ${i < 3 ? 'bg-ink' : 'bg-ink-line'}`} />
-          ))}
-        </div>
+        <Bars sub={3} />
         <h1 className="h1">말투가 마음에 드세요?</h1>
         <p className="mt-2 text-[14px] text-ink-mute">프롤로그와 1장을 먼저 썼어요. 이 말투로 끝까지 쓸지 정해 주세요.</p>
 
@@ -410,11 +618,7 @@ export function Step4() {
           <span>·</span>
           <span>원고 확인</span>
         </div>
-        <div className="mb-4 flex gap-1.5" aria-hidden>
-          {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className={`h-[3px] flex-1 rounded-full ${i < 4 ? 'bg-ink' : 'bg-ink-line'}`} />
-          ))}
-        </div>
+        <Bars sub={4} />
 
         <div className="flex items-start gap-2.5">
           <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-leaf text-[12px] text-white">✓</span>
@@ -529,11 +733,7 @@ export function Step4() {
           <span>·</span>
           <span>장별 편집</span>
         </div>
-        <div className="mb-4 flex gap-1.5" aria-hidden>
-          {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className={`h-[3px] flex-1 rounded-full ${i < 5 ? 'bg-ink' : 'bg-ink-line'}`} />
-          ))}
-        </div>
+        <Bars sub={5} />
         <h1 className="h1">직접 고칠 수 있어요</h1>
         <p className="mt-2 text-[14px] text-ink-mute">원고는 그대로 저장돼요. 마음에 걸리는 문장만 바꿔 보세요.</p>
 
@@ -591,11 +791,7 @@ export function Step4() {
         <span>·</span>
         <span>마무리</span>
       </div>
-      <div className="mb-4 flex gap-1.5" aria-hidden>
-        {Array.from({ length: 6 }).map((_, i) => (
-          <div key={i} className="h-[3px] flex-1 rounded-full bg-ink" />
-        ))}
-      </div>
+      <Bars sub={6} />
 
       <div className="flex items-start gap-2.5">
         <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-leaf text-[12px] text-white">✓</span>

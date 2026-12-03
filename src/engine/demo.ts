@@ -92,40 +92,27 @@ export function buildContext(p: BookProject): Ctx {
 /* 1단계 — 팔리는 주제                                                  */
 /* ------------------------------------------------------------------ */
 
-const TOPIC_PATTERNS = (c: Ctx, i: number) => {
-  switch (i) {
-    case 0:
-      return {
-        title: `${shorten(c.core, 18)} — 30일 실전 노트`,
-        subtitle: '매일 한 가지씩만 바꾸는 4주 설계',
-        hook: '한 달이면 판단의 기준이 생긴다는 것',
-      }
-    case 1:
-      return {
-        title: `${j(shorten(c.core, 16), '을/를')} 바꾸는 가장 작은 습관`,
-        subtitle: '큰 결심 없이 하루 하나씩',
-        hook: '작은 습관이 기준을 만든다는 것',
-      }
-    case 2:
-      return {
-        title: `${shorten(c.core, 18)}, 무엇부터 바꿔야 할까`,
-        subtitle: '우선순위를 정하는 3단계',
-        hook: '잘못된 순서가 노력을 두 배로 만든다',
-      }
-    case 3:
-      return {
-        title: `${shorten(c.core, 16)}에서 사람들이 멈추는 지점`,
-        subtitle: '실패가 반복되는 자리를 찾는 법',
-        hook: '멈추는 자리는 사람마다 다르지만 이유는 비슷하다',
-      }
-    default:
-      return {
-        title: `${shorten(c.core, 16)} 워크북`,
-        subtitle: '쓰고 확인하며 끝까지 가는 실습형',
-        hook: '읽고 덮는 책이 아니라 채우는 책',
-      }
-  }
-}
+/** 분야 각도(angles)가 다 쓰이면 이어서 쓰는 제목 틀. 24개까지 겹치지 않도록 넉넉히 둔다. */
+const TOPIC_PATTERNS: ((c: Ctx) => { title: string; subtitle: string; hook: string })[] = [
+  (c) => ({ title: `${shorten(c.core, 18)} — 30일 실전 노트`, subtitle: '매일 한 가지씩만 바꾸는 4주 설계', hook: '한 달이면 판단의 기준이 생긴다는 것' }),
+  (c) => ({ title: `${j(shorten(c.core, 16), '을/를')} 바꾸는 가장 작은 습관`, subtitle: '큰 결심 없이 하루 하나씩', hook: '작은 습관이 기준을 만든다는 것' }),
+  (c) => ({ title: `${shorten(c.core, 18)}, 무엇부터 바꿔야 할까`, subtitle: '우선순위를 정하는 3단계', hook: '잘못된 순서가 노력을 두 배로 만든다' }),
+  (c) => ({ title: `${shorten(c.core, 16)}에서 사람들이 멈추는 지점`, subtitle: '실패가 반복되는 자리를 찾는 법', hook: '멈추는 자리는 사람마다 다르지만 이유는 비슷하다' }),
+  (c) => ({ title: `${shorten(c.core, 16)} 워크북`, subtitle: '쓰고 확인하며 끝까지 가는 실습형', hook: '읽고 덮는 책이 아니라 채우는 책' }),
+  (c) => ({ title: `${shorten(c.core, 16)} 사례집 — 실제로 있었던 12가지 장면`, subtitle: '남의 실수에서 내 순서를 찾는다', hook: '사례는 조언보다 오래 기억된다' }),
+  (c) => ({ title: `${shorten(c.reader, 18)}를 위한 ${shorten(c.core, 14)} 안내서`, subtitle: '처음 겪는 사람이 가장 먼저 알아야 할 것', hook: '독자를 좁힐수록 더 많이 팔린다' }),
+  (c) => ({ title: `${shorten(c.myth, 22)}? 그 오해부터 풀어야 합니다`, subtitle: '흔한 오해 7가지와 실제', hook: '반전이 있는 제목은 클릭을 부른다' }),
+  (c) => ({ title: `체크리스트로 끝내는 ${shorten(c.core, 16)}`, subtitle: '한 장씩 체크하며 따라가는 구성', hook: '바로 쓸 수 있는 도구를 원하는 독자' }),
+  (c) => ({ title: `${shorten(c.core, 16)} Q&A 50`, subtitle: '가장 많이 묻는 질문에 짧고 정확하게', hook: '검색으로 들어오는 독자의 질문 그대로' }),
+  (c) => ({ title: `${j(shorten(c.metric, 14), '을/를')} 숫자로 보는 ${shorten(c.core, 12)}`, subtitle: '감이 아니라 기록으로 판단하기', hook: '숫자가 있으면 결정이 쉬워진다' }),
+  (c) => ({ title: `${shorten(c.core, 14)} 처음 90일`, subtitle: '첫 3개월 동안 할 일과 하지 말 일', hook: '시작 직후가 가장 많이 포기하는 시기' }),
+  (c) => ({ title: `${shorten(c.win, 20)}까지 — 나의 기록`, subtitle: '직접 겪은 순서를 그대로 공개합니다', hook: '경험담은 신뢰를 만든다' }),
+  (c) => ({ title: `${shorten(c.core, 14)} 실수 노트`, subtitle: '돈과 시간을 날리는 10가지 실수', hook: '손해를 피하려는 마음이 구매를 만든다' }),
+  (c) => ({ title: `${shorten(c.core, 14)} 서식·템플릿 모음`, subtitle: '복사해서 바로 쓰는 양식과 예시', hook: '양식은 오래 두고 쓰는 책이 된다' }),
+  (c) => ({ title: `바쁜 사람을 위한 ${shorten(c.core, 14)} 10분 루틴`, subtitle: '하루 10분으로 유지하는 법', hook: '시간이 없다는 핑계를 지운다' }),
+  (c) => ({ title: `${shorten(c.core, 14)} 전문가가 실제로 하는 것`, subtitle: '현장에서 쓰는 판단 기준 공개', hook: '전문가의 기준은 비싸게 팔린다' }),
+  (c) => ({ title: `${shorten(c.core, 14)}, 이렇게 말하고 이렇게 쓰세요`, subtitle: '상황별 문장 예시 모음', hook: '바로 따라 쓸 수 있는 문장' }),
+]
 
 export function generateTopics(p: BookProject): TopicIdea[] {
   const c = buildContext(p)
@@ -135,7 +122,10 @@ export function generateTopics(p: BookProject): TopicIdea[] {
   const demandOrder: TopicIdea['demand'][] = ['very-high', 'high', 'very-high', 'global', 'high', 'very-high', 'high', 'global', 'high', 'very-high']
 
   const list: TopicIdea[] = []
-  for (let i = 0; i < 10; i++) {
+  const want = p.topicCount ?? 18
+  const seen = new Set<string>()
+  let pi = 0
+  for (let i = 0; i < want; i++) {
     let title: string
     let subtitle: string
     let hook: string
@@ -144,11 +134,14 @@ export function generateTopics(p: BookProject): TopicIdea[] {
       subtitle = angles[i].sub
       hook = angles[i].hook
     } else {
-      const pat = TOPIC_PATTERNS(c, i - angles.length)
+      // 이미 나온 제목과 겹치면 다음 틀로 넘어간다
+      let pat = TOPIC_PATTERNS[pi++ % TOPIC_PATTERNS.length](c)
+      for (let guard = 0; seen.has(pat.title) && guard < TOPIC_PATTERNS.length; guard++) pat = TOPIC_PATTERNS[pi++ % TOPIC_PATTERNS.length](c)
       title = pat.title
       subtitle = pat.subtitle
       hook = pat.hook
     }
+    seen.add(title)
 
     let demand = demandOrder[(i + Math.floor(rnd() * 3)) % demandOrder.length]
     if (!p.mixGlobal && demand === 'global') demand = 'high'
@@ -640,6 +633,24 @@ function withOwnManuscript(p: BookProject, index: number, body: string): string 
   const piece = own[index - 1] ?? ''
   if (!piece) return body
   return `${body}\n\n## 내가 써 둔 원고\n\n${piece}`
+}
+
+/** 시범 모드 장별 개요(불릿 6~8개). 절 제목과 분야 자료은행으로 만든다. */
+export function generateBrief(p: BookProject, chapter: Chapter, index: number): string[] {
+  const c = buildContext(p)
+  const field = getField(p.fieldId)
+  const lx = field.lex
+  const k = c.n + index * 3
+  const out: string[] = []
+  if (chapter.kind === 'prologue') {
+    out.push(`왜 이 책을 썼는지: ${c.relationLine.replace(/으로$/, '')} 정리한 이유`, `독자가 지금 겪는 장면: ${shorten(pick(lx.scenes, k), 50)}`, `흔한 오해 하나 바로잡기: ${shorten(pick(lx.myths, k), 40)}`, '이 책을 읽는 순서와 활용법', `이 책을 다 읽은 뒤의 모습: ${pick(lx.wins, k)}`, '오늘 바로 할 첫 행동 한 가지')
+  } else if (chapter.kind === 'epilogue') {
+    out.push('책 전체 핵심 다시 보기(한 문단)', `90일 뒤 점검할 지표: ${pick(lx.metrics, k)}`, '흔들릴 때 돌아올 기준 3가지', `독자에게 남기는 당부: ${shorten(pick(lx.actions, k + 1), 40)}`, '다음에 읽을 거리·더 배울 곳', '저자의 마지막 한마디')
+  } else {
+    for (const sec of chapter.sections.slice(0, 4)) out.push(`${sec.title} — 핵심 주장과 근거`)
+    out.push(`사례: ${shorten(pick(lx.scenes, k), 50)}`, `원인 짚기: ${shorten(pick(lx.causes, k), 44)}`, `방법: ${shorten(pick(lx.actions, k), 44)}`, `확인 지표: ${pick(lx.metrics, k + 1)}`, '이번 주에 해볼 것 3가지')
+  }
+  return out.slice(0, 8)
 }
 
 export function splitOwnManuscript(text: string): string[] {

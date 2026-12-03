@@ -70,6 +70,9 @@ export interface Chapter {
   error?: string
   /** AI 응답이 출력 한도에서 잘려 끝이 비었을 수 있음 */
   truncated?: boolean
+  /** 4단계 장별 개요(불릿 6~8개). 확정한 개요로만 본문을 쓴다. */
+  brief?: string[]
+  briefConfirmed?: boolean
 }
 
 /**
@@ -162,6 +165,30 @@ export interface InterviewAnswer {
   a: string
 }
 
+/** 저자 프로필 — 여러 책에서 재사용한다. */
+export interface AuthorProfile {
+  id: string
+  name: string
+  /** 어조: 기본 문체 + 자유 서술 */
+  tone: 'friendly' | 'expert' | 'workbook'
+  toneNote: string
+  readers: string
+  career: string
+  expertise: string
+  /** 대표 문장(3개 이상 권장) */
+  signatureSentences: string[]
+  favoritePhrases: string[]
+  avoidPhrases: string[]
+  bookPurpose: string
+  updatedAt: number
+}
+
+/** 책별 예외 설정 — 비어 있는 칸은 공용 프로필 값을 따른다. */
+export type AuthorOverride = Partial<Omit<AuthorProfile, 'id' | 'updatedAt'>>
+
+export type TopicCount = 10 | 18 | 24
+export type TargetChars = 4000 | 5000 | 6000
+
 export interface BookProject {
   id: string
   createdAt: number
@@ -198,12 +225,20 @@ export interface BookProject {
   design: DesignSpec
   detailPage: DetailPage | null
   addons: AddonBundle | null
+  /** 이 책에 쓰는 저자 프로필(없으면 null) */
+  authorId: string | null
+  authorOverride: AuthorOverride
+  topicCount: TopicCount
+  /** 장별 목표 분량 */
+  targetChars: TargetChars
 }
 
 export type AiProvider = 'demo' | 'gemini' | 'anthropic' | 'openai'
 
 export interface AiSettings {
   provider: AiProvider
+  /** 키 보관: 이 브라우저에 저장(local) / 이번 세션만(session, 탭을 닫으면 사라짐) */
+  keyStorage: 'local' | 'session'
   geminiKey: string
   geminiModel: string
   anthropicKey: string

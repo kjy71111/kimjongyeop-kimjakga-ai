@@ -175,8 +175,37 @@ export function AiModal({ open, onClose, ai, setAi }: { open: boolean; onClose: 
         </div>
       )}
 
+      {draft.provider !== 'demo' && (
+        <div className="mt-5">
+          <p className="mb-2 text-[12.5px] font-semibold text-ink-soft">키 보관 방법</p>
+          <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-ink-line bg-white p-1.5">
+            {[
+              { id: 'local' as const, label: '이 브라우저에 저장', desc: '다음에 열어도 그대로' },
+              { id: 'session' as const, label: '이번 세션만', desc: '탭을 닫으면 지워져요' },
+            ].map((o) => (
+              <button
+                key={o.id}
+                type="button"
+                onClick={() => set({ keyStorage: o.id })}
+                className={`rounded-lg px-2 py-2 text-center transition ${draft.keyStorage === o.id ? 'bg-crimson-soft ring-1 ring-crimson/30' : 'hover:bg-paper'}`}
+              >
+                <span className={`block text-[12.5px] font-bold ${draft.keyStorage === o.id ? 'text-crimson-deep' : 'text-ink-soft'}`}>{o.label}</span>
+                <span className="mt-0.5 block text-[10.5px] text-ink-mute">{o.desc}</span>
+              </button>
+            ))}
+          </div>
+          {draft.keyStorage === 'local' ? (
+            <p className="mt-2 rounded-lg border border-[#f0e2c4] bg-[#fbf3e2] px-3 py-2 text-[11.5px] leading-relaxed text-[#8a6520]">
+              <b>주의:</b> 키는 암호화 없이 <b>평문</b>으로 이 브라우저(localStorage)에 저장돼요. 이 PC를 쓰는 다른 사람이나 브라우저 확장 프로그램이 읽을 수 있으니, 공용 PC에서는 ‘이번 세션만’을 고르세요.
+            </p>
+          ) : (
+            <p className="mt-2 text-[11.5px] leading-relaxed text-ink-mute">키는 이 탭이 열려 있는 동안만 보관하고(sessionStorage), 탭이나 브라우저를 닫으면 지워져요. 다음에는 다시 넣어야 해요.</p>
+          )}
+        </div>
+      )}
+
       <div className="mt-5 rounded-xl border border-ink-line bg-paper px-4 py-3 text-[11.5px] leading-relaxed text-ink-mute">
-        <Badge tone="gray">보안</Badge> 키는 이 브라우저(localStorage)에만 저장되고 저희 서버로 보내지 않아요. 원고 생성 요청은 브라우저에서 해당 AI 서비스로 바로 전송됩니다. 공용 PC에서는 저장하지 마세요.
+        <Badge tone="gray">보안</Badge> 키는 저희 서버로 보내지 않아요. 원고 생성 요청은 브라우저에서 해당 AI 서비스(Google·Anthropic·OpenAI)로 바로 전송됩니다.
       </div>
     </Modal>
   )

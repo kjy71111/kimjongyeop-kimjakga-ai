@@ -1,11 +1,12 @@
 import type { BookProject } from '../types'
 
-export type Page = 'write' | 'detail' | 'addons'
+export type Page = 'write' | 'detail' | 'addons' | 'author'
 
 const icons: Record<string, string> = {
   write: '✎',
   detail: '📄',
   addons: '🎁',
+  author: '✍',
 }
 
 export function Sidebar({
@@ -57,6 +58,8 @@ export function Sidebar({
           {navItem('detail', '상세페이지')}
           {navItem('addons', '추가 상품')}
         </nav>
+        <p className="px-3 pb-1 pt-4 text-[11px] font-semibold tracking-wide text-ink-mute">나</p>
+        <nav className="space-y-0.5">{navItem('author', '내 저자 프로필')}</nav>
 
         <button
           type="button"

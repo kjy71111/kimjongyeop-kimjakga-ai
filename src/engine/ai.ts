@@ -2,6 +2,7 @@ import type { AddonBundle, AiSettings, BookProject, Chapter, DetailPage, Researc
 import { getField } from '../data/fields'
 import { buildContext } from './demo'
 import { buildStats } from '../lib/researchStats'
+import { authorSystemBlock, effectiveAuthor } from '../lib/authors'
 
 export class AiError extends Error {
   status?: number
@@ -205,6 +206,14 @@ const SYSTEM = `당신은 한국에서 실제로 잘 팔리는 전자책을 기�
 - 존재하지 않는 논문이나 통계를 인용하지 않습니다.
 - 요청한 JSON 형식을 정확히 지킵니다.`
 
+/** 모든 호출에 같은 시스템 프롬프트: 작가 규칙 + 이 책의 저자 프로필(책별 예외 반영). */
+export function systemFor(p: BookProject): string {
+  return SYSTEM + authorSystemBlock(effectiveAuthor(p))
+}
+
+const TONE_TEXT = (p: BookProject) =>
+  p.tone === 'friendly' ? '친근한 대화체(~해요)' : p.tone === 'workbook' ? '실전 워크북체(짧은 문장, 체크리스트)' : '전문가 신뢰체(~합니다)'
+
 function projectBrief(p: BookProject): string {
   const c = buildContext(p)
   const field = getField(p.fieldId)
@@ -229,15 +238,15 @@ function projectBrief(p: BookProject): string {
 export async function aiTopics(p: BookProject, s: AiSettings): Promise<TopicIdea[]> {
   const prompt = `${projectBrief(p)}
 
-위 독자를 위한 전자책 주제 10개를 만들어 주세요. 서로 다른 각도(진단, 반전, 실전, 감정, 시스템)를 섞고,
+위 독자를 위한 전자책 주제 ${p.topicCount}개를 만들어 주세요. 서로 다른 각도(진단, 반전, 실전, 감정, 시스템, 사례집, 서식·체크리스트)를 섞고, 제목이 서로 겹치지 않게 하며,
 한국 아마존·교보·밀리의서재·크몽 전자책 시장에서 실제로 검색될 법한 제목으로 쓰세요.
 
 JSON만 출력:
 {"topics":[{"title":"...","subtitle":"...","target":"타깃 독자 한 줄","hook":"왜 팔리는지 한 줄","demand":"very-high|high|global","outline":["프롤로그 — ...","PART 1 — ...","PART 2 — ...","PART 3 — ...","PART 4 — ...","PART 5 — ..."]}]}
-10개를 정확히 채우세요.`
-  const text = await callAi(s, SYSTEM, prompt, { json: true })
+${p.topicCount}개를 정확히 채우세요.`
+  const text = await callAi(s, systemFor(p), prompt, { json: true })
   const data = parseJson<{ topics: Omit<TopicIdea, 'id' | 'badges' | 'rank'>[] }>(text)
-  return (data.topics ?? []).slice(0, 10).map((t, i) => ({
+  return (data.topics ?? []).slice(0, p.topicCount).map((t, i) => ({
     id: `topic-${i + 1}`,
     title: t.title,
     subtitle: t.subtitle ?? '',
@@ -264,7 +273,7 @@ ${p.research.ownMaterial.trim() ? `작가가 준 자료:\n${p.research.ownMateri
 
 JSON만 출력:
 {"insight":"통합 인사이트 3~4문장","summary":"요약 2~3문장","painPoints":["5개"],"evidence":[{"label":"...","kind":"독자 언어|연구 자료|1차 자료","note":"2문장"}],"differentiators":["4개"],"keywords":["7개"]}`
-  const text = await callAi(s, SYSTEM, prompt, { json: true })
+  const text = await callAi(s, systemFor(p), prompt, { json: true })
   const data = parseJson<Omit<ResearchReport, 'stats'>>(text)
   // 수치는 AI에게 받지 않는다. 작가 자료에서 센 값만 쓰고 나머지는 'AI 추정' 배지.
   return { ...data, stats: buildStats(p, true), origin: 'ai' }
@@ -281,7 +290,7 @@ export async function aiOutline(p: BookProject, topic: TopicIdea, s: AiSettings)
 
 JSON만 출력:
 {"chapters":[{"kind":"prologue|part|epilogue","title":"...","badges":["공감"],"summary":"이 장의 핵심 내용 1~2문장","change":"→ 변화 포인트 한 문장","sections":["절 제목","절 제목"]}]}`
-  const text = await callAi(s, SYSTEM, prompt, { json: true })
+  const text = await callAi(s, systemFor(p), prompt, { json: true })
   const data = parseJson<{ chapters: Omit<Chapter, 'id' | 'body' | 'words'>[] }>(text)
   const uid = () => 'ch-' + Math.random().toString(36).slice(2, 9)
   return (data.chapters ?? []).map((c) => ({
@@ -298,24 +307,97 @@ JSON만 출력:
 }
 
 /* ---------------- 4단계 ---------------- */
-export async function aiWriteChapter(p: BookProject, chapter: Chapter, s: AiSettings): Promise<AiResult> {
-  const length = p.research.depth === 'light' ? '1,200자 이상' : p.research.depth === 'deep' ? '3,000자 이상' : '2,000자 이상'
+const kindLabel = (c: Chapter) => (c.kind === 'prologue' ? '프롤로그' : c.kind === 'epilogue' ? '에필로그' : '본문')
+
+/** 4-2 장별 개요: 장마다 불릿 6~8개. 한 번 호출로 모든 장의 개요를 받는다(출력이 짧다). */
+export async function aiBriefs(p: BookProject, chapters: Chapter[], s: AiSettings): Promise<Record<string, string[]>> {
+  const list = chapters
+    .map((c) => `- id:${c.id} | ${kindLabel(c)} | ${c.title} | 핵심: ${c.summary} | 절: ${c.sections.map((x) => x.title).join(' / ') || '(없음)'}`)
+    .join('\n')
   const prompt = `${projectBrief(p)}
 
-책의 한 장을 써 주세요.
-장 제목: ${chapter.title} (${chapter.kind === 'prologue' ? '프롤로그' : chapter.kind === 'epilogue' ? '에필로그' : '본문'})
+아래 장들의 '장별 개요'를 만들어 주세요. 개요는 본문을 쓰기 전 설계도입니다.
+- 장마다 불릿 6~8개. 각 불릿은 이 장에서 실제로 다룰 내용 한 가지(주장·사례·방법·체크 포인트)를 한 문장으로.
+- 절이 있으면 절 순서를 따라 불릿을 배치합니다.
+- 장끼리 같은 사례·같은 조언이 겹치지 않게 나눕니다.
+
+장 목록:
+${list}
+
+JSON만 출력: {"chapters":[{"id":"...","bullets":["...","..."]}]}`
+  const text = await callAi(s, systemFor(p), prompt, { json: true })
+  const data = parseJson<{ chapters: { id: string; bullets: string[] }[] }>(text)
+  const map: Record<string, string[]> = {}
+  for (const c of data.chapters ?? []) if (Array.isArray(c.bullets)) map[c.id] = c.bullets.map((b) => String(b).trim()).filter(Boolean).slice(0, 8)
+  return map
+}
+
+/** 앞 장들의 요약: 확정한 개요를 쓴다(추가 AI 호출 없음). 반복을 줄이는 데 쓴다. */
+function previousDigest(p: BookProject, chapter: Chapter): string {
+  const idx = p.chapters.findIndex((c) => c.id === chapter.id)
+  const prev = p.chapters.slice(0, Math.max(idx, 0)).filter((c) => c.body.trim())
+  if (!prev.length) return ''
+  return prev
+    .map((c) => {
+      const pts = c.brief?.length ? c.brief.slice(0, 8).join(' / ') : c.body.replace(/\s+/g, ' ').slice(0, 200)
+      return `- ${c.title}: ${pts}`
+    })
+    .join('\n')
+    .slice(0, 6000)
+}
+
+export interface SectionProgress {
+  index: number
+  total: number
+  title: string
+}
+
+/**
+ * 4-3 본문: 절 단위로 나눠 호출하고 이어 붙인다.
+ * 장 목표 분량(4,000~6,000자)을 절 수로 나눠 절마다 요구하고, 앞 절 끝부분과 앞 장 요약을 넘겨 흐름을 잇고 반복을 줄인다.
+ * 한 절이라도 실패하면 장 전체를 실패로 돌린다(부분 원고를 섞지 않음).
+ */
+export async function aiWriteChapter(
+  p: BookProject,
+  chapter: Chapter,
+  s: AiSettings,
+  onSection?: (sp: SectionProgress) => void,
+): Promise<AiResult> {
+  const sections = chapter.sections.length ? chapter.sections.map((x) => x.title) : [chapter.title]
+  const single = !chapter.sections.length
+  const perSection = Math.round(p.targetChars / sections.length / 100) * 100
+  const brief = chapter.brief?.length ? chapter.brief.map((b) => `- ${b}`).join('\n') : '(개요 없음 — 핵심 내용과 절 구성을 따르세요)'
+  const digest = previousDigest(p, chapter)
+  const parts: string[] = []
+  let truncated = false
+
+  for (let i = 0; i < sections.length; i++) {
+    onSection?.({ index: i, total: sections.length, title: sections[i] })
+    const prevTail = parts.length ? parts[parts.length - 1].slice(-900) : ''
+    const prompt = `${projectBrief(p)}
+
+책의 한 장을 절 단위로 쓰고 있습니다.
+장 제목: ${chapter.title} (${kindLabel(chapter)})
 핵심 내용: ${chapter.summary}
 변화 포인트: ${chapter.change}
-절 구성: ${chapter.sections.map((x) => x.title).join(' / ') || '(없음)'}
+장 전체 개요(확정본):
+${brief}
+절 구성: ${sections.join(' / ')}
+${digest ? `\n앞 장에서 이미 다룬 내용(같은 사례·같은 조언을 반복하지 마세요):\n${digest}\n` : ''}${prevTail ? `\n바로 앞 절의 끝부분(자연스럽게 이어 쓰세요):\n…${prevTail}\n` : ''}
+이번에 쓸 부분: ${single ? '장 전체' : `${i + 1}/${sections.length}번째 절 「${sections[i]}」`}
 
 조건:
-- 분량 ${length}
-- 문체: ${p.tone === 'friendly' ? '친근한 대화체(~해요)' : p.tone === 'workbook' ? '실전 워크북체(짧은 문장, 체크리스트)' : '전문가 신뢰체(~합니다)'}
-- 문단은 4~6문장. 절이 있으면 "## 절 제목"으로 구분.
-- 구체적인 사례 1개와 "이번 주에 해볼 것" 목록 3개를 포함.
-- 마크다운으로만 출력하고, 제목(#)은 쓰지 마세요.`
-  const r = await callAiFull(s, SYSTEM, prompt)
-  return { text: r.text.trim(), truncated: r.truncated }
+- 분량: 약 ${perSection.toLocaleString('ko-KR')}자(공백 포함). 개요 중 이 절에 해당하는 불릿을 빠짐없이 구체적으로 풉니다.
+- 문체: ${TONE_TEXT(p)} (이 책에서 고른 문체가 저자 기본 어조보다 우선)
+- 문단은 4~6문장. 구체적인 장면·숫자·행동을 씁니다.
+${i === sections.length - 1 ? '- 이 장의 마지막 부분이므로 "이번 주에 해볼 것" 목록 3개로 마무리합니다.\n' : ''}- 마크다운 본문만 출력합니다. 장 제목(#)과 절 제목(##)은 쓰지 않습니다(앱이 붙입니다).`
+    const r = await callAiFull(s, systemFor(p), prompt)
+    if (r.truncated) truncated = true
+    parts.push(r.text.trim().replace(/^#{1,3}\s.*\n+/, ''))
+  }
+
+  const text = single ? parts[0] : sections.map((t, i) => `## ${t}\n\n${parts[i]}`).join('\n\n')
+  return { text, truncated }
 }
 
 /**
@@ -323,7 +405,7 @@ export async function aiWriteChapter(p: BookProject, chapter: Chapter, s: AiSett
  * JSON으로 감싸지 않고 마크다운 본문만 받는다(긴 본문을 JSON 문자열로 받으면 이스케이프가 깨지기 쉽다).
  */
 export async function aiPolishChapter(p: BookProject, chapter: Chapter, s: AiSettings): Promise<AiResult> {
-  const tone = p.tone === 'friendly' ? '친근한 대화체(~해요)' : p.tone === 'workbook' ? '실전 워크북체(짧은 문장, 체크리스트)' : '전문가 신뢰체(~합니다)'
+  const tone = TONE_TEXT(p)
   const prompt = `${projectBrief(p)}
 
 아래는 책의 한 장입니다. ${tone}로 다듬어 주세요.
@@ -339,8 +421,39 @@ export async function aiPolishChapter(p: BookProject, chapter: Chapter, s: AiSet
 
 원문:
 ${chapter.body}`
-  const r = await callAiFull(s, SYSTEM, prompt)
+  const r = await callAiFull(s, systemFor(p), prompt)
   return { text: r.text.trim(), truncated: r.truncated }
+}
+
+export interface StyleFix {
+  original: string
+  revised: string
+  reason: string
+}
+
+/**
+ * 5단계 문체 일관성 교정: 저자 프로필과 어긋난 문장만 골라 고친 문장을 제안받는다(전체를 다시 쓰지 않음).
+ * 원문에 그대로 있는 문장만 돌려준다(적용할 때 정확히 찾아 바꿀 수 있도록).
+ */
+export async function aiStyleCheck(p: BookProject, chapter: Chapter, s: AiSettings): Promise<StyleFix[]> {
+  const prompt = `${projectBrief(p)}
+
+아래 원고에서 '저자 프로필'(시스템 지시)과 어긋나는 문장만 찾아 고쳐 주세요.
+어긋남의 예: 피해야 할 표현 사용, 정해진 어조와 다른 어미, 대표 문장과 너무 다른 리듬, 번역투·상투적인 AI 말투.
+- 문제없는 문장은 건드리지 않습니다. 최대 12개.
+- original은 원고에 있는 문장을 한 글자도 바꾸지 말고 그대로 옮깁니다.
+- revised는 의미를 유지하고 저자 말투로 고친 문장, reason은 짧은 이유.
+
+장 제목: ${chapter.title}
+원고:
+${chapter.body}
+
+JSON만 출력: {"fixes":[{"original":"...","revised":"...","reason":"..."}]}`
+  const text = await callAi(s, systemFor(p), prompt, { json: true })
+  const data = parseJson<{ fixes: StyleFix[] }>(text)
+  return (data.fixes ?? [])
+    .filter((f) => f && typeof f.original === 'string' && typeof f.revised === 'string' && f.original.trim() && f.original !== f.revised && chapter.body.includes(f.original))
+    .slice(0, 12)
 }
 
 /* ---------------- 상세페이지 / 추가상품 ---------------- */
@@ -352,7 +465,7 @@ export async function aiDetail(p: BookProject, topic: TopicIdea, s: AiSettings):
 
 JSON만 출력:
 {"headline":"...","subhead":"...","promises":["5개"],"story":["3문단"],"forWhom":["4개"],"faq":[{"q":"...","a":"..."}],"price":"...","cta":"..."}`
-  const text = await callAi(s, SYSTEM, prompt, { json: true })
+  const text = await callAi(s, systemFor(p), prompt, { json: true })
   return parseJson<DetailPage>(text)
 }
 
@@ -364,7 +477,7 @@ export async function aiAddons(p: BookProject, topic: TopicIdea, s: AiSettings):
 
 JSON만 출력:
 {"intro":"...","products":[{"kind":"워크시트","title":"...","purpose":"...","items":["6개"]},{"kind":"체크리스트","title":"...","purpose":"...","items":["10개"]},{"kind":"보너스 부록","title":"...","purpose":"...","items":["5개"]}],"bundleTitle":"...","bundleCopy":"...","price":"..."}`
-  const text = await callAi(s, SYSTEM, prompt, { json: true })
+  const text = await callAi(s, systemFor(p), prompt, { json: true })
   return parseJson<AddonBundle>(text)
 }
 

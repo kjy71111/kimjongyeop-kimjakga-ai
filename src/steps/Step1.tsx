@@ -52,6 +52,9 @@ export function Step1() {
   const { project: p, patch, goStep, ai, toast } = useStore()
   const field = p.fieldId ? getField(p.fieldId) : null
   const [loading, setLoading] = useState(false)
+  const [showAll, setShowAll] = useState(false)
+  // 후보가 많으면(18·24개) 처음엔 8개만 보여 주고 '더 보기'
+  const shownTopics = showAll ? p.topics : p.topics.filter((t, i) => i < 8 || t.id === p.selectedTopicId)
   const [target, setTarget] = useState<'experience' | 'niche'>('experience')
 
   const speech = useSpeech((text) => {
@@ -301,6 +304,20 @@ export function Step1() {
             />
           </div>
 
+          <p className="mb-2 mt-5 text-[13px] font-semibold text-ink-soft">주제 후보 개수</p>
+          <div className="grid grid-cols-3 gap-2 rounded-2xl border border-ink-line bg-white p-1.5">
+            {([10, 18, 24] as const).map((n) => (
+              <button
+                key={n}
+                type="button"
+                onClick={() => patch({ topicCount: n })}
+                className={`rounded-xl px-2 py-2 text-center text-[13px] font-bold transition ${p.topicCount === n ? 'bg-paper-warm text-ink shadow-sm' : 'text-ink-mute hover:bg-paper'}`}
+              >
+                {n}개{n === 18 && <span className="ml-1 text-[10.5px] font-semibold text-crimson">기본</span>}
+              </button>
+            ))}
+          </div>
+
           <div className="mt-8 flex items-center gap-3">
             <button type="button" className="btn-ghost shrink-0" onClick={() => patch({ subStep: 3 })}>
               이전
@@ -312,7 +329,7 @@ export function Step1() {
                   주제를 찾고 있어요
                 </>
               ) : (
-                '주제 10개 찾기'
+                `주제 ${p.topicCount}개 찾기`
               )}
             </button>
           </div>
@@ -323,10 +340,10 @@ export function Step1() {
         <>
           <h1 className="h1">이런 주제는 어떠세요?</h1>
           <p className="mt-2 text-[14px] leading-relaxed text-ink-mute">
-            10개 중 하나를 고르면, 왜 팔리는지 자세히 보여 드려요.
+            {p.topics.length}개 중 하나를 고르면, 왜 팔리는지 자세히 보여 드려요.
           </p>
           <div className="mt-6 grid gap-2.5 sm:grid-cols-2">
-            {p.topics.map((t) => {
+            {shownTopics.map((t) => {
               const active = p.selectedTopicId === t.id
               return (
                 <button
@@ -344,6 +361,11 @@ export function Step1() {
               )
             })}
           </div>
+          {p.topics.length > 8 && (
+            <button type="button" className="btn-quiet mt-3 w-full" onClick={() => setShowAll(!showAll)}>
+              {showAll ? '접기' : `나머지 ${p.topics.length - 8}개 더 보기`}
+            </button>
+          )}
           {nav('다음', () => patch({ subStep: 6 }), !p.selectedTopicId)}
         </>
       )}
@@ -356,7 +378,7 @@ export function Step1() {
           </p>
           <div className="mt-6 grid gap-4 lg:grid-cols-[1fr_320px]">
             <div className="grid gap-2.5">
-              {p.topics.map((t) => {
+              {shownTopics.map((t) => {
                 const active = p.selectedTopicId === t.id
                 return (
                   <button
