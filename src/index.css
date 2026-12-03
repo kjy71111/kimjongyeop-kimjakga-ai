@@ -3,8 +3,8 @@
 @tailwind utilities;
 
 :root {
-  --accent: #d93a2f;
-  --accent-soft: #fdecea;
+  --accent: #9a7742;
+  --accent-soft: #f1e8d6;
   color-scheme: light;
 }
 
@@ -16,8 +16,8 @@ html,
 body {
   margin: 0;
   padding: 0;
-  background: #fbf9f5;
-  color: #17181c;
+  background: #f6f3ec;
+  color: #14213d;
 }
 
 body {
@@ -32,42 +32,52 @@ body {
 }
 
 ::selection {
-  background: #ffd9d3;
+  background: #ecdcbc;
 }
 
 @layer components {
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-[15px] font-semibold transition select-none;
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-5 py-3 text-[15px] font-semibold tracking-tight transition select-none;
   }
+  /* 네이비 채움 */
   .btn-primary {
-    @apply btn bg-crimson text-white shadow-[0_10px_24px_-14px_rgba(217,58,47,0.9)] hover:bg-crimson-deep active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-[#e7c9c5] disabled:shadow-none;
+    @apply btn border border-navy bg-navy text-paper shadow-[0_10px_22px_-14px_rgba(14,24,48,0.85)] hover:bg-navy-hover active:scale-[0.99] disabled:cursor-not-allowed disabled:border-[#c9cdd6] disabled:bg-[#c9cdd6] disabled:shadow-none;
   }
+  /* 골드 외곽선 */
   .btn-ghost {
-    @apply btn border border-ink-line bg-white text-ink-soft hover:border-ink-mute/50 hover:text-ink;
+    @apply btn border border-gold-line bg-transparent text-navy hover:border-gold hover:bg-gold-tint;
   }
   .btn-quiet {
-    @apply btn bg-paper-warm text-ink-soft hover:bg-[#ece7de];
+    @apply btn border border-transparent bg-paper-warm text-ink-soft hover:border-gold-line/60;
   }
   .card {
-    @apply rounded-2xl border border-ink-line bg-paper-card shadow-card;
+    @apply rounded-xl border border-ink-line bg-paper-card shadow-card;
   }
   .field {
-    @apply w-full rounded-xl border border-ink-line bg-white px-4 py-3 text-[15px] text-ink outline-none transition placeholder:text-ink-mute/70 focus:border-crimson focus:ring-4 focus:ring-crimson/10;
+    @apply w-full rounded-lg border border-ink-line bg-paper-card px-4 py-3 text-[15px] text-ink outline-none transition placeholder:text-ink-mute/70 focus:border-gold focus:ring-4 focus:ring-gold/15;
   }
   .label {
     @apply mb-2 block text-[13px] font-semibold tracking-tight text-ink-soft;
   }
   .chip {
-    @apply inline-flex items-center gap-1 rounded-full border border-ink-line bg-white px-2.5 py-1 text-[11px] font-semibold text-ink-mute;
+    @apply inline-flex items-center gap-1 rounded-full border border-ink-line bg-paper-card px-2.5 py-1 text-[11px] font-semibold text-ink-mute;
   }
   .eyebrow {
-    @apply text-[12px] font-bold uppercase tracking-[0.14em] text-crimson;
+    @apply text-[12px] font-bold tracking-[0.12em] text-gold;
   }
   .h1 {
-    @apply font-serif text-[26px] leading-[1.35] font-bold tracking-tight text-ink sm:text-[30px];
+    @apply font-serif text-[26px] leading-[1.35] font-bold tracking-tight text-navy sm:text-[30px];
+  }
+  .h1::after {
+    content: '';
+    @apply mt-3 block h-[2px] w-12 bg-gold-line;
   }
   .h2 {
-    @apply font-serif text-[20px] leading-snug font-bold tracking-tight text-ink;
+    @apply font-serif text-[20px] leading-snug font-bold tracking-tight text-navy;
+  }
+  /* 골드 테두리 클릭 배너 */
+  .banner {
+    @apply rounded-xl border border-gold-line bg-paper-card transition hover:border-gold hover:bg-gold-tint hover:shadow-card;
   }
   .prose-book p {
     @apply mb-4 text-[15.5px] leading-[1.95] text-ink-soft;
@@ -76,19 +86,19 @@ body {
 
 .scrollbar-thin {
   scrollbar-width: thin;
-  scrollbar-color: #d8d3ca transparent;
+  scrollbar-color: #d6cdb9 transparent;
 }
 .scrollbar-thin::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 .scrollbar-thin::-webkit-scrollbar-thumb {
-  background: #d8d3ca;
+  background: #d6cdb9;
   border-radius: 999px;
 }
 
 .skeleton {
-  background: linear-gradient(90deg, #f1ece4 0%, #faf7f2 40%, #f1ece4 80%);
+  background: linear-gradient(90deg, #efeae0 0%, #fbf8f1 40%, #efeae0 80%);
   background-size: 320px 100%;
   animation: shimmer 1.2s linear infinite;
 }

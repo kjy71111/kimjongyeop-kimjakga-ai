@@ -184,7 +184,7 @@ function casual(text: string): string {
   return copulaFix(t)
 }
 
-/** 시범 모드의 문체 변환 */
+/** 기본 엔진의 문체 변환 */
 export function toTone(text: string, tone: 'friendly' | 'expert' | 'workbook'): string {
   if (!text) return text
   if (tone === 'friendly') return casual(text)

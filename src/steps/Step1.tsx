@@ -8,29 +8,29 @@ import { useStore } from '../store'
 import type { TopicIdea } from '../types'
 
 const RELATIONS = [
-  { id: 'done' as const, emoji: '🏆', title: '네, 이미 해냈어요', desc: '깊은 고민을 하는 사람에게 내 방법을 알려 줄 수 있어요' },
-  { id: 'doing' as const, emoji: '🏃', title: '지금 해내는 중이에요', desc: '한 걸음 앞서 걸은 사람의 기록으로 쓸 수 있어요' },
-  { id: 'interested' as const, emoji: '🔎', title: '관심만 있어요', desc: '자료와 연구를 모아 정리하는 책으로 쓸 수 있어요' },
+  { id: 'done' as const, emoji: '⚖️', title: '직접 맡아 해결해 봤어요', desc: '사건과 상담에서 쌓은 순서를 그대로 전할 수 있어요' },
+  { id: 'doing' as const, emoji: '📂', title: '지금 다루고 있어요', desc: '진행 중인 실무를 정리하는 기록의 책이 돼요' },
+  { id: 'interested' as const, emoji: '📚', title: '공부하며 정리하는 중이에요', desc: '자료와 판례를 모아 해설하는 책으로 쓸 수 있어요' },
 ]
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 const DEMAND_LABEL: Record<TopicIdea['demand'], { text: string; bars: number; tone: 'red' | 'green' }> = {
-  'very-high': { text: '수요 매우 높음', bars: 3, tone: 'red' },
-  high: { text: '수요 높음', bars: 2, tone: 'red' },
-  global: { text: '해외에서 인기', bars: 2, tone: 'green' },
+  'very-high': { text: '찾는 독자 많음', bars: 3, tone: 'red' },
+  high: { text: '꾸준한 수요', bars: 2, tone: 'red' },
+  global: { text: '해외 사례 풍부', bars: 2, tone: 'green' },
 }
 
 function DemandBadges({ topic }: { topic: TopicIdea }) {
   const d = DEMAND_LABEL[topic.demand]
   return (
     <div className="mt-2 flex flex-wrap items-center gap-1.5">
-      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-crimson">
+      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-gold">
         <span className="flex items-end gap-[2px]" aria-hidden>
           {[3, 5, 7].map((h, i) => (
             <span
               key={i}
-              className={`w-[2px] rounded-sm ${i < d.bars ? 'bg-crimson' : 'bg-crimson/25'}`}
+              className={`w-[2px] rounded-sm ${i < d.bars ? 'bg-gold' : 'bg-gold/25'}`}
               style={{ height: h }}
             />
           ))}
@@ -88,7 +88,7 @@ export function Step1() {
       patch({ topics, selectedTopicId: null, subStep: 5 })
     } catch (e) {
       const msg = e instanceof Error ? e.message : '주제를 찾지 못했어요.'
-      toast(`${msg} 시범 모드 결과로 대신 채웠어요.`)
+      toast(`${msg} 기본 엔진 결과로 대신 채웠어요.`)
       patch({ topics: generateTopics(p), subStep: 5 })
     } finally {
       setLoading(false)
@@ -124,18 +124,18 @@ export function Step1() {
         <button type="button" className="rounded p-1 hover:bg-paper-warm" onClick={() => patch({ subStep: Math.max(1, sub - 1) })} aria-label="이전">
           ‹
         </button>
-        <span className="font-semibold text-ink-soft">1단계 팔리는 주제</span>
+        <span className="font-semibold text-ink-soft">1단계 주제 정하기</span>
         <span>·</span>
-        <span>{['분야', '세부 분야', '나와의 관계', '조금 더', '주제 찾기', '주제 고르기'][sub - 1]}</span>
+        <span>{['분야', '독자의 문제', '나의 자리', '저자 이력', '후보 받기', '하나 고르기'][sub - 1]}</span>
       </div>
 
       <SubStepBar total={6} current={sub} />
 
       {sub === 1 && (
         <>
-          <h1 className="h1">어떤 분야의 책을 쓰고 싶으세요?</h1>
+          <h1 className="h1">어느 분야의 이야기를 책으로 묶을까요?</h1>
           <p className="mt-2 text-[14px] leading-relaxed text-ink-mute">
-            팔리는 책은 대개 내가 가장 많이 겪어 본 분야에서 나와요. 가까운 것 하나를 골라 주세요.
+            오래 다뤄 온 일일수록 독자가 믿고 읽습니다. 실무에 가장 가까운 분야 하나를 고르세요.
           </p>
           <div className="mt-6 flex flex-wrap gap-2" role="tablist" aria-label="분야 묶음">
             {FIELD_GROUPS.map((g) => (
@@ -146,7 +146,7 @@ export function Step1() {
                 aria-selected={group === g.id}
                 onClick={() => setGroup(g.id)}
                 className={`rounded-full border px-3.5 py-1.5 text-[13px] font-semibold transition ${
-                  group === g.id ? 'border-ink bg-ink text-white' : 'border-ink-line bg-white text-ink-soft hover:bg-paper'
+                  group === g.id ? 'border-navy bg-navy text-paper' : 'border-ink-line bg-paper-card text-ink-soft hover:bg-paper'
                 }`}
               >
                 <span className="mr-1">{g.emoji}</span>
@@ -169,7 +169,7 @@ export function Step1() {
                   type="button"
                   onClick={() => patch({ fieldId: f.id, niche: f.id === 'custom' ? p.niche : '', subStep: 2 })}
                   className={`flex flex-col items-center gap-2 rounded-2xl border px-2 py-4 transition ${
-                    active ? 'border-ink bg-paper-warm shadow-sm' : 'border-ink-line bg-white hover:border-ink-mute/40 hover:bg-paper'
+                    active ? 'border-gold bg-gold-tint shadow-sm' : 'border-ink-line bg-paper-card hover:border-ink-mute/40 hover:bg-paper'
                   }`}
                 >
                   <span className="text-[26px] leading-none">{f.emoji}</span>
@@ -186,11 +186,11 @@ export function Step1() {
       {sub === 2 && field && (
         <>
           <h1 className="h1">
-            어떤 고민을 가진 사람을
-            <br className="sm:hidden" /> 도와주고 싶으세요?
+            이 책은 누구의
+            <br className="sm:hidden" /> 어떤 문제를 풀까요?
           </h1>
           <p className="mt-2 text-[14px] leading-relaxed text-ink-mute">
-            고민이 좁고 깊을수록 책이 잘 팔려요. 가장 가까운 하나를 골라 주세요.
+            독자 한 사람의 문제를 좁게 잡을수록 목차가 선명해집니다. 가장 자주 받는 질문을 고르세요.
           </p>
           <div className="mt-6 space-y-2.5">
             {field.niches.map((n) => {
@@ -201,7 +201,7 @@ export function Step1() {
                   type="button"
                   onClick={() => patch({ niche: n.title })}
                   className={`w-full rounded-2xl border px-5 py-4 text-left transition ${
-                    active ? 'border-ink bg-white shadow-sm ring-1 ring-ink/10' : 'border-ink-line bg-white hover:border-ink-mute/40'
+                    active ? 'border-gold bg-paper-card shadow-sm ring-1 ring-gold/20' : 'border-ink-line bg-paper-card hover:border-ink-mute/40'
                   }`}
                 >
                   <span className="block text-[14px] font-bold leading-snug text-ink">“{n.title}”</span>
@@ -219,7 +219,7 @@ export function Step1() {
               <input
                 id="niche-custom"
                 className="field"
-                placeholder="예: 외국계 회사에서 영어 회의가 늘 두렵습니다"
+                placeholder="예: 첫 변론기일 전에 무엇을 준비할지 모르겠어요"
                 value={p.niche}
                 onChange={(e) => patch({ niche: e.target.value })}
               />
@@ -229,13 +229,13 @@ export function Step1() {
                   setTarget('niche')
                   speech.listening ? speech.stop() : speech.start()
                 }}
-                className={`btn-quiet shrink-0 px-3 ${speech.listening ? 'text-crimson' : ''}`}
+                className={`btn-quiet shrink-0 px-3 ${speech.listening ? 'text-gold' : ''}`}
                 title="녹음해서 채우기"
               >
                 🎙
               </button>
             </div>
-            {speech.error && <p className="mt-2 text-[12px] text-crimson">{speech.error}</p>}
+            {speech.error && <p className="mt-2 text-[12px] text-point">{speech.error}</p>}
           </div>
 
           {nav('다음', () => patch({ subStep: 3 }), !canNext)}
@@ -245,11 +245,11 @@ export function Step1() {
       {sub === 3 && (
         <>
           <h1 className="h1">
-            이 고민,
-            <br /> 직접 겪어 보셨나요?
+            이 문제를
+            <br /> 어디에서 보셨나요?
           </h1>
           <p className="mt-2 text-[14px] leading-relaxed text-ink-mute">
-            꼭 겪어 봐도 괜찮아요. 모자란 부분은 2단계 자료 조사로 채워요.
+            직접 맡은 사건이 없어도 괜찮습니다. 부족한 근거는 2단계에서 모읍니다.
           </p>
           <div className="mt-6 space-y-2.5">
             {RELATIONS.map((r) => {
@@ -260,7 +260,7 @@ export function Step1() {
                   type="button"
                   onClick={() => patch({ relation: r.id })}
                   className={`flex w-full items-start gap-4 rounded-2xl border px-5 py-4 text-left transition ${
-                    active ? 'border-ink bg-white shadow-sm ring-1 ring-ink/10' : 'border-ink-line bg-white hover:border-ink-mute/40'
+                    active ? 'border-gold bg-paper-card shadow-sm ring-1 ring-gold/20' : 'border-ink-line bg-paper-card hover:border-ink-mute/40'
                   }`}
                 >
                   <span className="text-[24px] leading-none">{r.emoji}</span>
@@ -278,25 +278,25 @@ export function Step1() {
 
       {sub === 4 && (
         <>
-          <h1 className="h1">조금 더 알려 주세요</h1>
+          <h1 className="h1">저자 이력을 한 줄 적어 주세요</h1>
           <p className="mt-2 text-[14px] leading-relaxed text-ink-mute">
-            내 경험이 한 줄만 들어가도 책이 남의 책이 아니게 돼요.
+            경력·강의·상담 경험이 한 줄만 있어도 책의 목소리가 달라집니다.
           </p>
 
           {field && p.niche && (
             <div className="mt-5 rounded-xl bg-paper-warm px-4 py-3 text-[12.5px] leading-relaxed text-ink-soft">
-              선택한 고민 — “{p.niche}”
+              고른 문제 — “{p.niche}”
             </div>
           )}
 
           <div className="mt-5">
             <label className="label" htmlFor="exp">
-              내 경험이나 강점 <span className="font-normal text-ink-mute">(선택)</span>
+              경력·강의·상담 경험 <span className="font-normal text-ink-mute">(선택)</span>
             </label>
             <textarea
               id="exp"
               className="field min-h-[132px] resize-y leading-relaxed"
-              placeholder="예: 연기 강사 11년, 소심해서 발표 때 목소리 떨린 사람들 수백 명 가르침"
+              placeholder="예: 형사 사건 12년, 첫 상담에서 같은 질문을 수백 번 받음 · 변호사 대상 AI 실무 강의"
               value={p.experience}
               onChange={(e) => patch({ experience: e.target.value })}
             />
@@ -308,30 +308,30 @@ export function Step1() {
                   speech.listening ? speech.stop() : speech.start()
                 }}
                 className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[12px] font-semibold transition ${
-                  speech.listening ? 'border-crimson bg-crimson-soft text-crimson' : 'border-ink-line bg-white text-ink-soft hover:border-ink-mute/50'
+                  speech.listening ? 'border-gold bg-gold-soft text-gold' : 'border-ink-line bg-paper-card text-ink-soft hover:border-ink-mute/50'
                 }`}
               >
-                {speech.listening ? <span className="h-2 w-2 animate-pulse rounded-full bg-crimson" /> : <span>🎙</span>}
+                {speech.listening ? <span className="h-2 w-2 animate-pulse rounded-full bg-gold" /> : <span>🎙</span>}
                 {speech.listening ? '듣고 있어요 · 멈추기' : '녹음해서 채우기'}
               </button>
               <span className="text-[11.5px] text-ink-mute">
                 {speech.supported ? '말하면 글로 적어 드려요' : '이 브라우저는 음성 인식을 지원하지 않아요'}
               </span>
             </div>
-            {speech.error && <p className="mt-2 text-[12px] text-crimson">{speech.error}</p>}
+            {speech.error && <p className="mt-2 text-[12px] text-point">{speech.error}</p>}
           </div>
 
           <div className="mt-5">
             <Toggle
               checked={p.mixGlobal}
               onChange={(v) => patch({ mixGlobal: v })}
-              title="해외에서 잘 팔리는 주제도 섞기"
-              desc="미국 아마존 베스트셀러 흐름을 참고해요"
+              title="해외 실무서의 각도도 섞기"
+              desc="영미권 실무서·강의에서 자주 쓰는 구성을 참고해요"
             />
           </div>
 
-          <p className="mb-2 mt-5 text-[13px] font-semibold text-ink-soft">주제 후보 개수</p>
-          <div className="grid grid-cols-3 gap-2 rounded-2xl border border-ink-line bg-white p-1.5">
+          <p className="mb-2 mt-5 text-[13px] font-semibold text-ink-soft">받아 볼 후보 수</p>
+          <div className="grid grid-cols-3 gap-2 rounded-2xl border border-ink-line bg-paper-card p-1.5">
             {([10, 18, 24] as const).map((n) => (
               <button
                 key={n}
@@ -339,7 +339,7 @@ export function Step1() {
                 onClick={() => patch({ topicCount: n })}
                 className={`rounded-xl px-2 py-2 text-center text-[13px] font-bold transition ${p.topicCount === n ? 'bg-paper-warm text-ink shadow-sm' : 'text-ink-mute hover:bg-paper'}`}
               >
-                {n}개{n === 18 && <span className="ml-1 text-[10.5px] font-semibold text-crimson">기본</span>}
+                {n}개{n === 18 && <span className="ml-1 text-[10.5px] font-semibold text-gold">기본</span>}
               </button>
             ))}
           </div>
@@ -352,10 +352,10 @@ export function Step1() {
               {loading ? (
                 <>
                   <Spin className="h-4 w-4 border-white/40 border-t-white" />
-                  주제를 찾고 있어요
+                  후보를 고르고 있어요
                 </>
               ) : (
-                `주제 ${p.topicCount}개 찾기`
+                `후보 ${p.topicCount}개 받기`
               )}
             </button>
           </div>
@@ -364,9 +364,9 @@ export function Step1() {
 
       {sub === 5 && (
         <>
-          <h1 className="h1">이런 주제는 어떠세요?</h1>
+          <h1 className="h1">책이 될 만한 후보예요</h1>
           <p className="mt-2 text-[14px] leading-relaxed text-ink-mute">
-            {p.topics.length}개 중 하나를 고르면, 왜 팔리는지 자세히 보여 드려요.
+            {p.topics.length}개 후보 중 하나를 누르면 독자·각도·목차 뼈대를 보여 드려요.
           </p>
           <div className="mt-6 grid gap-2.5 sm:grid-cols-2">
             {shownTopics.map((t) => {
@@ -377,7 +377,7 @@ export function Step1() {
                   type="button"
                   onClick={() => pickTopic(t)}
                   className={`rounded-2xl border px-4 py-4 text-left transition ${
-                    active ? 'border-crimson bg-crimson-tint/50 ring-1 ring-crimson/20' : 'border-ink-line bg-white hover:border-ink-mute/40'
+                    active ? 'border-gold bg-gold-tint/50 ring-1 ring-gold/20' : 'border-ink-line bg-paper-card hover:border-ink-mute/40'
                   }`}
                 >
                   <span className="block text-[14px] font-bold leading-snug text-ink">{t.title}</span>
@@ -398,9 +398,9 @@ export function Step1() {
 
       {sub === 6 && (
         <>
-          <h1 className="h1">이 주제로 책을 쓸까요?</h1>
+          <h1 className="h1">이 후보로 정할까요?</h1>
           <p className="mt-2 text-[14px] leading-relaxed text-ink-mute">
-            카드를 누르면 왜 팔리는지 자세히 볼 수 있어요. 마음에 들면 그대로 확정해 주세요.
+            카드를 누르면 기획 메모가 열립니다. 마음에 들면 확정하세요.
           </p>
           <div className="mt-6 grid gap-4 lg:grid-cols-[1fr_320px]">
             <div className="grid gap-2.5">
@@ -412,12 +412,12 @@ export function Step1() {
                     type="button"
                     onClick={() => pickTopic(t)}
                     className={`rounded-2xl border px-4 py-4 text-left transition ${
-                      active ? 'border-crimson bg-crimson-tint/50 ring-1 ring-crimson/20' : 'border-ink-line bg-white hover:border-ink-mute/40'
+                      active ? 'border-gold bg-gold-tint/50 ring-1 ring-gold/20' : 'border-ink-line bg-paper-card hover:border-ink-mute/40'
                     }`}
                   >
                     <span className="flex items-start justify-between gap-2">
                       <span className="text-[14px] font-bold leading-snug text-ink">{t.title}</span>
-                      {active && <span className="mt-0.5 shrink-0 text-[11px] font-bold text-crimson">선택</span>}
+                      {active && <span className="mt-0.5 shrink-0 text-[11px] font-bold text-gold">선택</span>}
                     </span>
                     <span className="mt-1 block text-[12px] leading-relaxed text-ink-mute">{t.subtitle}</span>
                     <DemandBadges topic={t} />
@@ -428,24 +428,24 @@ export function Step1() {
 
             <div className="lg:sticky lg:top-6 lg:self-start">
               {selectedTopic ? (
-                <div className="rounded-2xl border border-ink-line bg-white p-5 shadow-card">
-                  <p className="eyebrow mb-2">왜 팔리는지</p>
+                <div className="rounded-2xl border border-ink-line bg-paper-card p-5 shadow-card">
+                  <p className="eyebrow mb-2">기획 메모</p>
                   <h2 className="h2 mb-3 text-[16px] leading-snug">{selectedTopic.title}</h2>
                   <div className="space-y-3 text-[13px] leading-relaxed text-ink-soft">
                     <div>
-                      <p className="mb-1 text-[11.5px] font-bold text-ink-mute">타깃 독자</p>
+                      <p className="mb-1 text-[11.5px] font-bold text-ink-mute">읽을 사람</p>
                       <p>{selectedTopic.target}</p>
                     </div>
                     <div>
-                      <p className="mb-1 text-[11.5px] font-bold text-ink-mute">핵심 후킹 포인트</p>
+                      <p className="mb-1 text-[11.5px] font-bold text-ink-mute">이 책만의 각도</p>
                       <p>{selectedTopic.hook}</p>
                     </div>
                     <div>
-                      <p className="mb-1 text-[11.5px] font-bold text-ink-mute">예상 목차 방향</p>
+                      <p className="mb-1 text-[11.5px] font-bold text-ink-mute">목차 뼈대</p>
                       <ul className="space-y-1">
                         {selectedTopic.outline.map((o) => (
                           <li key={o} className="flex gap-1.5">
-                            <span className="mt-[7px] h-1 w-1 shrink-0 rounded-full bg-crimson/60" />
+                            <span className="mt-[7px] h-1 w-1 shrink-0 rounded-full bg-gold/60" />
                             <span className="text-[12.5px]">{o}</span>
                           </li>
                         ))}
@@ -456,9 +456,9 @@ export function Step1() {
               ) : (
                 <div className="grid min-h-[200px] place-items-center rounded-2xl border border-dashed border-ink-line bg-white/60 px-6 py-10 text-center">
                   <p className="text-[12.5px] leading-relaxed text-ink-mute">
-                    왼쪽에서 주제를 누르면
+                    후보를 누르면
                     <br />
-                    왜 팔리는지 자세히 보여요
+                    기획 메모가 열려요
                   </p>
                 </div>
               )}
@@ -482,7 +482,7 @@ export function Step1() {
                 goStep(2, 1)
               }}
             >
-              이 주제로 결정
+              이 후보로 확정
             </button>
           </div>
         </>
@@ -490,7 +490,7 @@ export function Step1() {
 
       {sub === 4 && (
         <p className="mt-6 flex flex-wrap items-center gap-2 text-[11.5px] text-ink-mute">
-          <Badge tone="green">TIP</Badge> “없음”이라고 적어도 괜찮아요. 자료 조사로 채워 드려요.
+          <Badge tone="green">TIP</Badge> 이력이 아직 없다면 “없음”도 괜찮아요. 2단계 근거 자료로 보완합니다.
         </p>
       )}
     </div>

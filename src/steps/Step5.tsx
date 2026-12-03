@@ -77,12 +77,12 @@ export function Step5() {
         <button type="button" className="rounded p-1 hover:bg-paper-warm" onClick={() => goStep(4, 6)} aria-label="이전 단계">
           ‹
         </button>
-        <span className="font-semibold text-ink-soft">5단계 원고 다듬기</span>
+        <span className="font-semibold text-ink-soft">5단계 퇴고·문체</span>
       </div>
 
-      <h1 className="h1">문체를 고르고 다듬어요</h1>
+      <h1 className="h1">문체를 정하고 퇴고해요</h1>
       <p className="mt-2 text-[14px] leading-relaxed text-ink-mute">
-        같은 내용도 말투에 따라 읽히는 속도가 달라져요. 읽는 사람을 떠올리며 골라 주세요.
+        같은 내용도 문체에 따라 신뢰가 달라집니다. 읽을 사람을 떠올리며 고르세요.
       </p>
 
       <div className="mt-5 grid gap-2.5 sm:grid-cols-3">
@@ -94,7 +94,7 @@ export function Step5() {
               type="button"
               onClick={() => patch({ tone: t.id })}
               className={`rounded-2xl border px-4 py-4 text-left transition ${
-                active ? 'border-crimson bg-crimson-tint/50 ring-1 ring-crimson/20' : 'border-ink-line bg-white hover:border-ink-mute/40'
+                active ? 'border-gold bg-gold-tint/50 ring-1 ring-gold/20' : 'border-ink-line bg-paper-card hover:border-ink-mute/40'
               }`}
             >
               <span className="block text-[13.5px] font-bold text-ink">{t.label}</span>
@@ -138,7 +138,7 @@ export function Step5() {
       </div>
 
       {progress && (
-        <div className="mt-4 rounded-2xl border border-ink-line bg-white p-4">
+        <div className="mt-4 rounded-2xl border border-ink-line bg-paper-card p-4">
           <div className="mb-2 flex items-center justify-between gap-3 text-[12px] text-ink-mute">
             <span className="truncate">{progress.title ? `‘${progress.title}’ 다듬는 중` : '마무리 중'}</span>
             <span className="shrink-0 font-semibold text-ink">
@@ -150,8 +150,8 @@ export function Step5() {
       )}
 
       {failedList.length > 0 && !working && (
-        <div className="mt-4 rounded-2xl border border-crimson/30 bg-crimson-soft/40 p-4">
-          <p className="text-[13px] font-bold text-crimson-deep">{failedList.length}개 장은 원문 그대로 두었어요</p>
+        <div className="mt-4 rounded-2xl border border-gold/30 bg-gold-soft/40 p-4">
+          <p className="text-[13px] font-bold text-gold-deep">{failedList.length}개 장은 원문 그대로 두었어요</p>
           <ul className="mt-1.5 space-y-1 text-[12px] leading-relaxed text-ink-mute">
             {failedList.map((c) => (
               <li key={c.id}>
@@ -165,7 +165,7 @@ export function Step5() {
         </div>
       )}
 
-      <div className="mt-6 rounded-2xl border border-ink-line bg-white p-4">
+      <div className="mt-6 rounded-2xl border border-ink-line bg-paper-card p-4">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <p className="text-[12.5px] font-semibold text-ink-soft">미리 보기</p>
           <div className="scrollbar-thin flex gap-1.5 overflow-x-auto">
@@ -175,7 +175,7 @@ export function Step5() {
                 type="button"
                 onClick={() => setPreviewId(c.id)}
                 className={`shrink-0 rounded-full px-2.5 py-1 text-[11.5px] font-semibold ${
-                  previewId === c.id ? 'bg-ink text-white' : 'bg-paper-warm text-ink-mute'
+                  previewId === c.id ? 'bg-navy text-paper' : 'bg-paper-warm text-ink-mute'
                 }`}
               >
                 {c.kind === 'prologue' ? '프롤로그' : c.kind === 'epilogue' ? '에필로그' : `PART ${p.chapters.slice(0, i).filter((x) => x.kind === 'part').length + 1}`}

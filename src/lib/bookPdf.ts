@@ -787,7 +787,7 @@ export async function buildBookPdf(p: BookProject, onProgress?: (prog: PdfProgre
   const design = p.design
   const size = PAPER[design.size] ?? PAPER.b5
   const margin = marginMm(design.margin)
-  const accent = design.accent || '#C8102E'
+  const accent = design.accent || '#9A7742'
   const style: Style = { accent, lineHeight: design.lineHeight }
 
   familyName = familyOf(design.font)

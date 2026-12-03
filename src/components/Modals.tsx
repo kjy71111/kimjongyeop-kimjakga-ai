@@ -6,7 +6,7 @@ import type { AiProvider, AiSettings, BookProject } from '../types'
 import { STEP_NAMES } from './StepPanel'
 
 const PROVIDERS: { id: AiProvider; label: string; hint: string; url: string }[] = [
-  { id: 'demo', label: '시범 모드', hint: 'API 키 없이 바로 사용', url: '' },
+  { id: 'demo', label: '기본 엔진', hint: 'API 키 없이 바로 사용', url: '' },
   { id: 'gemini', label: 'Gemini', hint: 'Google AI Studio 키', url: 'aistudio.google.com' },
   { id: 'anthropic', label: 'Claude', hint: 'console.anthropic.com 키', url: 'console.anthropic.com' },
   { id: 'openai', label: 'OpenAI', hint: 'platform.openai.com 키', url: 'platform.openai.com' },
@@ -45,10 +45,10 @@ export function AiModal({ open, onClose, ai, setAi }: { open: boolean; onClose: 
             onClick={() => {
               setDraft(defaultAi())
               setAi(defaultAi())
-              setResult('시범 모드로 돌아갔어요.')
+              setResult('기본 엔진으로 돌아갔어요.')
             }}
           >
-            시범 모드로
+            기본 엔진으로
           </button>
           <button
             type="button"
@@ -63,7 +63,7 @@ export function AiModal({ open, onClose, ai, setAi }: { open: boolean; onClose: 
         </div>
       }
     >
-      <div className="grid grid-cols-4 gap-1.5 rounded-xl border border-ink-line bg-white p-1.5">
+      <div className="grid grid-cols-4 gap-1.5 rounded-xl border border-ink-line bg-paper-card p-1.5">
         {PROVIDERS.map((p) => {
           const active = draft.provider === p.id
           return (
@@ -81,7 +81,7 @@ export function AiModal({ open, onClose, ai, setAi }: { open: boolean; onClose: 
 
       {draft.provider === 'demo' && (
         <div className="mt-4 rounded-xl bg-paper-warm px-4 py-4 text-[12.5px] leading-relaxed text-ink-soft">
-          시범 모드는 분야별로 정리된 문장 엔진으로 목차·원고·상세페이지를 만들어요. 키 없이 8단계를 끝까지 써 볼 수 있습니다.
+          기본 엔진은 분야별로 정리된 문장 엔진으로 목차·원고·상세페이지를 만들어요. 키 없이 8단계를 끝까지 써 볼 수 있습니다.
           <br />
           <span className="text-ink-mute">실제 판매용 원고는 내 API 키를 연결하면 훨씬 자연스럽게 나옵니다.</span>
         </div>
@@ -178,7 +178,7 @@ export function AiModal({ open, onClose, ai, setAi }: { open: boolean; onClose: 
       {draft.provider !== 'demo' && (
         <div className="mt-5">
           <p className="mb-2 text-[12.5px] font-semibold text-ink-soft">키 보관 방법</p>
-          <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-ink-line bg-white p-1.5">
+          <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-ink-line bg-paper-card p-1.5">
             {[
               { id: 'local' as const, label: '이 브라우저에 저장', desc: '다음에 열어도 그대로' },
               { id: 'session' as const, label: '이번 세션만', desc: '탭을 닫으면 지워져요' },
@@ -187,9 +187,9 @@ export function AiModal({ open, onClose, ai, setAi }: { open: boolean; onClose: 
                 key={o.id}
                 type="button"
                 onClick={() => set({ keyStorage: o.id })}
-                className={`rounded-lg px-2 py-2 text-center transition ${draft.keyStorage === o.id ? 'bg-crimson-soft ring-1 ring-crimson/30' : 'hover:bg-paper'}`}
+                className={`rounded-lg px-2 py-2 text-center transition ${draft.keyStorage === o.id ? 'bg-gold-soft ring-1 ring-gold/30' : 'hover:bg-paper'}`}
               >
-                <span className={`block text-[12.5px] font-bold ${draft.keyStorage === o.id ? 'text-crimson-deep' : 'text-ink-soft'}`}>{o.label}</span>
+                <span className={`block text-[12.5px] font-bold ${draft.keyStorage === o.id ? 'text-gold-deep' : 'text-ink-soft'}`}>{o.label}</span>
                 <span className="mt-0.5 block text-[10.5px] text-ink-mute">{o.desc}</span>
               </button>
             ))}
@@ -256,7 +256,7 @@ export function LibraryModal({
             const chars = p.chapters.reduce((s, c) => s + c.words, 0)
             const isCurrent = p.id === currentId
             return (
-              <li key={p.id} className={`rounded-xl border px-4 py-3 ${isCurrent ? 'border-crimson/40 bg-crimson-tint/40' : 'border-ink-line bg-white'}`}>
+              <li key={p.id} className={`rounded-xl border px-4 py-3 ${isCurrent ? 'border-gold/40 bg-gold-tint/40' : 'border-ink-line bg-paper-card'}`}>
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <p className="truncate text-[13px] font-bold text-ink">{p.title || p.cover.title || '제목 없는 책'}</p>
@@ -278,7 +278,7 @@ export function LibraryModal({
                     {confirmId === p.id ? (
                       <button
                         type="button"
-                        className="rounded-lg bg-crimson px-2.5 py-1 text-[11.5px] font-semibold text-white"
+                        className="rounded-lg bg-gold px-2.5 py-1 text-[11.5px] font-semibold text-white"
                         onClick={() => {
                           onDelete(p.id)
                           setConfirmId(null)
@@ -289,7 +289,7 @@ export function LibraryModal({
                     ) : (
                       <button
                         type="button"
-                        className="rounded-lg px-2 py-1 text-[11.5px] text-ink-mute hover:text-crimson"
+                        className="rounded-lg px-2 py-1 text-[11.5px] text-ink-mute hover:text-gold"
                         onClick={() => setConfirmId(p.id)}
                       >
                         삭제

@@ -44,13 +44,13 @@ export function Step8({ onDetail, onAddons }: { onDetail: () => void; onAddons: 
         <button type="button" className="rounded p-1 hover:bg-paper-warm" onClick={() => goStep(7, 1)} aria-label="이전 단계">
           ‹
         </button>
-        <span className="font-semibold text-ink-soft">8단계 완성 파일</span>
+        <span className="font-semibold text-ink-soft">8단계 출간 파일</span>
       </div>
 
       <div className="flex items-start gap-3">
         <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-leaf text-[12px] text-white">✓</span>
         <div>
-          <h1 className="h1">책이 완성됐어요</h1>
+          <h1 className="h1">출간 파일이 준비됐어요</h1>
           <p className="mt-1 text-[13px] text-ink-mute">
             {p.cover.title || p.title} · {p.chapters.length}장 · {totalChars.toLocaleString('ko-KR')}자
           </p>
@@ -70,13 +70,13 @@ export function Step8({ onDetail, onAddons }: { onDetail: () => void; onAddons: 
               { n: written, l: '완성된 장' },
               { n: totalChars, l: '글자' },
             ].map((s) => (
-              <div key={s.l} className="rounded-xl border border-ink-line bg-white px-3 py-3">
+              <div key={s.l} className="rounded-xl border border-ink-line bg-paper-card px-3 py-3">
                 <p className="font-serif text-[20px] font-bold leading-none text-ink">{s.n.toLocaleString('ko-KR')}</p>
                 <p className="mt-1.5 text-[11px] text-ink-mute">{s.l}</p>
               </div>
             ))}
           </div>
-          <div className="rounded-xl border border-ink-line bg-white px-4 py-3 text-[12px] leading-relaxed text-ink-soft">
+          <div className="rounded-xl border border-ink-line bg-paper-card px-4 py-3 text-[12px] leading-relaxed text-ink-soft">
             판형 {size.label} · 여백 {marginMm(p.design.margin)}mm · {bookFont(p.design.font).includes('Sans') ? '고딕' : p.design.font === 'batang' ? '바탕' : '명조'}
             <br />
             ‘PDF 파일 내려받기’를 누르면 판매용 PDF가 바로 저장돼요. 휴대폰에서도 됩니다.
@@ -143,7 +143,7 @@ export function Step8({ onDetail, onAddons }: { onDetail: () => void; onAddons: 
 
       <LegalCheck compact />
 
-      <div className="mt-6 rounded-2xl border border-ink-line bg-white p-5">
+      <div className="mt-6 rounded-2xl border border-ink-line bg-paper-card p-5">
         <p className="text-[12px] font-semibold text-ink-soft">함께 보면 좋은 사이트</p>
         <p className="mt-1 text-[12.5px] leading-relaxed text-ink-mute">
           {p.design.learnMore !== false ? '완성 파일 끝 ‘참고 자료·더 배우기’에도 이 사이트들이 들어가 있어요(7단계에서 끌 수 있어요).' : '완성 파일에는 넣지 않았어요(7단계에서 켤 수 있어요).'}

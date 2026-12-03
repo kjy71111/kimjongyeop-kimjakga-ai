@@ -39,7 +39,7 @@ export function Step2() {
     if (!topic) return
     setFailMsg(null)
     patch({ research: { ...p.research, done: true, report: generateResearch(p, topic) }, subStep: 2 })
-    toast('시범 모드 예시 리포트로 채웠어요.')
+    toast('기본 엔진 예시 리포트로 채웠어요.')
   }
 
   async function onFile(file: File | undefined) {
@@ -74,7 +74,7 @@ export function Step2() {
           <button type="button" className="rounded p-1 hover:bg-paper-warm" onClick={() => patch({ subStep: 1 })} aria-label="이전">
             ‹
           </button>
-          <span className="font-semibold text-ink-soft">2단계 자료 조사</span>
+          <span className="font-semibold text-ink-soft">2단계 근거 모으기</span>
           <span>·</span>
           <span>보고서</span>
         </div>
@@ -83,7 +83,7 @@ export function Step2() {
         <div className="flex items-start gap-2.5">
           <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-leaf text-[12px] text-white">✓</span>
           <div>
-            <h1 className="h1">자료 조사가 끝났어요</h1>
+            <h1 className="h1">근거 자료를 정리했어요</h1>
             <p className="mt-1 text-[13px] text-ink-mute">{statLine}</p>
           </div>
         </div>
@@ -92,7 +92,7 @@ export function Step2() {
           {cells.map((s) => {
             const b = STAT_BADGE[s.cell.source]
             return (
-              <div key={s.label} className="rounded-2xl border border-ink-line bg-white px-3 py-4 sm:px-4">
+              <div key={s.label} className="rounded-2xl border border-ink-line bg-paper-card px-3 py-4 sm:px-4">
                 <p className="font-serif text-[26px] font-bold leading-none text-ink">{s.cell.value ?? '—'}</p>
                 <p className="mt-2 text-[11.5px] text-ink-mute">{s.label}</p>
                 <div className="mt-2">
@@ -108,21 +108,21 @@ export function Step2() {
           이 앱은 유튜브·논문을 직접 검색하지 않아요. 숫자는 <b>붙여넣은 내 자료</b>에서 센 것만 보여 드려요.
           {(r.origin ? r.origin === 'ai' : isAiReady(ai))
             ? ' 아래 인사이트는 AI가 추정한 내용이니, 인용하기 전에 원문을 직접 확인해 주세요.'
-            : ' 시범 모드의 아래 내용은 예시 문장이에요. 댓글·논문을 직접 모아 붙여넣으면 실제 근거로 바뀝니다.'}
+            : ' 기본 엔진의 아래 내용은 예시 문장이에요. 댓글·논문을 직접 모아 붙여넣으면 실제 근거로 바뀝니다.'}
         </p>
 
-        <div className="mt-4 rounded-2xl border border-ink-line bg-white p-5">
+        <div className="mt-4 rounded-2xl border border-ink-line bg-paper-card p-5">
           <p className="text-[12px] font-semibold text-ink-soft">리서치 지도</p>
           <h2 className="mt-1 font-serif text-[17px] font-bold text-ink">통합 인사이트</h2>
           <p className="mt-3 text-[13.5px] leading-[1.9] text-ink-soft">{r.insight}</p>
 
           <div className="mt-5 grid gap-4 sm:grid-cols-2">
             <div>
-              <p className="mb-2 text-[11.5px] font-bold text-crimson">독자의 진짜 고민</p>
+              <p className="mb-2 text-[11.5px] font-bold text-gold">독자의 진짜 고민</p>
               <ul className="space-y-1.5">
                 {r.painPoints.slice(0, 5).map((x) => (
                   <li key={x} className="flex gap-1.5 text-[12.5px] leading-relaxed text-ink-soft">
-                    <span className="mt-[7px] h-1 w-1 shrink-0 rounded-full bg-crimson/60" />
+                    <span className="mt-[7px] h-1 w-1 shrink-0 rounded-full bg-gold/60" />
                     <span>{x}</span>
                   </li>
                 ))}
@@ -180,19 +180,19 @@ export function Step2() {
         <button type="button" className="rounded p-1 hover:bg-paper-warm" onClick={() => goStep(1, 6)} aria-label="이전 단계">
           ‹
         </button>
-        <span className="font-semibold text-ink-soft">2단계 자료 조사</span>
+        <span className="font-semibold text-ink-soft">2단계 근거 모으기</span>
         <span>·</span>
         <span>조사 방법</span>
       </div>
       <SubStepBar total={2} current={1} />
 
       <h1 className="h1">
-        어떤 자료를 모아
-        <br className="sm:hidden" /> 드릴까요?
+        어떤 근거로
+        <br className="sm:hidden" /> 책을 받칠까요?
       </h1>
       <p className="mt-2 text-[14px] leading-relaxed text-ink-mute">많이 볼수록 책에 살이 붙어요. 필요한 만큼만 고르세요.</p>
 
-      <div className="mt-5 rounded-2xl border border-ink-line bg-white px-5 py-4">
+      <div className="mt-5 rounded-2xl border border-ink-line bg-paper-card px-5 py-4">
         <p className="text-[11.5px] font-semibold text-ink-mute">조사할 주제</p>
         {editingTopic ? (
           <div className="mt-2">
@@ -201,7 +201,7 @@ export function Step2() {
               value={p.title}
               onChange={(e) => patch((prev) => ({ title: e.target.value, cover: { ...prev.cover, title: e.target.value } }))}
             />
-            <button type="button" className="mt-2 text-[12px] font-semibold text-crimson" onClick={() => setEditingTopic(false)}>
+            <button type="button" className="mt-2 text-[12px] font-semibold text-gold" onClick={() => setEditingTopic(false)}>
               저장
             </button>
           </div>
@@ -232,7 +232,7 @@ export function Step2() {
       </div>
 
       <p className="mb-2 mt-6 text-[13px] font-semibold text-ink-soft">얼마나 깊게 볼까요</p>
-      <div className="grid grid-cols-3 gap-2 rounded-2xl border border-ink-line bg-white p-1.5">
+      <div className="grid grid-cols-3 gap-2 rounded-2xl border border-ink-line bg-paper-card p-1.5">
         {DEPTHS.map((d) => {
           const active = p.research.depth === d.id
           return (
@@ -251,7 +251,7 @@ export function Step2() {
 
       <p className="mb-2 mt-6 text-[13px] font-semibold text-ink-soft">따로 모아 둔 자료가 있다면</p>
       {showMaterial ? (
-        <div className="rounded-2xl border border-ink-line bg-white p-4">
+        <div className="rounded-2xl border border-ink-line bg-paper-card p-4">
           <textarea
             className="field min-h-[120px] resize-y leading-relaxed"
             placeholder="블로그 글, 상담 메모, 기존 원고 등 아무 내용이나 붙여넣어 주세요."
@@ -259,7 +259,7 @@ export function Step2() {
             onChange={(e) => patch({ research: { ...p.research, ownMaterial: e.target.value, done: false } })}
           />
           <div className="mt-2 flex items-center justify-between">
-            <label className="cursor-pointer text-[12px] font-semibold text-ink-soft hover:text-crimson">
+            <label className="cursor-pointer text-[12px] font-semibold text-ink-soft hover:text-gold">
               파일 올리기 (.txt, .md)
               <input type="file" accept=".txt,.md,text/plain,text/markdown" className="hidden" onChange={(e) => onFile(e.target.files?.[0])} />
             </label>
@@ -270,7 +270,7 @@ export function Step2() {
         <button
           type="button"
           onClick={() => setShowMaterial(true)}
-          className="flex w-full items-center gap-3 rounded-2xl border border-dashed border-ink-line bg-white px-5 py-5 text-left transition hover:border-crimson/40 hover:bg-crimson-tint/30"
+          className="flex w-full items-center gap-3 rounded-2xl border border-dashed border-ink-line bg-paper-card px-5 py-5 text-left transition hover:border-gold/40 hover:bg-gold-tint/30"
         >
           <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-paper-warm text-[15px] text-ink-mute">+</span>
           <span>
@@ -296,15 +296,15 @@ export function Step2() {
         </button>
       </div>
       {failMsg && !researching && (
-        <div className="mt-4 rounded-2xl border border-crimson/30 bg-crimson-soft/40 p-4">
-          <p className="text-[13px] font-bold text-crimson-deep">AI가 자료 조사를 끝내지 못했어요</p>
+        <div className="mt-4 rounded-2xl border border-gold/30 bg-gold-soft/40 p-4">
+          <p className="text-[13px] font-bold text-gold-deep">AI가 자료 조사를 끝내지 못했어요</p>
           <p className="mt-1 text-[12px] leading-relaxed text-ink-mute">{failMsg}</p>
           <div className="mt-3 flex flex-wrap gap-2">
             <button type="button" className="btn-primary" onClick={runResearch}>
               다시 시도
             </button>
             <button type="button" className="btn-ghost" onClick={fillExample}>
-              시범 모드 예시로 채우기
+              기본 엔진 예시로 채우기
             </button>
           </div>
         </div>

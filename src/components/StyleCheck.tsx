@@ -68,7 +68,7 @@ export function StyleCheck() {
   const openCount = Object.values(fixes).flat().filter((f) => f.status === 'open').length
 
   return (
-    <section className="mt-6 rounded-2xl border border-ink-line bg-white p-5">
+    <section className="mt-6 rounded-2xl border border-ink-line bg-paper-card p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="h2 text-[16px]">문체 일관성 교정</h2>
         {author ? <Badge tone="navy">{author.name || '저자'} 프로필 기준</Badge> : <Badge tone="gray">저자 프로필 없음</Badge>}
@@ -77,7 +77,7 @@ export function StyleCheck() {
         저자 프로필과 어긋난 문장만 골라 고칠 문장을 제안해요(전체를 다시 쓰지 않아요). 장 사이에 반복되는 문장과 피해야 할 표현도 함께 표시해요.
       </p>
       {!author && <p className="mt-2 text-[12px] text-[#8a6520]">‘내 저자 프로필’을 만들면 AI 교정이 켜져요. 반복 문장 검사는 지금도 할 수 있어요.</p>}
-      {author && !aiOn && <p className="mt-2 text-[12px] text-ink-mute">시범 모드에서는 반복 문장·피할 표현 검사만 해요. AI 키를 연결하면 문장 교정 제안도 받아요.</p>}
+      {author && !aiOn && <p className="mt-2 text-[12px] text-ink-mute">기본 엔진에서는 반복 문장·피할 표현 검사만 해요. AI 키를 연결하면 문장 교정 제안도 받아요.</p>}
 
       <button type="button" className="btn-primary mt-3" onClick={run} disabled={!!prog || !written.length}>
         {prog ? (
@@ -101,7 +101,7 @@ export function StyleCheck() {
                 프로필과 어긋난 문장 {Object.values(fixes).flat().length}개 · 남은 것 {openCount}개
               </p>
               {Object.entries(errors).map(([id, msg]) => (
-                <p key={id} className="mt-1 text-[12px] text-crimson">
+                <p key={id} className="mt-1 text-[12px] text-gold">
                   {label(id)}: {msg}
                 </p>
               ))}
@@ -112,11 +112,11 @@ export function StyleCheck() {
                       <p className="text-[11px] font-semibold text-ink-mute">
                         {label(cid)} · {f.reason}
                       </p>
-                      <p className="mt-1 text-[12.5px] leading-relaxed text-ink-mute line-through decoration-crimson/40">{f.original}</p>
+                      <p className="mt-1 text-[12.5px] leading-relaxed text-ink-mute line-through decoration-gold/40">{f.original}</p>
                       <p className="mt-1 text-[12.5px] leading-relaxed text-ink">{f.revised}</p>
                       {f.status === 'open' ? (
                         <div className="mt-2 flex gap-3">
-                          <button type="button" className="text-[12px] font-semibold text-crimson" onClick={() => apply(cid, i)}>
+                          <button type="button" className="text-[12px] font-semibold text-gold" onClick={() => apply(cid, i)}>
                             적용
                           </button>
                           <button type="button" className="text-[12px] text-ink-mute underline" onClick={() => setStatus(cid, i, 'ignored')}>

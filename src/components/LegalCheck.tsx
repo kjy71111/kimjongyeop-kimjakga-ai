@@ -33,7 +33,7 @@ export function LegalCheck({ compact = false }: { compact?: boolean }) {
   }
 
   return (
-    <section className="mt-6 rounded-2xl border border-ink-line bg-white p-5" data-testid="legal-check">
+    <section className="mt-6 rounded-2xl border border-ink-line bg-paper-card p-5" data-testid="legal-check">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="h2 text-[16px]">법률 인용 점검</h2>
         <Badge tone={unmarked ? 'red' : 'green'}>{unmarked ? `표시 빠진 장 ${unmarked}개` : '모든 인용에 표시됨'}</Badge>

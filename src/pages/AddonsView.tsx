@@ -28,7 +28,7 @@ export function AddonsView() {
       toast('추가 상품을 기획했어요.')
     } catch (e) {
       const msg = e instanceof Error ? e.message : '추가 상품을 만들지 못했어요.'
-      toast(`${msg} 시범 모드 결과로 채웠어요.`)
+      toast(`${msg} 기본 엔진 결과로 채웠어요.`)
       patch({ addons: generateAddons(p, topic) })
     } finally {
       setWorking(false)
@@ -57,13 +57,13 @@ export function AddonsView() {
         <span>워크시트·체크리스트·부록 기획</span>
       </div>
 
-      <h1 className="h1 mt-2">책과 함께 팔 상품을 기획해요</h1>
+      <h1 className="h1 mt-2">책과 함께 낼 실습 자료를 기획해요</h1>
       <p className="mt-2 text-[14px] leading-relaxed text-ink-mute">
         한 권으로 끝내지 않도록, 바로 쓸 수 있는 실습 자료를 붙여 드려요. 묶음 가격까지 제안해요.
       </p>
 
       {!ready && (
-        <div className="mt-6 rounded-2xl border border-dashed border-ink-line bg-white px-5 py-8 text-center">
+        <div className="mt-6 rounded-2xl border border-dashed border-ink-line bg-paper-card px-5 py-8 text-center">
           <p className="text-[13.5px] font-semibold text-ink">먼저 원고가 있어야 해요</p>
           <p className="mt-1 text-[12.5px] text-ink-mute">원고의 목차와 내용을 기준으로 상품을 기획해요.</p>
           <button type="button" className="btn-primary mt-4" onClick={() => goStep(4, 1)}>
@@ -100,7 +100,7 @@ export function AddonsView() {
           <p className="mt-5 rounded-2xl bg-paper-warm px-5 py-4 text-[13px] leading-relaxed text-ink-soft">{addons.intro}</p>
           <div className="mt-4 grid gap-3">
             {addons.products.map((x) => (
-              <div key={x.title} className="rounded-2xl border border-ink-line bg-white p-5">
+              <div key={x.title} className="rounded-2xl border border-ink-line bg-paper-card p-5">
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge tone={KIND_TONE[x.kind] ?? 'gray'}>{x.kind}</Badge>
                   <h3 className="text-[14px] font-bold text-ink">{x.title}</h3>

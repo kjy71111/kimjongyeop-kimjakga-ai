@@ -87,19 +87,19 @@ export function AuthorView() {
             key={a.id}
             type="button"
             onClick={() => selectAuthor(a)}
-            className={`rounded-full border px-3 py-1.5 text-[12.5px] font-semibold ${editId === a.id ? 'border-ink bg-ink text-white' : 'border-ink-line bg-white text-ink-soft'}`}
+            className={`rounded-full border px-3 py-1.5 text-[12.5px] font-semibold ${editId === a.id ? 'border-navy bg-navy text-paper' : 'border-ink-line bg-paper-card text-ink-soft'}`}
           >
             {a.name || '이름 없는 프로필'}
             {p.authorId === a.id && ' · 이 책'}
           </button>
         ))}
-        <button type="button" onClick={create} className="rounded-full border border-dashed border-ink-line px-3 py-1.5 text-[12.5px] font-semibold text-ink-mute hover:text-crimson">
+        <button type="button" onClick={create} className="rounded-full border border-dashed border-ink-line px-3 py-1.5 text-[12.5px] font-semibold text-ink-mute hover:text-gold">
           + 새 프로필
         </button>
       </div>
 
       {/* 공용 프로필 편집 */}
-      <section className="mt-4 rounded-2xl border border-ink-line bg-white p-5">
+      <section className="mt-4 rounded-2xl border border-ink-line bg-paper-card p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="h2 text-[16px]">공용 프로필 {editing ? '' : '(새로 만들기)'}</h2>
           <Badge tone={sentences.length >= 3 ? 'green' : 'gold'}>대표 문장 {sentences.length}/3</Badge>
@@ -112,7 +112,7 @@ export function AuthorView() {
               key={t}
               type="button"
               onClick={() => setDraft({ ...draft, tone: t })}
-              className={`rounded-xl border px-3 py-2 text-left text-[12.5px] ${(draft.tone || 'expert') === t ? 'border-crimson bg-crimson-tint/50 font-semibold text-ink' : 'border-ink-line text-ink-soft'}`}
+              className={`rounded-xl border px-3 py-2 text-left text-[12.5px] ${(draft.tone || 'expert') === t ? 'border-gold bg-gold-tint/50 font-semibold text-ink' : 'border-ink-line text-ink-soft'}`}
             >
               {TONE_LABEL[t]}
             </button>
@@ -144,7 +144,7 @@ export function AuthorView() {
           {editing && (
             <button
               type="button"
-              className="ml-auto text-[12px] text-ink-mute underline hover:text-crimson"
+              className="ml-auto text-[12px] text-ink-mute underline hover:text-gold"
               onClick={() => {
                 if (!window.confirm(`‘${editing.name || '이름 없는 프로필'}’ 프로필을 지울까요? 이 프로필을 쓰던 책은 프로필 없이 남습니다.`)) return
                 deleteAuthor(editing.id)
@@ -159,7 +159,7 @@ export function AuthorView() {
       </section>
 
       {/* 책별 예외 */}
-      <section className="mt-5 rounded-2xl border border-ink-line bg-white p-5">
+      <section className="mt-5 rounded-2xl border border-ink-line bg-paper-card p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="h2 text-[16px]">이 책에만 다르게 (책별 예외 설정)</h2>
           {overKeys.length > 0 ? <Badge tone="navy">{overKeys.length}개 칸 덮어씀</Badge> : <Badge tone="gray">모두 공용 값</Badge>}
@@ -171,7 +171,7 @@ export function AuthorView() {
           <p className="mt-3 rounded-xl bg-paper-warm px-4 py-3 text-[12.5px] text-ink-mute">먼저 위에서 이 책에 쓸 공용 프로필을 정해 주세요.</p>
         ) : (
           <details className="mt-3">
-            <summary className="cursor-pointer text-[12.5px] font-semibold text-crimson">예외 칸 열기</summary>
+            <summary className="cursor-pointer text-[12.5px] font-semibold text-gold">예외 칸 열기</summary>
             <label className="mt-3 block text-[12.5px] font-semibold text-ink-soft">어조</label>
             <select className="field mt-1.5" value={overDraft.tone ?? ''} onChange={(e) => setOverDraft({ ...overDraft, tone: e.target.value })}>
               <option value="">공용 값 따름</option>

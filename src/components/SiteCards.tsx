@@ -7,19 +7,19 @@ export function SiteCard({ site, small = false }: { site: Site; small?: boolean 
     <>
       <span className={`${small ? 'text-[18px]' : 'text-[24px]'} leading-none`}>{site.emoji}</span>
       <span className="min-w-0 flex-1">
-        <span className={`block font-bold text-ink ${small ? 'text-[12.5px]' : 'text-[14px]'}`}>
+        <span className={`block font-bold text-navy ${small ? 'text-[12.5px]' : 'text-[14px]'}`}>
           {site.name}
-          {self && <span className="ml-1.5 rounded bg-leaf/10 px-1.5 py-[1px] text-[10.5px] font-semibold text-leaf">지금 보고 있는 앱</span>}
+          {self && <span className="ml-1.5 rounded bg-gold-soft px-1.5 py-[1px] text-[10.5px] font-semibold text-gold-deep">지금 보고 있는 앱</span>}
         </span>
         <span className={`mt-0.5 block leading-relaxed text-ink-mute ${small ? 'text-[11px]' : 'text-[12.5px]'}`}>{site.desc}</span>
       </span>
-      {!self && <span className="shrink-0 text-[12px] text-ink-mute" aria-hidden>↗</span>}
+      {!self && <span className="shrink-0 text-[12px] text-gold" aria-hidden>↗</span>}
     </>
   )
-  const cls = `flex items-start gap-3 rounded-xl border border-ink-line bg-white ${small ? 'px-3 py-2.5' : 'px-4 py-3.5'}`
-  if (self) return <div className={cls}>{inner}</div>
+  const cls = `flex items-start gap-3 ${small ? 'px-3 py-2.5' : 'px-4 py-3.5'}`
+  if (self) return <div className={`${cls} rounded-xl border border-ink-line bg-paper-warm`}>{inner}</div>
   return (
-    <a href={site.url} target="_blank" rel="noopener noreferrer" className={`${cls} transition hover:border-ink-mute/40 hover:bg-paper`} aria-label={`${site.name} (새 탭에서 열림)`}>
+    <a href={site.url} target="_blank" rel="noopener noreferrer" className={`${cls} banner`} aria-label={`${site.name} (새 탭에서 열림)`}>
       {inner}
     </a>
   )

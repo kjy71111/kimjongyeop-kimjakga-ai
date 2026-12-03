@@ -1,4 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="#C8102E"/>
-  <text x="32" y="44" text-anchor="middle" font-family="'Noto Serif KR',serif" font-size="34" font-weight="700" fill="#ffffff">김</text>
+  <rect width="64" height="64" rx="12" fill="#0E1830"/>
+  <rect x="5" y="5" width="54" height="54" rx="8" fill="none" stroke="#C9A96E" stroke-width="1.2"/>
+  <path d="M32 20v26M18 46h28" stroke="#C9A96E" stroke-width="2" stroke-linecap="round"/>
+  <path d="M16 25h32" stroke="#C9A96E" stroke-width="2" stroke-linecap="round"/>
+  <path d="M16 25l-5 11h10zM48 25l-5 11h10z" fill="none" stroke="#C9A96E" stroke-width="1.6" stroke-linejoin="round"/>
+  <circle cx="32" cy="18" r="2.4" fill="#C9A96E"/>
 </svg>

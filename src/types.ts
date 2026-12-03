@@ -83,7 +83,7 @@ export interface Chapter {
   sections: Section[]
   body: string
   words: number
-  /** 본문을 만든 방식: AI / 시범 모드 / AI 실패 뒤 사용자가 고른 시범 대체('예시 문장') */
+  /** 본문을 만든 방식: AI / 기본 엔진 / AI 실패 뒤 사용자가 고른 기본 엔진 대체('예시 문장') */
   gen?: 'ai' | 'demo' | 'fallback'
   /** 마지막 AI 쓰기가 실패한 이유. 있으면 '실패 · 다시 쓰기'로 표시한다. */
   error?: string

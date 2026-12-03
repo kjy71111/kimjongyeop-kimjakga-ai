@@ -173,7 +173,7 @@ export async function callAiFull(settings: AiSettings, system: string, prompt: s
     case 'openai':
       return withRetry(() => callOpenAI(settings, system, prompt, json))
     default:
-      throw new AiError('AI 키가 연결되어 있지 않아요. 설정에서 키를 넣거나 시범 모드를 사용해 주세요.')
+      throw new AiError('AI 키가 연결되어 있지 않아요. 설정에서 키를 넣거나 기본 엔진을 사용해 주세요.')
   }
 }
 
@@ -278,7 +278,7 @@ ${p.topicCount}개를 정확히 채우세요.`
     target: t.target ?? '',
     hook: t.hook ?? '',
     demand: (t.demand === 'very-high' || t.demand === 'high' || t.demand === 'global' ? t.demand : 'high') as TopicIdea['demand'],
-    badges: [t.demand === 'very-high' ? '수요 매우 높음' : t.demand === 'global' ? '해외에서 인기' : '수요 높음'],
+    badges: [t.demand === 'very-high' ? '찾는 독자 많음' : t.demand === 'global' ? '해외 사례 풍부' : '꾸준한 수요'],
     outline: t.outline ?? [],
     rank: i + 1,
   }))

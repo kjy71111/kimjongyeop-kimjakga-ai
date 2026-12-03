@@ -23,7 +23,7 @@ export function DetailPageView() {
       toast('상세페이지 문구를 만들었어요.')
     } catch (e) {
       const msg = e instanceof Error ? e.message : '상세페이지를 만들지 못했어요.'
-      toast(`${msg} 시범 모드 결과로 채웠어요.`)
+      toast(`${msg} 기본 엔진 결과로 채웠어요.`)
       patch({ detailPage: generateDetail(p, topic) })
     } finally {
       setWorking(false)
@@ -63,13 +63,13 @@ export function DetailPageView() {
         <span>완성된 책으로 판매 문구 만들기</span>
       </div>
 
-      <h1 className="h1 mt-2">팔리는 상세페이지를 만들어요</h1>
+      <h1 className="h1 mt-2">판매 페이지 문안을 만들어요</h1>
       <p className="mt-2 text-[14px] leading-relaxed text-ink-mute">
         책의 제목·목차·본문을 그대로 읽고, 판매 문구와 FAQ를 만들어 드려요.
       </p>
 
       {!ready && (
-        <div className="mt-6 rounded-2xl border border-dashed border-ink-line bg-white px-5 py-8 text-center">
+        <div className="mt-6 rounded-2xl border border-dashed border-ink-line bg-paper-card px-5 py-8 text-center">
           <p className="text-[13.5px] font-semibold text-ink">먼저 원고가 있어야 해요</p>
           <p className="mt-1 text-[12.5px] text-ink-mute">4단계에서 원고를 쓰고 오시면 상세페이지를 만들 수 있어요.</p>
           <button type="button" className="btn-primary mt-4" onClick={() => goStep(4, 1)}>
@@ -102,7 +102,7 @@ export function DetailPageView() {
           </div>
 
           {!detail && !working && (
-            <div className="mt-5 rounded-2xl border border-ink-line bg-white p-5">
+            <div className="mt-5 rounded-2xl border border-ink-line bg-paper-card p-5">
               <p className="text-[12.5px] leading-relaxed text-ink-mute">
                 만들면 이런 것들이 나와요 — 한 줄 헤드라인, 이 책에서 얻는 것 5개, 타깃 독자, 본문 스토리 3문단, FAQ 5개, 가격 문구, CTA.
               </p>
@@ -110,7 +110,7 @@ export function DetailPageView() {
           )}
 
           {detail && (
-            <div className="mt-6 overflow-hidden rounded-2xl border border-ink-line bg-white">
+            <div className="mt-6 overflow-hidden rounded-2xl border border-ink-line bg-paper-card">
               <div className="border-b border-ink-line bg-paper/60 px-6 py-8 text-center">
                 <p className="eyebrow mb-2">전자책</p>
                 <h2 className="mx-auto max-w-[560px] font-serif text-[24px] font-bold leading-[1.4] text-ink sm:text-[27px]">
@@ -139,7 +139,7 @@ export function DetailPageView() {
                   <ul className="mt-2 space-y-1.5">
                     {detail.promises.map((x) => (
                       <li key={x} className="flex gap-2 text-[13px] leading-relaxed text-ink-soft">
-                        <span className="mt-[7px] h-1 w-1 shrink-0 rounded-full bg-crimson" />
+                        <span className="mt-[7px] h-1 w-1 shrink-0 rounded-full bg-gold" />
                         <span>{x}</span>
                       </li>
                     ))}
@@ -186,7 +186,7 @@ export function DetailPageView() {
 
               <div className="border-t border-ink-line bg-paper/60 px-6 py-7 text-center">
                 <p className="text-[13px] text-ink-mute">{detail.price}</p>
-                <p className="mt-3 inline-block rounded-xl bg-crimson px-8 py-3 text-[14px] font-bold text-white">{detail.cta}</p>
+                <p className="mt-3 inline-block rounded-xl bg-gold px-8 py-3 text-[14px] font-bold text-white">{detail.cta}</p>
               </div>
             </div>
           )}

@@ -53,7 +53,7 @@ export function Step3() {
       setTimeout(() => patch({ subStep: 4 }), 350)
     } catch (e) {
       const msg = e instanceof Error ? e.message : '목차를 만들지 못했어요.'
-      toast(`${msg} 시범 모드 결과로 채웠어요.`)
+      toast(`${msg} 기본 엔진 결과로 채웠어요.`)
       const topic = p.topics.find((t) => t.id === p.selectedTopicId) ?? p.topics[0]
       if (topic) patch({ chapters: generateOutline(p, topic), outlineConfirmed: false })
       setTimeout(() => patch({ subStep: 4 }), 350)
@@ -99,19 +99,19 @@ export function Step3() {
     return (
       <div className="mx-auto w-full max-w-[720px]">
         <div className="mb-1">
-          <p className="eyebrow">3단계 · 목차 짜기</p>
+          <p className="eyebrow">3단계 · 목차 설계</p>
         </div>
         <SubStepBar total={4} current={1} />
         <h1 className="h1">
-          목차 전에,
-          <br /> 나를 먼저 인터뷰할게요
+          목차를 짜기 전에
+          <br /> 저자 인터뷰부터
         </h1>
         <p className="mt-2 text-[14px] leading-relaxed text-ink-mute">
           질문에 하나씩 답하면 내 이야기가 들어간 목차가 나와요. 최대 8개, 모르면 넘어가도 돼요.
         </p>
 
         <div className="mt-6 grid gap-3 sm:grid-cols-2">
-          <div className="rounded-2xl border border-ink-line bg-white p-4">
+          <div className="rounded-2xl border border-ink-line bg-paper-card p-4">
             <p className="mb-3 text-[12.5px] font-bold text-ink-soft">건너뛰면</p>
             <ul className="space-y-2">
               {SKIP.map((s) => (
@@ -122,12 +122,12 @@ export function Step3() {
               ))}
             </ul>
           </div>
-          <div className="rounded-2xl border border-crimson/25 bg-crimson-tint/60 p-4">
-            <p className="mb-3 text-[12.5px] font-bold text-crimson-deep">답하면</p>
+          <div className="rounded-2xl border border-gold/25 bg-gold-tint/60 p-4">
+            <p className="mb-3 text-[12.5px] font-bold text-gold-deep">답하면</p>
             <ul className="space-y-2">
               {ANSWER.map((s) => (
                 <li key={s} className="flex gap-2 text-[12.5px] leading-relaxed text-ink-soft">
-                  <span className="mt-[1px] text-[12px] text-crimson">✓</span>
+                  <span className="mt-[1px] text-[12px] text-gold">✓</span>
                   <span>{s}</span>
                 </li>
               ))}
@@ -172,7 +172,7 @@ export function Step3() {
     return (
       <div className="mx-auto w-full max-w-[720px]">
         <div className="mb-1">
-          <p className="eyebrow">3단계 · 나를 먼저 인터뷰</p>
+          <p className="eyebrow">3단계 · 저자 인터뷰</p>
         </div>
         <SubStepBar total={4} current={2} />
         <div className="flex items-center justify-between">
@@ -180,7 +180,7 @@ export function Step3() {
           <span className="text-[12px] text-ink-mute">최대 8개 · 넘어가도 돼요</span>
         </div>
 
-        <div className="mt-5 rounded-2xl border border-ink-line bg-white p-5">
+        <div className="mt-5 rounded-2xl border border-ink-line bg-paper-card p-5">
           <p className="font-serif text-[17px] font-bold leading-relaxed text-ink">{q}</p>
           <textarea
             className="field mt-4 min-h-[130px] resize-y leading-relaxed"
@@ -193,17 +193,17 @@ export function Step3() {
               type="button"
               onClick={() => (speech.listening ? speech.stop() : speech.start())}
               className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[12px] font-semibold transition ${
-                speech.listening ? 'border-crimson bg-crimson-soft text-crimson' : 'border-ink-line bg-white text-ink-soft'
+                speech.listening ? 'border-gold bg-gold-soft text-gold' : 'border-ink-line bg-paper-card text-ink-soft'
               }`}
             >
-              {speech.listening ? <span className="h-2 w-2 animate-pulse rounded-full bg-crimson" /> : <span>🎙</span>}
+              {speech.listening ? <span className="h-2 w-2 animate-pulse rounded-full bg-gold" /> : <span>🎙</span>}
               {speech.listening ? '듣고 있어요 · 멈추기' : '녹음해서 채우기'}
             </button>
             <button type="button" className="text-[12px] font-semibold text-ink-mute hover:text-ink" onClick={() => saveAnswer(true)}>
               건너뛰기
             </button>
           </div>
-          {speech.error && <p className="mt-2 text-[12px] text-crimson">{speech.error}</p>}
+          {speech.error && <p className="mt-2 text-[12px] text-point">{speech.error}</p>}
         </div>
 
         <div className="mt-8 flex items-center gap-3">
@@ -223,13 +223,13 @@ export function Step3() {
     return (
       <div className="mx-auto w-full max-w-[720px]">
         <div className="mb-1">
-          <p className="eyebrow">3단계 · 목차 짜기</p>
+          <p className="eyebrow">3단계 · 목차 설계</p>
         </div>
         <SubStepBar total={4} current={3} />
         <div className="flex items-start gap-3">
           <Spin className="mt-1.5 h-6 w-6" />
           <div>
-            <h1 className="h1">목차를 짜고 있어요</h1>
+            <h1 className="h1">목차를 설계하고 있어요</h1>
             <p className="mt-1 text-[13px] text-ink-mute">30초~1분쯤 걸려요</p>
           </div>
         </div>
@@ -246,7 +246,7 @@ export function Step3() {
   const card = (c: Chapter, index: number) => {
     const partNo = p.chapters.slice(0, p.chapters.indexOf(c)).filter((x) => x.kind === 'part').length + 1
     return (
-      <div key={c.id} className="rounded-2xl border border-ink-line bg-white p-4">
+      <div key={c.id} className="rounded-2xl border border-ink-line bg-paper-card p-4">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-1.5">
@@ -273,12 +273,12 @@ export function Step3() {
                 </button>
               </div>
             ) : (
-              <button type="button" className="mt-1 block text-left text-[14.5px] font-bold leading-snug text-ink hover:text-crimson" onClick={() => setEditing(c.id)}>
+              <button type="button" className="mt-1 block text-left text-[14.5px] font-bold leading-snug text-ink hover:text-gold" onClick={() => setEditing(c.id)}>
                 {c.title}
               </button>
             )}
             <p className="mt-1.5 text-[12.5px] leading-relaxed text-ink-mute">{c.summary}</p>
-            <p className="mt-1.5 text-[12px] font-semibold text-crimson">→ {c.change}</p>
+            <p className="mt-1.5 text-[12px] font-semibold text-gold">→ {c.change}</p>
             {c.sections.length > 0 && (
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {c.sections.map((s) => (
@@ -301,7 +301,7 @@ export function Step3() {
               </>
             )}
             {c.kind === 'part' && (
-              <button type="button" className="rounded px-1.5 py-0.5 hover:bg-crimson-soft hover:text-crimson" onClick={() => remove(c.id)} aria-label="삭제">
+              <button type="button" className="rounded px-1.5 py-0.5 hover:bg-gold-soft hover:text-gold" onClick={() => remove(c.id)} aria-label="삭제">
                 ✕
               </button>
             )}
@@ -314,7 +314,7 @@ export function Step3() {
   return (
     <div className="mx-auto w-full max-w-[720px]">
       <div className="mb-1 flex items-center gap-2 text-[12px] text-ink-mute">
-        <span className="font-semibold text-ink-soft">3단계 목차 짜기</span>
+        <span className="font-semibold text-ink-soft">3단계 목차 설계</span>
         <span>·</span>
         <span>{p.outlineConfirmed ? '확정한 목차' : '목차'}</span>
       </div>
@@ -323,12 +323,12 @@ export function Step3() {
       <div className="flex items-start gap-2.5">
         <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-leaf text-[12px] text-white">✓</span>
         <div>
-          <h1 className="h1">{p.outlineConfirmed ? '이 목차로 확정했어요' : '목차가 나왔어요'}</h1>
+          <h1 className="h1">{p.outlineConfirmed ? '이 목차로 확정했어요' : '목차 초안이 나왔어요'}</h1>
           <p className="mt-1 text-[13px] text-ink-mute">총 {p.chapters.length}개 · {partCount >= 6 ? '두꺼운 책' : partCount >= 5 ? '보통 책' : '얇은 책'} · PART {partCount}개</p>
         </div>
       </div>
 
-      <div className="mt-5 rounded-2xl border border-ink-line bg-white p-4">
+      <div className="mt-5 rounded-2xl border border-ink-line bg-paper-card p-4">
         <p className="text-[11px] font-semibold text-ink-mute">책 제목</p>
         <input
           className="mt-1 w-full bg-transparent font-serif text-[16px] font-bold text-ink outline-none"
@@ -362,12 +362,12 @@ export function Step3() {
           })
           patch({ chapters: next, outlineConfirmed: false })
         }}
-        className="mt-2 w-full rounded-xl border border-dashed border-ink-line py-2.5 text-[12.5px] font-semibold text-ink-mute transition hover:border-crimson/40 hover:text-crimson"
+        className="mt-2 w-full rounded-xl border border-dashed border-ink-line py-2.5 text-[12.5px] font-semibold text-ink-mute transition hover:border-gold/40 hover:text-gold"
       >
         ＋ 장 추가
       </button>
 
-      <div className="mt-5 rounded-2xl border border-ink-line bg-white p-4">
+      <div className="mt-5 rounded-2xl border border-ink-line bg-paper-card p-4">
         <p className="mb-1 text-[12.5px] font-semibold text-ink-soft">고칠 곳이 있나요</p>
         <p className="mb-2 text-[11.5px] text-ink-mute">말로 하듯 편하게 적어 주세요. 한 번에 하나만 반영돼요.</p>
         <textarea
@@ -383,10 +383,10 @@ export function Step3() {
               speech.listening ? speech.stop() : speech.start()
             }}
             className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[12px] font-semibold transition ${
-              speech.listening ? 'border-crimson bg-crimson-soft text-crimson' : 'border-ink-line bg-white text-ink-soft'
+              speech.listening ? 'border-gold bg-gold-soft text-gold' : 'border-ink-line bg-paper-card text-ink-soft'
             }`}
           >
-            {speech.listening ? <span className="h-2 w-2 animate-pulse rounded-full bg-crimson" /> : <span>🎙</span>}
+            {speech.listening ? <span className="h-2 w-2 animate-pulse rounded-full bg-gold" /> : <span>🎙</span>}
             {speech.listening ? '듣고 있어요 · 멈추기' : '녹음해서 채우기'}
           </button>
           <button type="button" className="btn-quiet px-4 py-1.5 text-[12px]" onClick={applyCommand}>

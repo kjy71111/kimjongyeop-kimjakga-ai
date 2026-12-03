@@ -14,7 +14,7 @@ const MARGINS: { id: DesignSpec['margin']; label: string }[] = [
   { id: 'normal', label: '보통' },
   { id: 'wide', label: '넓게' },
 ]
-const ACCENTS = ['#C8102E', '#1D2A44', '#1F6B4A', '#B8863B', '#17181C']
+const ACCENTS = ['#9A7742', '#0E1830', '#9A3B2B', '#26324A', '#14213D']
 
 export function Step7() {
   const { project: p, patch, goStep } = useStore()
@@ -31,10 +31,10 @@ export function Step7() {
         <button type="button" className="rounded p-1 hover:bg-paper-warm" onClick={() => goStep(6, 1)} aria-label="이전 단계">
           ‹
         </button>
-        <span className="font-semibold text-ink-soft">7단계 본문 디자인</span>
+        <span className="font-semibold text-ink-soft">7단계 본문 조판</span>
       </div>
 
-      <h1 className="h1">본문을 조판해요</h1>
+      <h1 className="h1">본문 조판을 정해요</h1>
       <p className="mt-2 text-[14px] leading-relaxed text-ink-mute">판형과 글꼴을 정하면 PDF에 그대로 적용돼요.</p>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_minmax(0,360px)]">
@@ -51,7 +51,7 @@ export function Step7() {
                     type="button"
                     onClick={() => setDesign({ size: id })}
                     className={`rounded-xl border px-2 py-3 text-center transition ${
-                      active ? 'border-ink bg-paper-warm' : 'border-ink-line bg-white hover:border-ink-mute/40'
+                      active ? 'border-gold bg-gold-tint' : 'border-ink-line bg-paper-card hover:border-ink-mute/40'
                     }`}
                   >
                     <span
@@ -78,7 +78,7 @@ export function Step7() {
                     key={f.id}
                     type="button"
                     onClick={() => setDesign({ font: f.id })}
-                    className={`rounded-xl border px-2 py-2.5 transition ${active ? 'border-ink bg-paper-warm' : 'border-ink-line bg-white'}`}
+                    className={`rounded-xl border px-2 py-2.5 transition ${active ? 'border-gold bg-gold-tint' : 'border-ink-line bg-paper-card'}`}
                   >
                     <span className="block text-[13px] text-ink" style={{ fontFamily: bookFont(f.id) }}>
                       {f.sample}
@@ -93,7 +93,7 @@ export function Step7() {
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <p className="label">여백</p>
-              <div className="grid grid-cols-3 gap-1.5 rounded-xl border border-ink-line bg-white p-1.5">
+              <div className="grid grid-cols-3 gap-1.5 rounded-xl border border-ink-line bg-paper-card p-1.5">
                 {MARGINS.map((mg) => {
                   const active = p.design.margin === mg.id
                   return (
@@ -111,7 +111,7 @@ export function Step7() {
             </div>
             <div>
               <p className="label">포인트 컬러</p>
-              <div className="flex items-center gap-2 rounded-xl border border-ink-line bg-white px-3 py-2.5">
+              <div className="flex items-center gap-2 rounded-xl border border-ink-line bg-paper-card px-3 py-2.5">
                 {ACCENTS.map((c) => (
                   <button
                     key={c}
@@ -173,7 +173,7 @@ export function Step7() {
         </div>
 
         <div>
-          <div className="rounded-xl border border-ink-line bg-white p-3 shadow-card">
+          <div className="rounded-xl border border-ink-line bg-paper-card p-3 shadow-card">
             <div
               className="relative mx-auto overflow-hidden bg-white shadow-sm"
               style={{ width: '100%', aspectRatio: `${ratio}`, maxWidth: 340 }}

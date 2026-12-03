@@ -15,6 +15,8 @@ import { DetailPageView } from './pages/DetailPageView'
 import { AddonsView } from './pages/AddonsView'
 import { AuthorView } from './pages/AuthorView'
 import { AboutView } from './pages/AboutView'
+import { Hero } from './components/Hero'
+import { Emblem } from './components/Motif'
 import { StoreProvider, useStore } from './store'
 import { STEP_NAMES } from './components/StepPanel'
 
@@ -25,7 +27,7 @@ function Shell() {
   const [libOpen, setLibOpen] = useState(false)
   const [drawer, setDrawer] = useState(false)
 
-  const aiLabel = ai.provider === 'demo' ? '시범 모드로 만드는 중' : `${ai.provider === 'gemini' ? 'Gemini' : ai.provider === 'anthropic' ? 'Claude' : 'OpenAI'}로 만드는 중`
+  const aiLabel = ai.provider === 'demo' ? '기본 엔진으로 쓰는 중' : `${ai.provider === 'gemini' ? 'Gemini' : ai.provider === 'anthropic' ? 'Claude' : 'OpenAI'}로 쓰는 중`
 
   function jump(step: number, sub: number) {
     if (step > 1 && project.topics.length === 0) {
@@ -69,7 +71,7 @@ function Shell() {
     <>
     <div className="app-shell min-h-screen bg-paper">
       <div className="flex">
-        <aside className="sticky top-0 hidden h-screen w-[236px] shrink-0 border-r border-ink-line lg:block">{sidebar}</aside>
+        <aside className="sticky top-0 hidden h-screen w-[248px] shrink-0 lg:block">{sidebar}</aside>
 
         <div className="min-w-0 flex-1">
           <header className="sticky top-0 z-30 border-b border-ink-line bg-paper/95 backdrop-blur lg:hidden">
@@ -78,11 +80,11 @@ function Shell() {
                 <button type="button" onClick={() => setDrawer(true)} aria-label="메뉴" className="rounded-lg p-1.5 text-[18px] leading-none text-ink-soft hover:bg-paper-warm">
                   ☰
                 </button>
-                <span className="grid h-6 w-6 place-items-center rounded-md bg-crimson font-serif text-[11px] font-bold text-white">김</span>
-                <span className="font-serif text-[15px] font-bold text-ink">김작가 AI</span>
+                <Emblem size={24} />
+                <span className="font-serif text-[15px] font-bold text-navy">김작가 AI</span>
               </div>
               <div className="flex items-center gap-1.5">
-                <button type="button" onClick={() => setAiOpen(true)} className="rounded-lg border border-ink-line bg-white px-2.5 py-1 text-[11px] font-semibold text-ink-soft">
+                <button type="button" onClick={() => setAiOpen(true)} className="rounded-md border border-gold-line px-2.5 py-1 text-[11px] font-semibold text-navy">
                   AI
                 </button>
               </div>
@@ -98,6 +100,7 @@ function Shell() {
             <main className="min-w-0 flex-1">
               {page === 'write' && (
                 <>
+                  {project.step === 1 && project.subStep <= 1 && <Hero project={project} onJump={(n) => jump(n, 1)} />}
                   {project.step === 1 && <Step1 />}
                   {project.step === 2 && <Step2 />}
                   {project.step === 3 && <Step3 />}
@@ -127,8 +130,8 @@ function Shell() {
 
       {drawer && (
         <div className="fixed inset-0 z-40 lg:hidden">
-          <div className="absolute inset-0 bg-ink/40" onClick={() => setDrawer(false)} />
-          <div className="absolute left-0 top-0 h-full w-[280px] border-r border-ink-line bg-paper shadow-lift">
+          <div className="absolute inset-0 bg-navy/50" onClick={() => setDrawer(false)} />
+          <div className="absolute left-0 top-0 h-full w-[280px] max-w-[86vw] shadow-lift">
             {sidebar}
           </div>
         </div>
@@ -153,7 +156,7 @@ function Shell() {
       <PrintBook project={project} />
 
       {toastMsg && (
-        <div className="no-print fixed bottom-6 left-1/2 z-50 max-w-[92vw] -translate-x-1/2 rounded-xl bg-ink px-4 py-2.5 text-center text-[12.5px] text-white shadow-lift">
+        <div className="no-print fixed bottom-6 left-1/2 z-50 max-w-[92vw] -translate-x-1/2 rounded-lg border border-gold-line/40 bg-navy px-4 py-2.5 text-center text-[12.5px] text-white shadow-lift">
           {toastMsg}
         </div>
       )}

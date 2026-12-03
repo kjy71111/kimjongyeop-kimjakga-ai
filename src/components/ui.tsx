@@ -6,7 +6,7 @@ export function SubStepBar({ total, current }: { total: number; current: number 
       {Array.from({ length: total }).map((_, i) => (
         <div
           key={i}
-          className={`h-[3px] flex-1 rounded-full transition-colors ${i < current ? 'bg-ink' : 'bg-ink-line'}`}
+          className={`h-[3px] flex-1 rounded-full transition-colors ${i < current ? 'bg-gold' : 'bg-ink-line'}`}
         />
       ))}
     </div>
@@ -17,7 +17,7 @@ export function ProgressBar({ value, total, className = '' }: { value: number; t
   const pct = total > 0 ? Math.min(100, Math.round((value / total) * 100)) : 0
   return (
     <div className={`h-2 w-full overflow-hidden rounded-full bg-ink-line ${className}`}>
-      <div className="h-full rounded-full bg-crimson transition-all duration-500" style={{ width: `${pct}%` }} />
+      <div className="h-full rounded-full bg-gold transition-all duration-500" style={{ width: `${pct}%` }} />
     </div>
   )
 }
@@ -38,7 +38,7 @@ export function Toggle({
       type="button"
       onClick={() => onChange(!checked)}
       className={`flex w-full items-center justify-between gap-4 rounded-2xl border px-5 py-4 text-left transition ${
-        checked ? 'border-crimson/30 bg-crimson-tint' : 'border-ink-line bg-white hover:bg-paper'
+        checked ? 'border-gold-line bg-gold-tint' : 'border-ink-line bg-paper-card hover:bg-paper'
       }`}
       aria-pressed={checked}
     >
@@ -47,10 +47,10 @@ export function Toggle({
         {desc && <span className="mt-0.5 block text-[12.5px] leading-relaxed text-ink-mute">{desc}</span>}
       </span>
       <span
-        className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${checked ? 'bg-leaf' : 'bg-[#d9d5cd]'}`}
+        className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${checked ? 'bg-navy' : 'bg-[#d6cdb9]'}`}
       >
         <span
-          className={`absolute top-0.5 h-6 w-6 rounded-full bg-white shadow transition-all ${checked ? 'left-[22px]' : 'left-0.5'}`}
+          className={`absolute top-0.5 h-6 w-6 rounded-full bg-paper-card shadow transition-all ${checked ? 'left-[22px]' : 'left-0.5'}`}
         />
       </span>
     </button>
@@ -66,10 +66,10 @@ export function Badge({
 }) {
   const map = {
     gray: 'bg-paper-warm text-ink-mute border-ink-line',
-    red: 'bg-crimson-soft text-crimson-deep border-crimson/20',
-    green: 'bg-[#eaf5ef] text-leaf border-[#cfe7db]',
-    navy: 'bg-[#eef1f7] text-navy border-[#d8dfec]',
-    gold: 'bg-[#fbf3e2] text-[#8a6520] border-[#f0e2c4]',
+    red: 'bg-[#f5e4df] text-point border-point/20',
+    green: 'bg-[#e7efe9] text-leaf border-[#c9dbcf]',
+    navy: 'bg-[#e8ebf1] text-navy border-[#cfd5e1]',
+    gold: 'bg-gold-soft text-gold-deep border-gold-line/50',
   }
   return (
     <span className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-semibold ${map[tone]}`}>
@@ -81,7 +81,7 @@ export function Badge({
 export function Spin({ className = 'h-5 w-5' }: { className?: string }) {
   return (
     <span
-      className={`inline-block animate-spin rounded-full border-2 border-crimson/25 border-t-crimson ${className}`}
+      className={`inline-block animate-spin rounded-full border-2 border-gold/25 border-t-gold ${className}`}
       aria-hidden
     />
   )
@@ -116,7 +116,7 @@ export function Modal({
   if (!open) return null
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/40 p-0 backdrop-blur-[2px] sm:items-center sm:p-6">
-      <div className="flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl bg-white shadow-lift sm:rounded-3xl">
+      <div className="flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl bg-paper-card shadow-lift sm:rounded-3xl">
         <div className="flex items-center justify-between border-b border-ink-line px-5 py-4">
           <h2 className="h2 text-[17px]">{title}</h2>
           <button type="button" onClick={onClose} className="rounded-lg p-1.5 text-ink-mute hover:bg-paper" aria-label="닫기">
@@ -167,7 +167,7 @@ export function Markdown({ text, className = '' }: { text: string; className?: s
       <ul key={`l-${blocks.length}`} className="mb-5 space-y-1.5 pl-1">
         {list.map((li, i) => (
           <li key={i} className="flex gap-2 text-[14.5px] leading-[1.8] text-ink-soft">
-            <span className="mt-[9px] h-1 w-1 shrink-0 rounded-full bg-crimson/70" />
+            <span className="mt-[9px] h-1 w-1 shrink-0 rounded-full bg-gold/70" />
             <span>{inline(li, `li-${i}`)}</span>
           </li>
         ))}
@@ -180,14 +180,14 @@ export function Markdown({ text, className = '' }: { text: string; className?: s
     blocks.push(
       <blockquote
         key={`q-${blocks.length}`}
-        className="mb-5 rounded-r-xl border-l-[3px] border-crimson/60 bg-crimson-tint/70 px-4 py-3"
+        className="mb-5 rounded-r-xl border-l-[3px] border-gold/60 bg-gold-tint/70 px-4 py-3"
       >
         {quote.map((q, i) => {
           if (!q.trim()) return null
           if (q.startsWith('- ')) {
             return (
               <div key={i} className="flex gap-2 text-[14px] leading-[1.8] text-ink-soft">
-                <span className="mt-[8px] h-1 w-1 shrink-0 rounded-full bg-crimson/70" />
+                <span className="mt-[8px] h-1 w-1 shrink-0 rounded-full bg-gold/70" />
                 <span>{inline(q.slice(2), `q-${i}`)}</span>
               </div>
             )

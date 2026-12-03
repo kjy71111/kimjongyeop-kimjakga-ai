@@ -147,8 +147,8 @@ export function generateTopics(p: BookProject): TopicIdea[] {
     if (!p.mixGlobal && demand === 'global') demand = 'high'
 
     const badges: string[] = []
-    badges.push(demand === 'very-high' ? '수요 매우 높음' : demand === 'high' ? '수요 높음' : '해외에서 인기')
-    if (p.mixGlobal && demand !== 'global' && i % 3 === 1) badges.push('해외에서 인기')
+    badges.push(demand === 'very-high' ? '찾는 독자 많음' : demand === 'high' ? '꾸준한 수요' : '해외 사례 풍부')
+    if (p.mixGlobal && demand !== 'global' && i % 3 === 1) badges.push('해외 사례 풍부')
 
     const legalOutline = field.legal?.outlineTemplate.map((t, k) =>
       t.kind === 'prologue' ? `프롤로그 — ${t.title}` : t.kind === 'epilogue' ? `에필로그 — ${t.title}` : `PART ${k} — ${t.title}`,
@@ -650,7 +650,7 @@ function withOwnManuscript(p: BookProject, index: number, body: string): string 
   return `${body}\n\n## 내가 써 둔 원고\n\n${piece}`
 }
 
-/** 시범 모드 장별 개요(불릿 6~8개). 절 제목과 분야 자료은행으로 만든다. */
+/** 기본 엔진 장별 개요(불릿 6~8개). 절 제목과 분야 자료은행으로 만든다. */
 export function generateBrief(p: BookProject, chapter: Chapter, index: number): string[] {
   const c = buildContext(p)
   const field = getField(p.fieldId)

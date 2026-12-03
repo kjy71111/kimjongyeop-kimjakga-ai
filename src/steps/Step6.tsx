@@ -17,9 +17,9 @@ export function Step6() {
         <span className="font-semibold text-ink-soft">6단계 표지</span>
       </div>
 
-      <h1 className="h1">표지를 만들게요</h1>
+      <h1 className="h1">표지를 디자인해요</h1>
       <p className="mt-2 text-[14px] leading-relaxed text-ink-mute">
-        제목과 스타일만 정하면 바로 표지가 나와요. 마음에 드는 표지를 골라 주세요.
+        제목·부제·띠지 문구를 정하고, 여섯 가지 표지 중 하나를 고르세요.
       </p>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,340px)_1fr]">
@@ -37,7 +37,7 @@ export function Step6() {
                   type="button"
                   onClick={() => patch({ cover: { ...p.cover, style: s.id } })}
                   className={`overflow-hidden rounded-lg border text-left transition ${
-                    active ? 'border-crimson ring-2 ring-crimson/20' : 'border-ink-line hover:border-ink-mute/40'
+                    active ? 'border-gold ring-2 ring-gold/20' : 'border-ink-line hover:border-ink-mute/40'
                   }`}
                 >
                   <Cover cover={{ ...p.cover, style: s.id, tagline: '' }} />
@@ -57,10 +57,10 @@ export function Step6() {
               id="cover-title"
               className="field font-serif text-[16px] font-bold"
               value={p.cover.title}
-              placeholder="예: 마주 앉은 순간, 굳어버리는 당신에게"
+              placeholder="예: 준비서면, 처음 쓰는 사람을 위한 순서"
               onChange={(e) => patch({ cover: { ...p.cover, title: e.target.value }, title: e.target.value })}
             />
-            <button type="button" className="mt-2 text-[12px] font-semibold text-crimson" onClick={() => setShowTitles((v) => !v)}>
+            <button type="button" className="mt-2 text-[12px] font-semibold text-gold" onClick={() => setShowTitles((v) => !v)}>
               제목 후보 {showTitles ? '접기' : '보기'}
             </button>
             {showTitles && (
@@ -70,7 +70,7 @@ export function Step6() {
                     key={t}
                     type="button"
                     onClick={() => patch({ cover: { ...p.cover, title: t }, title: t })}
-                    className="block w-full rounded-lg border border-ink-line bg-white px-3 py-2 text-left text-[12.5px] text-ink-soft hover:border-crimson/40"
+                    className="block w-full rounded-lg border border-ink-line bg-paper-card px-3 py-2 text-left text-[12.5px] text-ink-soft hover:border-gold/40"
                   >
                     {t}
                   </button>
@@ -87,7 +87,7 @@ export function Step6() {
               id="cover-sub"
               className="field"
               value={p.cover.subtitle}
-              placeholder="예: 어색함을 내 편으로 만드는 10초의 기술"
+              placeholder="예: 사건 기록을 펼친 날부터 제출 버튼까지"
               onChange={(e) => patch({ cover: { ...p.cover, subtitle: e.target.value } })}
             />
           </div>
@@ -112,7 +112,7 @@ export function Step6() {
                 id="cover-tagline"
                 className="field"
                 value={p.cover.tagline}
-                placeholder="예: 3개월 만에 1,200명"
+                placeholder="예: 실무 12년의 체크리스트"
                 onChange={(e) => patch({ cover: { ...p.cover, tagline: e.target.value } })}
               />
             </div>

@@ -53,7 +53,7 @@ export function buildStats(p: BookProject, aiMode: boolean): ResearchStats {
 }
 
 /**
- * 예전 버전에 저장된 리포트는 stats가 숫자였다(시범 모드 난수 또는 AI가 지어낸 수).
+ * 예전 버전에 저장된 리포트는 stats가 숫자였다(기본 엔진 난수 또는 AI가 지어낸 수).
  * 출처를 알 수 없으므로 숫자를 버리고 '자료 없음'으로 본다.
  */
 export function normalizeStats(raw: unknown, p: BookProject): ResearchStats {
