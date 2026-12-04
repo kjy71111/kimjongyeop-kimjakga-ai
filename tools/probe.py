@@ -20,6 +20,7 @@ ap.add_argument("--scroll", type=int, default=-1)
 ap.add_argument("--serve", action="store_true")
 ap.add_argument("--wait", type=int, default=1200)
 ap.add_argument("--jsout", default="")
+ap.add_argument("--cookie", default="", help="name=value 쿠키")
 a = ap.parse_args()
 
 srv = None
@@ -44,6 +45,9 @@ from playwright.sync_api import sync_playwright
 with sync_playwright() as p:
     b = p.chromium.launch(args=["--no-sandbox"])
     ctx = b.new_context(viewport={"width": a.w, "height": a.h})
+    if a.cookie:
+        n, val = a.cookie.split("=", 1)
+        ctx.add_cookies([{"name": n, "value": val, "url": a.url}])
     if a.init:
         ctx.add_init_script(a.init)
     pg = ctx.new_page()

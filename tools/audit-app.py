@@ -129,7 +129,7 @@ with sync_playwright() as p:
     snap("app-02-step2-1")
     click_text("자료 조사 시작", wait=5000)
     snap("app-02-step2-2")
-    click_text("다음", wait=1200)
+    click_text("목차 짜러 가기", wait=1200)
 
     snap("app-03-step3-1")
     click("인터뷰 시작", wait=900)
@@ -140,79 +140,103 @@ with sync_playwright() as p:
             pg.wait_for_timeout(300)
         else:
             break
-    pg.wait_for_timeout(4000)
+    pg.wait_for_timeout(5000)
     snap("app-03-step3-3")
-    pg.wait_for_timeout(3000)
+    pg.wait_for_timeout(3500)
     snap("app-03-step3-4")
     click_text("이 목차로 확정", wait=900)
     snap("app-03-step3-4-confirmed")
     click_text("원고 쓰러 가기", wait=1200)
 
     snap("app-04-step4-1")
-    click_text("장별 개요 만들기", wait=7000)
+    click_text("장별 개요 만들기", wait=8000)
     snap("app-04-step4-7")
-    click_text("모두 확정", wait=700)
+    click_text("모두 확정", wait=800)
     snap("app-04-step4-7-confirmed")
     click_text("확정한 개요로 본문 쓰기", wait=2500)
     snap("app-04-step4-2-writing")
-    for _ in range(40):
+    for _ in range(60):
         pg.wait_for_timeout(1500)
         if pg.get_by_role("button", name="쓴 원고 보기").count():
             break
     snap("app-04-step4-2-done")
     click("쓴 원고 보기", wait=900)
     snap("app-04-step4-4")
-    click_text("말투 확인", wait=900)
-    snap("app-04-step4-3-tone")
-    click_text("다음", wait=900) or click_text("장별 편집", wait=900)
-    snap("app-04-step4-5-edit")
-    click_text("다음", wait=900)
+    click_text("장별로 고치기", wait=900)
+    snap("app-04-step4-5")
+    click_text("편집 마치기", wait=900)
     snap("app-04-step4-6")
+    click_text("원고 다듬으러 가기", wait=1200)
 
     # 5단계
-    click_text("퇴고", wait=1500)
     snap("app-05-step5-1")
-    click_text("다듬기 시작", wait=4000) or click_text("다듬기", wait=4000)
+    click_text("다듬기 적용", wait=4500)
     snap("app-05-step5-1-done")
-    click_text("표지", wait=1200)
+    click_text("표지 만들러 가기", wait=1200)
     snap("app-06-step6-1")
-    click_text("본문 조판", wait=1200) or click_text("다음", wait=1200)
+    click_text("본문 디자인으로", wait=1200)
     snap("app-07-step7-1")
-    click_text("출간 파일", wait=1200) or click_text("다음", wait=1200)
+    click_text("완성 파일 만들기", wait=1200)
     snap("app-08-step8-1")
+    click_text("이 책 저장하기", wait=900)
+    snap("app-08-step8-saved")
 
     proj = pg.evaluate("() => localStorage.getItem('kimjakga.projects.v2')")
     open(os.path.join(OUT, "project.json"), "w", encoding="utf-8").write(proj or "[]")
 
     # 메뉴·모달
-    click_text("판매 페이지", scope="aside", wait=1200) or click_text("판매 페이지", wait=1200)
-    snap("app-page-detail")
-    click_text("실습 자료", wait=1200)
-    snap("app-page-addons")
-    click_text("내 저자 프로필", wait=1200)
-    snap("app-page-author")
-    click_text("만든 이", wait=1200)
-    snap("app-page-about")
-    click_text("집필실", wait=1200)
-    snap("app-page-write")
+    def nav(label, wait=1200):
+        try:
+            pg.locator("aside button").filter(has_text=label).first.click(timeout=5000)
+        except Exception:
+            log.append(f"FAIL nav {label}")
+            print("  !! nav 실패:", label)
+            return False
+        pg.wait_for_timeout(wait)
+        return True
+
+    nav("판매 페이지"); snap("app-page-detail")
+    nav("실습 자료"); snap("app-page-addons")
+    nav("내 저자 프로필"); snap("app-page-author")
+    nav("만든 이"); snap("app-page-about")
+    nav("집필실"); snap("app-page-write")
 
     # AI 설정 창 5개 탭
-    pg.get_by_role("button", name="AI 연결").first.click()
-    pg.wait_for_timeout(900)
+    pg.locator("aside button").filter(has_text="AI 연결").first.click()
+    pg.wait_for_timeout(1000)
     for tab, name in (("기본 엔진", "demo"), ("구독 웹 연동", "web"), ("Gemini", "gemini"), ("Claude", "anthropic"), ("OpenAI", "openai")):
-        try:
-            pg.get_by_role("tab", name=tab).first.click(timeout=4000)
-            pg.wait_for_timeout(600)
-        except Exception:
+        ok = False
+        for how in ("tab", "button"):
+            try:
+                pg.get_by_role(how, name=tab).first.click(timeout=2500)
+                ok = True
+                break
+            except Exception:
+                pass
+        if not ok:
+            try:
+                pg.locator("[role=dialog] button").filter(has_text=tab).first.click(timeout=2500)
+                ok = True
+            except Exception:
+                pass
+        if not ok:
             log.append(f"FAIL ai tab {tab}")
+        pg.wait_for_timeout(700)
         snap(f"app-ai-{name}", full=False)
     pg.keyboard.press("Escape")
-    pg.wait_for_timeout(500)
+    pg.wait_for_timeout(700)
 
     # 원고 서가
-    click_text("원고 서가 열기", timeout=5000)
-    pg.wait_for_timeout(900)
+    pg.locator("aside button").filter(has_text="원고 서가 열기").first.click()
+    pg.wait_for_timeout(1000)
     snap("app-library", full=False)
+    pg.keyboard.press("Escape")
+    pg.wait_for_timeout(400)
+
+    # 사용설명서 링크(사이드바) 존재 확인
+    info = pg.evaluate("() => { const a=[...document.querySelectorAll('aside a')].find(x=>x.textContent.includes('사용설명서')); return a ? {href:a.getAttribute('href'), target:a.getAttribute('target')} : null }")
+    log.append(f"sidebar guide link: {info}")
+    print("sidebar guide link:", info)
 
     b.close()
 

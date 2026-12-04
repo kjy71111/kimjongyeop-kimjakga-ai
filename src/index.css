@@ -35,6 +35,30 @@ body {
   background: #ecdcbc;
 }
 
+/* 모바일 가독성: 화면이 좁을 때만 지나치게 작은 보조 글자를 한 단계 키운다 */
+@media (max-width: 640px) {
+  [class*='text-[10.5px]'] {
+    font-size: 11.5px;
+    line-height: 1.5;
+  }
+  [class*='text-[11px]'] {
+    font-size: 12px;
+  }
+  [class*='text-[11.5px]'] {
+    font-size: 12.5px;
+    line-height: 1.55;
+  }
+  [class*='text-[12px]'] {
+    font-size: 12.5px;
+  }
+  .field,
+  input,
+  textarea,
+  select {
+    font-size: 16px;
+  }
+}
+
 @layer components {
   .btn {
     @apply inline-flex items-center justify-center gap-2 rounded-lg px-5 py-3 text-[15px] font-semibold tracking-tight transition select-none;

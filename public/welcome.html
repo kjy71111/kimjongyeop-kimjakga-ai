@@ -76,6 +76,21 @@ section.block{padding:38px 0 6px}
 /* 안내 3칸 */
 .facts{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
 @media(max-width:860px){.facts{grid-template-columns:1fr}}
+/* 모바일 가독성: 작은 설명 글자를 한 단계 키운다 */
+@media(max-width:640px){
+  .step span{font-size:12.5px;line-height:1.65}
+  .step h3{font-size:16px}
+  .chips span{font-size:12.5px;padding:4px 9px}
+  .fine{font-size:12.5px;line-height:1.75}
+  .hero .meta span{font-size:12px}
+  .hero p.lead{font-size:14.5px;line-height:1.9}
+  .kicker{font-size:12px}
+  .group h3{font-size:15px}
+  .fact p,.site p{font-size:13px;line-height:1.75}
+  footer p{font-size:12.5px}
+  .apply .fine{font-size:12.5px}
+  input,textarea,select{font-size:16px}
+}
 .fact{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
 .fact b{display:block;font-size:13.5px;color:var(--navy);margin-bottom:5px}
 .fact p{margin:0;font-size:12.5px;line-height:1.75;color:var(--mute)}
