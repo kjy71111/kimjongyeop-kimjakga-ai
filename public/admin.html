@@ -113,7 +113,7 @@ a{color:var(--gold)}
         <button class="alt" id="reload">새로 고침</button>
         <button class="alt" id="out">로그아웃</button>
       </div>
-      <div class="tabs" style="margin-top:8px">
+      <div class="tabs" id="appTools" style="margin-top:8px">
         <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:var(--soft)">
           <input type="checkbox" id="showDel" style="width:auto" /> 삭제된 신청 보기
         </label>
@@ -157,7 +157,15 @@ a{color:var(--gold)}
   async function loadApps(){var j=await api({action:'apps'});if(j.ok)apps=j.rows||[]}
   async function loadCodes(){var j=await api({action:'codes'});if(j.ok)codes=j.rows||[]}
 
+  // ‘삭제된 신청 보기’·‘승인 기간’은 사용 신청 탭에서만 쓰이므로 다른 탭에서는 감춘다.
+  function syncTools(){
+    var el=$('#appTools');if(el)el.classList.toggle('hidden',tab!=='apps');
+    // 휴대폰 안내 문구는 카드로 보이는 신청·코드 탭에서만.
+    var hint=$('#hint');if(hint)hint.classList.toggle('hidden',tab==='logs');
+  }
+
   function render(){
+    syncTools();
     if(tab==='logs')return logs();
     if(tab==='codes')return renderCodes();
     renderApps();
@@ -252,7 +260,7 @@ a{color:var(--gold)}
   }
 
   function renderCodes(){
-    if(!codes.length){$('#tb').innerHTML='<tr><td style="color:#5B6476;padding:14px 6px">발급한 코드가 없습니다. 위에서 직접 발급하거나 신청을 승인해 주세요.</td></tr>';return}
+    if(!codes.length){$('#tb').innerHTML='<tr><td style="color:#5B6476;padding:14px 6px">발급한 코드가 없습니다. 위에서 직접 발급하거나 신청을 승인해 주세요.</td></tr>';$('#cards').innerHTML='<div class="item" style="color:#5B6476">발급한 코드가 없습니다. 위에서 직접 발급하거나 신청을 승인해 주세요.</div>';return}
     var h='<tr><th>코드</th><th>이름</th><th>연락처</th><th>메모</th><th>상태</th><th>만료</th><th>사용</th><th>마지막 사용</th><th>할 일</th></tr>';
     codes.forEach(function(c){
       var exp=c.expires&&c.expires!=='0'?d(c.expires):'무제한';
@@ -260,7 +268,7 @@ a{color:var(--gold)}
       h+='<tr><td><code>'+esc(c.code)+'</code></td>'+
          '<td><input value="'+esc(c.name)+'" data-name="'+esc(c.code)+'" size="8" placeholder="이름" /></td>'+
          '<td><input value="'+esc(c.phone)+'" data-phone="'+esc(c.code)+'" size="12" placeholder="연락처" /></td>'+
-         '<td><input value="'+esc(c.memo)+'" data-memo="'+esc(c.code)+'" size="18" placeholder="메모" /></td>'+
+         '<td><input value="'+esc(c.memo)+'" data-memo="'+esc(c.code)+'" size="15" placeholder="메모" /></td>'+
          '<td>'+(c.active==='1'?'<span class="on">사용 중</span>':'<span class="off">중지</span>')+(expired?'<br><span class="off" style="font-size:11px">기간 끝</span>':'')+'</td>'+
          '<td>'+esc(exp)+'</td><td>'+esc(c.uses||0)+(c.max&&c.max!=='0'?' / '+esc(c.max):'')+'</td><td>'+d(c.last)+'</td>'+
          '<td><button class="alt" data-toggle="'+esc(c.code)+'" data-active="'+esc(c.active)+'">'+(c.active==='1'?'중지':'다시 사용')+'</button> '+
@@ -294,13 +302,20 @@ a{color:var(--gold)}
   async function logs(){
     var j=await api({action:'logs'});
     var rows=(j&&j.rows)||[];
-    if(!rows.length){$('#tb').innerHTML='<tr><td style="color:#5B6476;padding:14px 6px">기록이 없습니다.</td></tr>';return}
+    if(!rows.length){$('#tb').innerHTML='<tr><td style="color:#5B6476;padding:14px 6px">기록이 없습니다.</td></tr>';$('#cards').innerHTML='<div class="item" style="color:#5B6476">기록이 없습니다.</div>';return}
     var name={code:'코드 입력',apply:'사용 신청',approve:'승인·발급',remove:'코드 삭제'};
+    var who=function(l){return l.code?'<code>'+esc(l.code)+'</code>':esc(l.name||l.id||'')};
     $('#tb').innerHTML='<tr><th>시각</th><th>종류</th><th>대상</th><th>결과</th><th>IP(끝자리 가림)</th></tr>'+
       rows.map(function(l){
-        var who=l.code?'<code>'+esc(l.code)+'</code>':esc(l.name||l.id||'');
-        return '<tr><td>'+dt(l.t)+'</td><td>'+esc(name[l.kind]||l.kind||'')+'</td><td>'+who+'</td><td>'+(l.ok?'<span class="on">성공</span>':'<span class="off">실패</span>')+'</td><td>'+esc(l.ip||'')+'</td></tr>';
+        return '<tr><td>'+dt(l.t)+'</td><td>'+esc(name[l.kind]||l.kind||'')+'</td><td>'+who(l)+'</td><td>'+(l.ok?'<span class="on">성공</span>':'<span class="off">실패</span>')+'</td><td>'+esc(l.ip||'')+'</td></tr>';
       }).join('');
+    // 휴대폰에서는 표가 숨어 카드로 보여 준다.
+    $('#cards').innerHTML=rows.map(function(l){
+      return '<div class="item"><div class="top2"><span class="nm">'+esc(name[l.kind]||l.kind||'')+'</span>'+
+        (l.ok?'<span class="on">성공</span>':'<span class="off">실패</span>')+
+        '<span style="margin-left:auto;font-size:11px;color:#5B6476">'+dt(l.t)+'</span></div>'+
+        '<div class="ln">'+who(l)+(l.ip?' · '+esc(l.ip):'')+'</div></div>';
+    }).join('');
   }
 
   $('#lg').onclick=async function(){var j=await api({action:'login',password:$('#pw').value});if(j.ok){$('#lm').textContent='';load()}else{$('#lm').textContent=j.msg||'로그인하지 못했습니다.'}};
