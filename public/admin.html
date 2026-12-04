@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>관리자 · 김작가 AI 전용 코드</title>
+<meta name="robots" content="noindex" />
+<meta name="theme-color" content="#0E1830" />
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@500;700&display=swap" rel="stylesheet" />
+<style>
+:root{--paper:#F6F3EC;--card:#FBF8F1;--warm:#EFEAE0;--ink:#14213D;--soft:#26324A;--mute:#5B6476;--line:#E2DCCF;--navy:#0E1830;--gold:#9A7742;--goldline:#C9A96E;--tint:#F8F2E6}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.65 'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;word-break:keep-all}
+main{max-width:1180px;margin:0 auto;padding:22px 16px 70px}
+.k{color:var(--gold);font-weight:700;font-size:11px;letter-spacing:.22em;margin:0}
+h1{font-family:'Noto Serif KR',serif;font-size:21px;margin:5px 0 2px;color:var(--navy)}
+.lead{margin:0 0 14px;font-size:12.5px;color:var(--mute)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:12px 0}
+.card>b{font-size:13.5px;color:var(--navy)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:end}
+.row label{display:grid;gap:3px;font-size:12px;font-weight:700;color:var(--soft)}
+input,select,textarea{padding:8px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;font-size:13.5px;background:#fff;color:var(--ink)}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px rgba(154,119,66,.14)}
+button{padding:9px 14px;border:0;border-radius:8px;background:var(--navy);color:#fff;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+button:disabled{background:#c9cdd6;cursor:not-allowed}
+button.alt{background:var(--warm);color:var(--ink)}
+button.gold{background:var(--goldline);color:#20180c}
+button.red{background:#9a3b2b}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.tabs button{background:var(--warm);color:var(--ink)}
+.tabs button[aria-pressed=true]{background:var(--navy);color:#fff}
+.wrapx{overflow-x:auto;margin-top:10px;-webkit-overflow-scrolling:touch}
+#cards{display:none;margin-top:10px}
+#hint{display:none}
+@media(max-width:680px){.wrapx{display:none}#cards{display:block}#hint{display:block}
+ .issueRow{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:end}
+ .issueRow>b{grid-column:1/-1;margin:0 0 2px}
+ .issueRow label{width:100%}
+ .issueRow label input,.issueRow label select{width:100%;min-width:0}
+ .issueRow button{grid-column:1/-1}}
+.item{border:1px solid var(--line);border-radius:11px;background:#fff;padding:12px 13px;margin-bottom:9px}
+.item .top2{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.item .nm{font-weight:700;font-size:14px;color:var(--navy)}
+.item .ln{font-size:12px;color:var(--mute);margin-top:4px;line-height:1.6;word-break:break-all}
+.item .acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.item .acts button{padding:8px 11px;font-size:12.5px}
+.item code{font-weight:700;letter-spacing:.06em}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th,td{border-bottom:1px solid var(--line);padding:7px 6px;text-align:left;vertical-align:top;white-space:nowrap}
+th{background:var(--warm);font-size:11.5px;color:var(--soft);position:sticky;top:0}
+td code{font-weight:700;letter-spacing:.06em}
+td .memo{white-space:normal;max-width:260px;color:var(--mute);font-size:12px;line-height:1.55}
+.on{color:#2e7d4f;font-weight:700}.off{color:#9a3b2b;font-weight:700}.wait{color:#8a6d1f;font-weight:700}
+.pill{display:inline-block;border-radius:20px;padding:1px 8px;font-size:11px;font-weight:700;border:1px solid var(--line);background:var(--paper)}
+.msg{color:#9a3b2b;min-height:18px;font-size:12.5px;font-weight:700}
+.made{white-space:pre-wrap;font-family:Consolas,monospace;background:var(--tint);border:1px dashed var(--goldline);padding:10px;border-radius:8px;margin-top:10px;font-size:13px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.stat{background:var(--tint);border-radius:10px;padding:11px 13px}
+.stat b{display:block;font-size:24px;line-height:1.2;color:var(--navy)}
+.stat span{font-size:12px;color:var(--mute)}
+.note{font-size:12px;color:var(--mute);margin:8px 0 0;line-height:1.65}
+.hidden{display:none!important}
+a{color:var(--gold)}
+@media(max-width:600px){main{padding:16px 12px 60px}.card{padding:13px}th,td{padding:6px 5px}}
+</style>
+</head>
+<body>
+<main>
+  <p class="k">ADMIN</p>
+  <h1>전용 코드 · 사용 신청 관리</h1>
+  <p class="lead">김작가 AI 전자책 생성기 — 승인하면 코드가 자동 발급됩니다.</p>
+
+  <section class="card" id="login">
+    <b>관리자 로그인</b>
+    <div class="row" style="margin-top:8px">
+      <label>비밀번호<input type="password" id="pw" autocomplete="current-password" size="22" /></label>
+      <button id="lg">로그인</button>
+      <button class="alt" id="lgOut">로그아웃</button>
+    </div>
+    <p class="msg" id="lm"></p>
+  </section>
+
+  <div id="app" class="hidden">
+    <section class="card">
+      <div class="stats" id="st"><div class="stat"><span>불러오는 중…</span></div></div>
+    </section>
+
+    <section class="card">
+      <div class="row issueRow">
+        <b style="margin-right:auto">직접 발급</b>
+        <label>이름<input id="cName" size="9" placeholder="홍길동" /></label>
+        <label>연락처<input id="cPhone" size="12" placeholder="010-0000-0000" /></label>
+        <label>이메일<input id="cEmail" size="16" placeholder="you@example.com" /></label>
+        <label>기간<select id="cDays"><option value="60">60일</option><option value="30">30일</option><option value="90">90일</option><option value="180">180일</option><option value="0">무제한</option></select></label>
+        <label>개수<input id="cCount" type="number" value="1" min="1" max="300" style="width:76px" /></label>
+        <label>앞말(일괄)<input id="cPrefix" size="8" placeholder="2026A" /></label>
+        <label>메모<input id="cMemo" size="14" placeholder="소속·용도" /></label>
+        <button class="gold" id="mk">발급</button>
+      </div>
+      <div id="made" class="made hidden"></div>
+      <p class="note">여러 개를 발급할 때는 앞말을 넣으면 <code>2026A-ABC123</code>처럼 나옵니다. 기간을 ‘무제한’으로 두면 직접 중지할 때까지 쓸 수 있습니다.</p>
+    </section>
+
+    <section class="card">
+      <div class="tabs">
+        <button data-t="apps" aria-pressed="true">사용 신청</button>
+        <button data-t="codes" aria-pressed="false">전용 코드</button>
+        <button data-t="logs" aria-pressed="false">사용 기록</button>
+        <span style="flex:1"></span>
+        <label style="font-size:12px;font-weight:700;color:var(--soft)">승인 기간
+          <select id="aDays"><option value="60">60일</option><option value="30">30일</option><option value="90">90일</option><option value="180">180일</option><option value="0">무제한</option></select>
+        </label>
+        <button class="alt" id="reload">새로 고침</button>
+        <button class="alt" id="out">로그아웃</button>
+      </div>
+      <div id="approveBox" class="made hidden"></div>
+      <p class="note" id="hint">휴대폰에서는 카드로 보입니다. 이름·연락처 고치기는 PC 화면에서 하실 수 있습니다.</p>
+      <div class="wrapx"><table id="tb"></table></div>
+      <div id="cards"></div>
+    </section>
+  </div>
+</main>
+<script>
+(function(){
+  var $=function(s){return document.querySelector(s)};
+  var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+  var api=async function(b){var r=await fetch('/api/admin',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b||{})});try{return await r.json()}catch(e){return {ok:false,msg:'서버 응답을 읽지 못했습니다.'}}};
+  var d=function(t){return t&&t!=='0'?new Date(Number(t)).toLocaleDateString('ko-KR'):'-'};
+  var dt=function(t){return new Date(Number(t)).toLocaleString('ko-KR',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'})};
+  var dayEnd=function(v){return v?new Date(v+'T23:59:59+09:00').getTime():0};
+  var tab='apps',apps=[],codes=[],ov={};
+
+  async function load(){
+    var j=await api({action:'check'});
+    if(!j.ok){$('#app').classList.add('hidden');$('#login').classList.remove('hidden');return}
+    $('#app').classList.remove('hidden');$('#login').classList.add('hidden');
+    await Promise.all([loadApps(),loadCodes(),loadOv()]);
+    render();
+  }
+  async function loadOv(){var j=await api({action:'overview'});if(j.ok)ov=j;drawOv()}
+  function drawOv(){
+    $('#st').innerHTML=
+      '<div class="stat"><b>'+(ov.waiting||0)+'</b><span>승인 대기 신청</span></div>'+
+      '<div class="stat"><b>'+(ov.approved||0)+'</b><span>승인한 신청</span></div>'+
+      '<div class="stat"><b>'+(ov.codesActive||0)+'</b><span>지금 쓸 수 있는 코드</span></div>'+
+      '<div class="stat"><b>'+(ov.codesTotal||0)+'</b><span>전체 코드</span></div>';
+  }
+  async function loadApps(){var j=await api({action:'apps'});if(j.ok)apps=j.rows||[]}
+  async function loadCodes(){var j=await api({action:'codes'});if(j.ok)codes=j.rows||[]}
+
+  function render(){
+    if(tab==='logs')return logs();
+    if(tab==='codes')return renderCodes();
+    renderApps();
+  }
+
+  function statusOf(a){
+    if(a.status==='approved')return '<span class="on">승인</span>';
+    if(a.status==='held')return '<span class="wait">보류</span>';
+    if(a.status==='deleted')return '<span class="off">삭제</span>';
+    return '<span class="wait">대기</span>';
+  }
+
+  function renderApps(){
+    if(!apps.length){$('#tb').innerHTML='<tr><td style="color:#5B6476;padding:14px 6px">아직 들어온 사용 신청이 없습니다.</td></tr>';return}
+    var h='<tr><th>접수</th><th>상태</th><th>이름</th><th>연락처</th><th>이메일</th><th>소속</th><th>사용 목적</th><th>코드</th><th>할 일</th></tr>';
+    apps.forEach(function(a){
+      var actions='';
+      if(a.status==='waiting'){
+        actions='<button class="gold" data-approve="'+esc(a.id)+'">승인·코드 발급</button> '+
+                '<button class="alt" data-hold="'+esc(a.id)+'">보류</button> '+
+                '<button class="red" data-delapp="'+esc(a.id)+'">삭제</button>';
+      }else if(a.status==='approved'){
+        actions='<button class="alt" data-reissue="'+esc(a.id)+'">기간 연장</button> '+
+                '<button class="red" data-delapp="'+esc(a.id)+'">삭제</button>';
+      }else{
+        actions='<button class="alt" data-approve="'+esc(a.id)+'">승인·코드 발급</button> '+
+                '<button class="red" data-delapp="'+esc(a.id)+'">삭제</button>';
+      }
+      h+='<tr><td>'+dt(a.created)+'</td><td>'+statusOf(a)+'</td><td><b>'+esc(a.name)+'</b></td>'+
+         '<td>'+esc(a.phone||'-')+'</td><td>'+esc(a.email||'-')+'</td><td>'+esc(a.job||'-')+'</td>'+
+         '<td><div class="memo">'+esc(a.purpose||'-')+'</div></td>'+
+         '<td>'+(a.code?'<code>'+esc(a.code)+'</code>':'<span style="color:#5B6476">-</span>')+'</td>'+
+         '<td>'+actions+'</td></tr>';
+    });
+    $('#tb').innerHTML=h;
+    $('#cards').innerHTML=apps.map(function(a){
+      var actions='';
+      if(a.status==='approved'){
+        actions='<button class="alt" data-reissue="'+esc(a.id)+'">기간 연장</button><button class="red" data-delapp="'+esc(a.id)+'">삭제</button>';
+      }else{
+        actions='<button class="gold" data-approve="'+esc(a.id)+'">승인·코드 발급</button>'+(a.status==='waiting'?'<button class="alt" data-hold="'+esc(a.id)+'">보류</button>':'')+'<button class="red" data-delapp="'+esc(a.id)+'">삭제</button>';
+      }
+      return '<div class="item"><div class="top2"><span class="nm">'+esc(a.name)+'</span>'+statusOf(a)+
+        (a.code?'<code>'+esc(a.code)+'</code>':'')+'<span style="margin-left:auto;font-size:11px;color:#5B6476">'+dt(a.created)+'</span></div>'+
+        '<div class="ln">'+esc(a.phone||'연락처 없음')+' · '+esc(a.email||'이메일 없음')+(a.job?' · '+esc(a.job):'')+'</div>'+
+        (a.purpose?'<div class="ln">'+esc(a.purpose)+'</div>':'')+
+        '<div class="acts">'+actions+'</div></div>';
+    }).join('');
+
+    document.querySelectorAll('[data-approve]').forEach(function(b){b.onclick=function(){approve(b.dataset.approve)}});
+    document.querySelectorAll('[data-reissue]').forEach(function(b){b.onclick=function(){reissue(b.dataset.reissue)}});
+    document.querySelectorAll('[data-hold]').forEach(function(b){b.onclick=async function(){b.disabled=true;await api({action:'hold',id:b.dataset.hold});await load()}});
+    document.querySelectorAll('[data-delapp]').forEach(function(b){b.onclick=async function(){
+      if(!arm(b,'삭제'))return;
+      b.disabled=true;await api({action:'removeApp',id:b.dataset.delapp});await load();
+    }});
+  }
+
+  // 브라우저 확인 팝업은 앱 안 브라우저에서 막히는 경우가 있어, 같은 단추를 4초 안에 한 번 더 누르면 실행한다.
+  function arm(b,label){
+    if(b.dataset.armed==='1'){return true}
+    b.dataset.armed='1';b.textContent='한 번 더 누르면 '+label;
+    setTimeout(function(){if(b.isConnected&&b.dataset.armed==='1'){b.dataset.armed='';b.textContent=label}},4000);
+    return false;
+  }
+
+  async function approve(id){
+    var days=Number($('#aDays').value||60);
+    var j=await api({action:'approve',id:id,days:days});
+    if(!j.ok){$('#approveBox').classList.remove('hidden');$('#approveBox').textContent=j.msg||'승인하지 못했습니다.';return}
+    var until=j.expires&&j.expires!=='0'?new Date(Number(j.expires)).toLocaleDateString('ko-KR'):'무제한';
+    var body='안녕하세요, '+j.name+' 님.\n\n김작가 AI 전자책 생성기 사용을 승인했습니다.\n\n전용 코드: '+j.code+'\n사용 기간: '+until+'까지\n\n아래 주소에서 코드를 넣으면 작성 화면이 열립니다.\nhttps://kimjongyeop-kimjakga-ai.vercel.app/gate.html\n\n감사합니다.\n김종엽 변호사';
+    var mail='mailto:'+(j.email||'')+'?subject='+encodeURIComponent('[김작가 AI] 전용 코드 안내')+'&body='+encodeURIComponent(body);
+    $('#approveBox').classList.remove('hidden');
+    $('#approveBox').innerHTML='<b style="font-family:\'Noto Sans KR\',sans-serif">'+esc(j.name)+' 님 승인 · 코드 '+esc(j.code)+' ('+esc(until)+')</b>\n'+
+      '<a href="'+mail+'" style="display:inline-block;margin-top:6px;font-family:\'Noto Sans KR\',sans-serif;font-size:13px">메일 쓰기(주소·문구 채워짐)</a>';
+    await load();
+  }
+
+  async function reissue(id){
+    var days=Number($('#aDays').value||60);
+    var j=await api({action:'approve',id:id,days:days});
+    if(j.ok){$('#approveBox').classList.remove('hidden');$('#approveBox').textContent=j.name+' 님 코드 '+j.code+' 의 기간을 다시 잡았습니다.';}
+    await load();
+  }
+
+  function renderCodes(){
+    if(!codes.length){$('#tb').innerHTML='<tr><td style="color:#5B6476;padding:14px 6px">발급한 코드가 없습니다. 위에서 직접 발급하거나 신청을 승인해 주세요.</td></tr>';return}
+    var h='<tr><th>코드</th><th>이름</th><th>연락처</th><th>메모</th><th>상태</th><th>만료</th><th>사용</th><th>마지막 사용</th><th>할 일</th></tr>';
+    codes.forEach(function(c){
+      var exp=c.expires&&c.expires!=='0'?d(c.expires):'무제한';
+      var expired=c.expires&&c.expires!=='0'&&Number(c.expires)<Date.now();
+      h+='<tr><td><code>'+esc(c.code)+'</code></td>'+
+         '<td><input value="'+esc(c.name)+'" data-name="'+esc(c.code)+'" size="8" placeholder="이름" /></td>'+
+         '<td><input value="'+esc(c.phone)+'" data-phone="'+esc(c.code)+'" size="12" placeholder="연락처" /></td>'+
+         '<td><input value="'+esc(c.memo)+'" data-memo="'+esc(c.code)+'" size="18" placeholder="메모" /></td>'+
+         '<td>'+(c.active==='1'?'<span class="on">사용 중</span>':'<span class="off">중지</span>')+(expired?'<br><span class="off" style="font-size:11px">기간 끝</span>':'')+'</td>'+
+         '<td>'+esc(exp)+'</td><td>'+esc(c.uses||0)+(c.max&&c.max!=='0'?' / '+esc(c.max):'')+'</td><td>'+d(c.last)+'</td>'+
+         '<td><button class="alt" data-toggle="'+esc(c.code)+'" data-active="'+esc(c.active)+'">'+(c.active==='1'?'중지':'다시 사용')+'</button> '+
+         '<button class="red" data-del="'+esc(c.code)+'">삭제</button></td></tr>';
+    });
+    $('#tb').innerHTML=h;
+    $('#cards').innerHTML=codes.map(function(c){
+      var exp=c.expires&&c.expires!=='0'?d(c.expires):'무제한';
+      return '<div class="item"><div class="top2"><code>'+esc(c.code)+'</code>'+
+        (c.active==='1'?'<span class="on">사용 중</span>':'<span class="off">중지</span>')+
+        '<span style="margin-left:auto;font-size:11px;color:#5B6476">'+esc(exp)+'</span></div>'+
+        '<div class="ln">'+esc(c.name||'이름 없음')+(c.phone?' · '+esc(c.phone):'')+(c.memo?' · '+esc(c.memo):'')+'</div>'+
+        '<div class="ln">사용 '+esc(c.uses||0)+'회 · 마지막 '+d(c.last)+'</div>'+
+        '<div class="acts"><button class="alt" data-toggle="'+esc(c.code)+'" data-active="'+esc(c.active)+'">'+(c.active==='1'?'중지':'다시 사용')+'</button><button class="red" data-del="'+esc(c.code)+'">삭제</button></div></div>';
+    }).join('');
+    document.querySelectorAll('[data-toggle]').forEach(function(b){b.onclick=async function(){
+      b.disabled=true;await api({action:'update',code:b.dataset.toggle,active:b.dataset.active==='1'?'0':'1'});await load();
+    }});
+    document.querySelectorAll('[data-memo]').forEach(function(i){i.onchange=async function(){await api({action:'update',code:i.dataset.memo,memo:i.value});loadOv()}});
+    document.querySelectorAll('[data-name]').forEach(function(i){i.onchange=async function(){await api({action:'update',code:i.dataset.name,name:i.value})}});
+    document.querySelectorAll('[data-phone]').forEach(function(i){i.onchange=async function(){await api({action:'update',code:i.dataset.phone,phone:i.value})}});
+    document.querySelectorAll('[data-del]').forEach(function(b){b.onclick=async function(){
+      if(!arm(b,'삭제'))return;
+      b.disabled=true;b.textContent='삭제 중…';await api({action:'remove',code:b.dataset.del});await load();
+    }});
+  }
+
+  async function logs(){
+    var j=await api({action:'logs'});
+    var rows=(j&&j.rows)||[];
+    if(!rows.length){$('#tb').innerHTML='<tr><td style="color:#5B6476;padding:14px 6px">기록이 없습니다.</td></tr>';return}
+    var name={code:'코드 입력',apply:'사용 신청',approve:'승인·발급',remove:'코드 삭제'};
+    $('#tb').innerHTML='<tr><th>시각</th><th>종류</th><th>대상</th><th>결과</th><th>IP(끝자리 가림)</th></tr>'+
+      rows.map(function(l){
+        var who=l.code?'<code>'+esc(l.code)+'</code>':esc(l.name||l.id||'');
+        return '<tr><td>'+dt(l.t)+'</td><td>'+esc(name[l.kind]||l.kind||'')+'</td><td>'+who+'</td><td>'+(l.ok?'<span class="on">성공</span>':'<span class="off">실패</span>')+'</td><td>'+esc(l.ip||'')+'</td></tr>';
+      }).join('');
+  }
+
+  $('#lg').onclick=async function(){var j=await api({action:'login',password:$('#pw').value});if(j.ok){$('#lm').textContent='';load()}else{$('#lm').textContent=j.msg||'로그인하지 못했습니다.'}};
+  $('#pw').onkeydown=function(e){if(e.key==='Enter')$('#lg').click()};
+  $('#lgOut').onclick=$('#out').onclick=async function(){await api({action:'logout'});location.reload()};
+  $('#reload').onclick=load;
+  $('#mk').onclick=async function(){
+    var b={action:'create',count:Number($('#cCount').value||1),prefix:$('#cPrefix').value,name:$('#cName').value,phone:$('#cPhone').value,email:$('#cEmail').value,memo:$('#cMemo').value,days:Number($('#cDays').value)};
+    var j=await api(b);
+    $('#made').classList.remove('hidden');
+    $('#made').textContent=j.ok?('발급 '+j.made.length+'개 — 복사해서 나눠 주세요\n'+j.made.join('\n')):(j.msg||'발급하지 못했습니다.');
+    await load();
+  };
+  document.querySelectorAll('.tabs [data-t]').forEach(function(b){b.onclick=function(){
+    document.querySelectorAll('.tabs [data-t]').forEach(function(x){x.setAttribute('aria-pressed','false')});
+    b.setAttribute('aria-pressed','true');tab=b.dataset.t;render();
+  }});
+  load();
+})();
+</script>
+</body>
+</html>

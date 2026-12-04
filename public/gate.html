@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>전용 코드 입력 · 김작가 AI</title>
+<meta name="robots" content="noindex" />
+<meta name="theme-color" content="#0E1830" />
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@500;700&display=swap" rel="stylesheet" />
+<style>
+:root{--paper:#F6F3EC;--card:#FBF8F1;--ink:#14213D;--soft:#26324A;--mute:#5B6476;--line:#E2DCCF;--navy:#0E1830;--gold:#9A7742;--goldline:#C9A96E;--tint:#F8F2E6}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--paper);color:var(--ink);font-family:'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif;line-height:1.7;word-break:keep-all;padding:24px 18px}
+.box{width:100%;max-width:430px}
+.brand{display:flex;align-items:center;gap:9px;font-family:'Noto Serif KR',serif;font-weight:700;color:var(--navy);text-decoration:none;font-size:15px;margin-bottom:14px}
+.mark{width:26px;height:26px;border:1.5px solid var(--goldline);border-radius:6px;display:grid;place-items:center;font-size:12px;color:var(--gold);background:var(--tint)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:26px 22px;box-shadow:0 1px 2px rgba(14,24,48,.04),0 10px 26px -18px rgba(14,24,48,.22)}
+.k{font-size:11px;letter-spacing:.2em;font-weight:700;color:var(--gold);margin:0}
+h1{font-family:'Noto Serif KR',serif;font-size:22px;margin:8px 0 6px;color:var(--navy)}
+p.h{margin:0 0 18px;font-size:13px;color:var(--mute)}
+input{width:100%;padding:14px;font:inherit;font-size:18px;letter-spacing:.2em;text-align:center;text-transform:uppercase;font-weight:700;border:1px solid var(--line);border-radius:9px;background:#fff;outline:none}
+input::placeholder{color:#b9b3a4;font-weight:400;letter-spacing:.12em}
+input:focus{border-color:var(--gold);box-shadow:0 0 0 4px rgba(154,119,66,.14)}
+button{width:100%;margin-top:10px;padding:14px;border:0;border-radius:9px;background:var(--navy);color:#fff;font:inherit;font-size:15px;font-weight:700;cursor:pointer}
+button:disabled{background:#c9cdd6;cursor:not-allowed}
+.msg{margin:12px 0 0;font-size:13px;font-weight:700;min-height:20px}
+.ok{color:#2e7d4f}.bad{color:#9a3b2b}
+.fine{margin:14px 0 0;font-size:11.5px;color:var(--mute);line-height:1.7}
+a{color:var(--gold)}
+hr{border:0;border-top:1px solid var(--line);margin:18px 0}
+</style>
+</head>
+<body>
+<div class="box">
+  <a class="brand" href="/welcome.html"><span class="mark">作</span> 김작가 AI 전자책 생성기</a>
+  <div class="card">
+    <p class="k">MEMBER CODE</p>
+    <h1>전용 코드 입력</h1>
+    <p class="h">발급받은 전용 코드를 넣으면 작성 화면이 열립니다.</p>
+    <form id="f" novalidate>
+      <input id="code" name="code" placeholder="ABC123" autocomplete="off" spellcheck="false" aria-label="전용 코드" maxlength="20" autofocus />
+      <button id="btn" type="submit">입장하기</button>
+      <p class="msg" id="msg"></p>
+    </form>
+    <hr />
+    <p class="fine">코드가 없으시면 <a href="/welcome.html#apply">첫 화면에서 사용 신청</a>을 남겨 주세요. 확인 후 코드를 보내 드립니다.<br />기간이 끝났거나 사용이 중지된 코드는 들어갈 수 없습니다.</p>
+  </div>
+</div>
+<script>
+var q=new URLSearchParams(location.search),next=q.get('next')||'/';
+document.getElementById('f').addEventListener('submit',async function(e){
+  e.preventDefault();
+  var inp=document.getElementById('code'),btn=document.getElementById('btn'),msg=document.getElementById('msg');
+  var code=(inp.value||'').trim();
+  if(!code){msg.className='msg bad';msg.textContent='전용 코드를 입력해 주세요.';return}
+  btn.disabled=true;btn.textContent='확인 중…';msg.className='msg';msg.textContent='';
+  try{
+    var r=await fetch('/api/session',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'redeem',code:code})});
+    var j=await r.json();
+    if(j.ok){msg.className='msg ok';msg.textContent='확인되었습니다. 작성 화면으로 들어갑니다…';location.replace(next.startsWith('/')?next:'/');return}
+    msg.className='msg bad';msg.textContent=j.msg||'코드를 확인하지 못했습니다.';
+  }catch(err){msg.className='msg bad';msg.textContent='서버에 연결하지 못했습니다. 잠시 뒤 다시 시도해 주세요.'}
+  btn.disabled=false;btn.textContent='입장하기';
+});
+</script>
+</body>
+</html>

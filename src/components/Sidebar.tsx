@@ -3,6 +3,7 @@ import { groupOf } from '../data/fields'
 import { SELF_SITE, recommendedSites } from '../data/links'
 import { SiteCards } from './SiteCards'
 import { Emblem } from './Motif'
+import { useSession } from '../session'
 
 export type Page = 'write' | 'detail' | 'addons' | 'author' | 'about'
 
@@ -34,6 +35,7 @@ export function Sidebar({
   onNew: () => void
 }) {
   const totalChars = project.chapters.reduce((sum, c) => sum + c.words, 0)
+  const { session, end } = useSession()
 
   const navItem = (key: Page, label: string) => (
     <button
@@ -137,6 +139,15 @@ export function Sidebar({
           <br />
           제작 · 김종엽 변호사
         </p>
+        <div className="mt-2.5 flex items-center justify-between gap-2 text-[10.5px] text-paper/55">
+          <span>
+            전용 코드 <b className="tracking-[0.06em] text-gold-line">{session.code}</b>
+            {session.until > 0 && <span className="ml-1">{new Date(session.until).toLocaleDateString('ko-KR')}까지</span>}
+          </span>
+          <button type="button" onClick={() => void end()} className="shrink-0 underline decoration-paper/30 underline-offset-2 hover:text-gold-line">
+            로그아웃
+          </button>
+        </div>
       </div>
     </div>
   )

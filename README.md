@@ -28,6 +28,60 @@
   - 키는 `localStorage`에만 저장되고 별도 서버로 전송되지 않습니다.
   - Anthropic은 브라우저 직접 호출(CORS 허용)이 필요합니다.
 
+
+## 전용 코드 · 관리자 승인제
+
+첫 화면은 누구나 볼 수 있고, **전자책 작성(1~8단계)은 승인받은 전용 코드로만** 들어갑니다.
+
+| 주소 | 내용 | 공개 여부 |
+| --- | --- | --- |
+| `/welcome.html` | 소개·8단계·7개 대주제 42개 분야·사용 신청서·코드 입력 | 누구나 |
+| `/gate.html` | 전용 코드 입력 | 누구나 |
+| `/admin.html` | 관리자(비밀번호 로그인) — 신청 승인/보류/삭제, 코드 발급·중지·삭제·기록 | 누구나(비밀번호 필요) |
+| `/` | 작성 화면(Vite 앱) | 전용 코드 세션만 |
+
+- 잠금은 `middleware.js`가 맡습니다. 서명된 세션 쿠키(`kg_s`, HMAC-SHA256)가 없거나, 코드가 중지·만료면 `/`와 `/assets/*`를 내주지 않고 `/welcome.html`·`/gate.html`로 보냅니다.
+- 코드를 중지하면 미들웨어가 저장소를 15초 캐시로 다시 읽고(`GATE_CACHE_MS`), 앱도 열 때·탭 복귀 때·AI 호출 직전에 `/api/session`으로 다시 확인해 바로 막힙니다.
+- 저장소는 Vercel Blob의 JSON 한 개(코드·신청·기록)입니다. `BLOB_PATH_SECRET`이 경로에 들어가 주소를 추측할 수 없습니다.
+- 신청이 들어오면 승인 한 번으로 코드가 자동 발급되고, 관리자 화면에서 메일 문구가 채워진 `메일 쓰기` 링크를 바로 쓸 수 있습니다.
+
+### 환경변수 (Vercel 프로젝트 설정)
+
+| 이름 | 설명 |
+| --- | --- |
+| `SESSION_SECRET` | 쿠키 서명 키(32자 이상) |
+| `BLOB_PATH_SECRET` | Blob 저장 경로에 넣는 비밀 문자열(16자 이상) |
+| `ADMIN_PASSWORD` | 관리자 비밀번호(12자 이상, 이 값 없이는 로그인 불가) |
+| `GATE` | `on`이면 잠금. production에만 켭니다(미리보기·로컬은 열림) |
+| `BLOB_READ_WRITE_TOKEN` | Blob 스토어를 연결하면 자동 생성 |
+
+### 파일
+
+```
+middleware.js        잠금(공개 주소만 통과)
+lib/core.js          서명 쿠키·저장소·코드 규칙
+api/session.js       코드 인증·확인·해지
+api/apply.js         사용 신청 접수
+api/admin.js         관리자(로그인·신청·코드·기록)
+public/welcome.html  첫 화면(정적)
+public/gate.html     코드 입력
+public/admin.html    관리자 화면
+src/lib/session.ts   앱 쪽 세션 확인
+src/session.tsx      작성 화면을 세션 안에서만 연다
+tools/               로컬 시험 서버·시험 스크립트·화면 캡처
+```
+
+### 내 PC에서 시험하기
+
+```bash
+npm run build
+bash tools/test-gate.sh       # 차단·신청·승인·코드 인증 18개 항목
+LOCAL_DB=1 GATE=on SESSION_SECRET=... ADMIN_PASSWORD=... node tools/dev-gate-server.mjs
+# http://localhost:8099 → 첫 화면
+```
+
+`npm run dev`(5173)에서는 잠금을 건너뜁니다(서버 함수가 없어서). 분야 목록을 고치면 `public/welcome.html`의 분야 칩도 함께 손봐 주세요.
+
 ## 개발
 
 준비물: **Node.js 20 이상**(LTS 권장), npm. Windows·macOS·Linux 모두 같은 순서로 설치합니다.

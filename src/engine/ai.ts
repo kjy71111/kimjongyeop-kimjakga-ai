@@ -6,6 +6,7 @@ import { authorSystemBlock, effectiveAuthor } from '../lib/authors'
 import { LEGAL_COMMON_RULES } from '../data/fieldsLaw'
 import { markCitations } from '../lib/legal'
 import { manuscriptMaterial, researchMaterial } from '../lib/material'
+import { ensureSession, goGate } from '../lib/session'
 
 export class AiError extends Error {
   status?: number
@@ -165,6 +166,11 @@ async function withRetry<T>(fn: () => Promise<T>, retries = 2): Promise<T> {
 
 /** 본문과 잘림 여부를 함께 돌려준다(원고 쓰기·다듬기용). */
 export async function callAiFull(settings: AiSettings, system: string, prompt: string, opts?: { json?: boolean; maxTokens?: number }): Promise<AiResult> {
+  // 전용 코드가 중지·만료되면 AI 호출을 열지 않는다(서버에 60초에 한 번만 확인).
+  if (!(await ensureSession())) {
+    goGate()
+    throw new AiError('전용 코드 사용 기간이 끝났거나 중지되었습니다. 코드를 다시 확인해 주세요.')
+  }
   const json = !!opts?.json
   switch (settings.provider) {
     case 'gemini':

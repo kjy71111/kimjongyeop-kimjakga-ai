@@ -25,3 +25,7 @@ dist-ssr
 
 # local verification scripts
 scripts/
+
+# 화면 점검 스크린샷
+tools/shots/
+shots/

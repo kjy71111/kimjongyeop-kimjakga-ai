@@ -18,6 +18,7 @@ import { AboutView } from './pages/AboutView'
 import { Hero } from './components/Hero'
 import { Emblem } from './components/Motif'
 import { StoreProvider, useStore } from './store'
+import { SessionProvider } from './session'
 import { STEP_NAMES } from './components/StepPanel'
 
 function Shell() {
@@ -166,8 +167,10 @@ function Shell() {
 
 export default function App() {
   return (
-    <StoreProvider>
-      <Shell />
-    </StoreProvider>
+    <SessionProvider>
+      <StoreProvider>
+        <Shell />
+      </StoreProvider>
+    </SessionProvider>
   )
 }
