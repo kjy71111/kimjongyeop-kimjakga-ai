@@ -86,6 +86,7 @@ img{max-width:100%}
 .fig figcaption{margin-top:2mm;font-size:8.4pt;line-height:1.7;color:var(--mute)}
 .fig figcaption b{color:var(--navy)}
 .bx{position:absolute;border:1.6px solid var(--red);border-radius:1.2mm;box-shadow:0 0 0 1px rgba(255,255,255,.75) inset}
+.bx.sm>i{left:auto;right:-7px;}
 .bx>i{position:absolute;top:-7px;left:-7px;min-width:15px;height:15px;padding:0 3px;border-radius:8px;background:var(--red);color:#fff;font-size:9px;font-style:normal;font-weight:700;line-height:15px;text-align:center;letter-spacing:0;box-shadow:0 1px 3px rgba(0,0,0,.25)}
 /* 표 */
 table.tb{width:100%;border-collapse:collapse;margin:3mm 0 5mm;font-size:8.8pt;line-height:1.6}
@@ -110,6 +111,15 @@ table.tb td b{color:var(--ink)}
 .tocpage li i{flex:1;height:1px;border-bottom:1px dotted var(--line);opacity:0}
 .tocpage li span{margin-left:auto;font-size:9pt;color:var(--gold);font-weight:700;font-variant-numeric:tabular-nums}
 .tocpage li.sub{padding-left:6mm;font-size:9pt;color:var(--mute);border-bottom:0}
+/* 읽는 법 범례 */
+.legend{display:grid;grid-template-columns:repeat(3,1fr);gap:3mm;margin:4mm 0 5mm}
+.lg-item{border:1px solid var(--line);border-radius:2mm;background:var(--card);padding:3mm}
+.lg-item p{margin:2mm 0 0;font-size:8.4pt;line-height:1.7;color:var(--mute)}
+.lg-shot{position:relative;height:22mm;border:1px solid var(--line);border-radius:1.5mm;background:#fff;overflow:hidden;display:flex;flex-direction:column;justify-content:center;gap:1.4mm;padding:2mm}
+.lg-shot.code{background:var(--paper);font-size:7.2pt;color:var(--mute);letter-spacing:.02em}
+.lg-shot>span:not(.bx){font-size:7.2pt;color:var(--mute)}
+.lg-shot .bx{border-width:1.4px}
+@media(max-width:640px){.legend{grid-template-columns:1fr}}
 /* FAQ */
 .qa{margin:0 0 3.4mm;break-inside:avoid}
 .qa .q{font-weight:700;color:var(--navy);font-size:9.6pt;margin:0 0 1mm}
@@ -234,38 +244,60 @@ footer.gf b{color:var(--navy)}
       </div>
     </section>
 
-    <!-- 목차 + 읽는 법 -->
+    <!-- 목차 -->
     <section class="leaf tocpage" id="howto">
       <p class="eyebrow">CONTENTS</p>
       <h2>목차</h2>
       <div class="rule"></div>
       <ol>
         <li><b>1. 시작하기 — 사용 신청과 전용 코드</b><span class="pg">4</span></li>
-        <li><b>2. 작성 화면 한눈에</b><span class="pg">5</span></li>
-        <li><b>3. AI 연결 세 가지 방식</b><span class="pg">6</span></li>
-        <li><b>4. 구독 웹 연동으로 쓰기</b><span class="pg">7</span></li>
-        <li><b>5. 1단계 주제 정하기</b><span class="pg">8</span></li>
-        <li><b>6. 2단계 근거 모으기</b><span class="pg">10</span></li>
-        <li><b>7. 3단계 목차 설계</b><span class="pg">12</span></li>
-        <li><b>8. 4단계 초고 집필</b><span class="pg">13</span></li>
-        <li><b>9. 5단계 퇴고·문체</b><span class="pg">15</span></li>
-        <li><b>10. 6단계 표지</b><span class="pg">16</span></li>
-        <li><b>11. 7단계 본문 조판</b><span class="pg">17</span></li>
-        <li><b>12. 8단계 출간 파일</b><span class="pg">18</span></li>
-        <li><b>13. 곁들임 메뉴와 휴대폰</b><span class="pg">19</span></li>
-        <li><b>14. 자주 묻는 질문</b><span class="pg">20</span></li>
-        <li><b>15. 문제 해결</b><span class="pg">22</span></li>
-        <li><b>16. 내 원고는 어디에 — 보관과 보안</b><span class="pg">23</span></li>
+        <li><b>2. 작성 화면 한눈에</b><span class="pg">6</span></li>
+        <li><b>3. AI 연결 세 가지 방식</b><span class="pg">7</span></li>
+        <li><b>4. 구독 웹 연동으로 쓰기</b><span class="pg">8</span></li>
+        <li><b>5. 1단계 주제 정하기</b><span class="pg">9</span></li>
+        <li><b>6. 2단계 근거 모으기</b><span class="pg">11</span></li>
+        <li><b>7. 3단계 목차 설계</b><span class="pg">14</span></li>
+        <li><b>8. 4단계 초고 집필</b><span class="pg">15</span></li>
+        <li><b>9. 5단계 퇴고·문체</b><span class="pg">17</span></li>
+        <li><b>10. 6단계 표지</b><span class="pg">18</span></li>
+        <li><b>11. 7단계 본문 조판</b><span class="pg">19</span></li>
+        <li><b>12. 8단계 출간 파일</b><span class="pg">20</span></li>
+        <li><b>13. 곁들임 메뉴와 휴대폰</b><span class="pg">21</span></li>
+        <li><b>14. 자주 묻는 질문</b><span class="pg">22</span></li>
+        <li><b>15. 문제 해결</b><span class="pg">24</span></li>
+        <li><b>16. 내 원고는 어디에 — 보관과 보안</b><span class="pg">25</span></li>
       </ol>
-
-      <h3>이 설명서를 읽는 법</h3>
-      <p>화면 그림마다 <b>빨간 네모</b>와 <b>번호</b>가 붙어 있습니다. 본문의 번호와 그림의 번호가 같으니, 그림을 먼저 보고 번호 순서대로 읽으시면 됩니다. 화면은 실제 서비스 화면을 그대로 찍었고, 예시로 든 책은 설명을 위해 만든 가상의 원고입니다.</p>
-      <div class="cards3">
-        <div><b>처음이면</b><p>1장부터 차례로. 30분이면 8단계 흐름이 한 번 돌아갑니다.</p></div>
-        <div><b>급하면</b><p>필요한 단계만 펼쳐 보십시오. 목차의 단계 이름이 화면 위 단계 표시와 같습니다.</p></div>
-        <div><b>종이로</b><p>이 설명서는 PDF로도 받을 수 있습니다. 인쇄해 두고 화면 옆에 두면 편합니다.</p></div>
-      </div>
       <div class="note"><span class="t">이 설명서에 없는 것</span>관리자 화면(신청 승인·코드 발급)은 운영자용이라 이 설명서에서 다루지 않습니다. 관리자 비밀번호와 다른 사용자의 신청 정보는 어디에도 적지 않았습니다.</div>
+    </section>
+
+    <!-- 읽는 법 -->
+    <section class="leaf" id="howto2">
+      <p class="eyebrow">HOW TO READ</p>
+      <h2>이 설명서를 읽는 법</h2>
+      <p class="sub">화면 그림마다 <b>빨간 네모</b>와 <b>번호</b>가 붙어 있습니다. 본문의 번호와 그림의 번호가 같으니, 그림을 먼저 보고 번호 순서대로 읽으시면 됩니다.</p>
+
+      <div class="legend">
+        <div class="lg-item">
+          <div class="lg-shot"><span class="bx" style="left:12%;top:22%;width:40%;height:26%"><i>1</i></span><span class="bx" style="left:58%;top:22%;width:30%;height:26%"><i>2</i></span></div>
+          <p><b>빨간 네모와 번호</b> — 그 번호는 본문의 같은 번호 문단을 가리킵니다. 네모 안이 실제로 눌러야 하는 곳입니다.</p>
+        </div>
+        <div class="lg-item">
+          <div class="lg-shot code"><span>1단계 주제 정하기 · 분야</span><span>■ ■ ■ ■ ■ □</span><span>〈 이전 ···· 다음 〉</span></div>
+          <p><b>회색 글씨</b> — 화면에 보이는 안내 문구와 버튼 이름을 그대로 옮겼습니다. 화면에서 같은 글자를 찾으십시오.</p>
+        </div>
+        <div class="lg-item">
+          <div class="lg-shot"><span>화면은 실제 서비스 화면</span><span>예시 원고·인물은 가상</span></div>
+          <p><b>화면과 예시</b> — 화면은 실제 서비스를 찍었고, 예시로 든 책과 사람은 설명을 위해 지어낸 것입니다.</p>
+        </div>
+      </div>
+
+      <h3>세 가지만 먼저 기억하십시오</h3>
+      <ul>
+        <li><b>코드 하나로</b> — 작성 화면은 승인받은 전용 코드로 들어갑니다. 첫 화면은 누구나 볼 수 있습니다.</li>
+        <li><b>8단계</b> — 주제 → 근거 → 목차 → 초고 → 퇴고 → 표지 → 조판 → 출간. 순서를 지키면 원고가 흔들리지 않습니다.</li>
+        <li><b>원고는 내 브라우저에</b> — 만든 원고와 붙인 자료는 이 브라우저에만 남습니다. 중요한 원고는 PDF나 .md로 한 번씩 내려받아 두십시오.</li>
+      </ul>
+      <div class="note"><span class="t">화면과 설명이 조금 다를 때</span>기능이 늘면 화면이 조금씩 달라집니다. 버튼 이름과 순서는 같으니, 같은 이름을 찾아 쓰십시오. 크게 달라졌다면 이 설명서가 먼저 갱신됩니다.</div>
     </section>
 
     <!-- 1. 시작하기 -->
@@ -274,32 +306,40 @@ footer.gf b{color:var(--navy)}
       <h2><span class="no">01</span>시작하기 — 사용 신청과 전용 코드</h2>
       <p class="sub">첫 화면은 누구나 볼 수 있습니다. 다만 책을 쓰는 <b>작성 화면</b>은 승인받은 <b>전용 코드</b>로만 들어갑니다.</p>
 
-      <figure class="fig" id="f01">
-        <div class="shot"><img src="/guide/f01-welcome.jpg" alt="김작가 AI 첫 화면 — 상단 메뉴와 사용 신청·전용 코드 버튼" loading="lazy" />
-          <!--ANN:f01-->
+      <figure class="fig" id="f01" style="max-width:174mm">
+        <div class="shot"><img src="/guide/f01.jpg" alt="김작가 AI 첫 화면 — 상단 메뉴와 사용 신청·전용 코드 버튼" loading="lazy" />
+          <!--ANN:f01--><span class="bx sm" style="left:66.72%;top:0.81%;width:6.28%;height:4.74%"><i>1</i></span><span class="bx sm" style="left:77.83%;top:0.64%;width:8.08%;height:5.09%"><i>2</i></span><span class="bx" style="left:25.06%;top:34.38%;width:16.56%;height:6.46%"><i>3</i></span><span class="bx" style="left:41.31%;top:34.38%;width:10.24%;height:6.46%"><i>4</i></span><!--/ANN:f01-->
         </div>
-        <figcaption><b>그림 1.</b> 첫 화면(<code>/welcome.html</code>). ① 사용설명서 — 지금 보고 계신 이 설명서입니다. ② 8단계 작업 지도 — 무엇을 차례로 하는지 한눈에. ③ 사용 신청 — 코드를 받기 위한 신청서. ④ 전용 코드 입력 — 이미 코드가 있으면 바로 입장.</figcaption>
+        <figcaption><b>그림 1.</b> 첫 화면(<code>/welcome.html</code>). ① <b>사용설명서</b> — 지금 보고 계신 이 설명서로 바로 갑니다. ② <b>사용 신청하기</b> — 코드를 받기 위한 신청서로 갑니다. ③ <b>전용 코드 입력해서 시작하기</b> — 코드가 이미 있으면 바로 작성 화면으로. ④ <b>사용설명서 보기</b> — 히어로에서도 설명서로 갈 수 있습니다.</figcaption>
       </figure>
 
-      <h3>① 사용 신청 — 이름과 연락처만 있으면 됩니다</h3>
-      <figure class="fig" id="f02">
-        <div class="shot"><img src="/guide/f02-apply.jpg" alt="사용 신청서와 전용 코드 입력 상자" loading="lazy" />
-          <!--ANN:f02-->
-        </div>
-        <figcaption><b>그림 2.</b> 사용 신청서와 전용 코드 입력. ① 이름은 필수, ② 연락처나 이메일 중 하나는 반드시 적어 주십시오. ③ 어떤 책을 쓰실지 한 줄 적으면 승인과 안내가 빨라집니다. ④ 신청을 보내면 접수 안내가 화면에 뜹니다.</figcaption>
-      </figure>
+      <h3>첫 화면에서 할 수 있는 일</h3>
       <ul>
-        <li><b>신청서에 적는 것</b> — 이름(필수), 연락처 또는 이메일(둘 중 하나 필수), 소속·직업(선택), 어떤 책을 쓸지(선택).</li>
-        <li><b>승인과 코드</b> — 신청 내용을 확인한 뒤 전용 코드와 사용 기간을 알려 드립니다(보통 하루 안).</li>
-        <li><b>적은 정보는</b> 승인과 안내 연락에만 씁니다. 다른 곳에 넘기지 않습니다.</li>
+        <li><b>8단계 작업 지도</b> — 이 책이 어떤 순서로 만들어지는지 한눈에 보여 줍니다.</li>
+        <li><b>10개 대주제 · 100개 분야</b> — 내가 쓸 수 있는 분야가 있는지 먼저 확인하십시오.</li>
+        <li><b>사용 신청</b> — 이름과 연락처만 있으면 됩니다. 확인한 뒤 전용 코드를 보내 드립니다.</li>
+        <li><b>전용 코드 입력</b> — 코드를 이미 받으셨다면 바로 시작할 수 있습니다.</li>
       </ul>
+      <div class="note"><span class="t">신청서에 적는 것</span>이름(필수), 연락처 또는 이메일(둘 중 하나 필수), 소속·직업(선택), 어떤 책을 쓸지(선택). 적어 주신 정보는 승인과 안내 연락에만 씁니다.</div>
+    </section>
 
-      <h3>② 전용 코드 입력 — 코드는 대소문자를 가리지 않습니다</h3>
-      <figure class="fig" id="f03">
-        <div class="shot"><img src="/guide/f03-gate.jpg" alt="전용 코드 입력 화면" loading="lazy" />
-          <!--ANN:f03-->
+    <section class="leaf" id="start2">
+      <p class="eyebrow">PART 1</p>
+      <h2><span class="no">01</span>사용 신청과 전용 코드 입력</h2>
+      <p class="sub">신청서를 보내고, 코드를 받아 넣으면 작성 화면이 열립니다.</p>
+
+      <figure class="fig" id="f02" style="max-width:168mm">
+        <div class="shot"><img src="/guide/f02.jpg" alt="사용 신청서" loading="lazy" />
+          <!--ANN:f02--><span class="bx" style="left:1.56%;top:35.4%;width:23.75%;height:8.39%"><i>1</i></span><span class="bx" style="left:1.56%;top:48.64%;width:47.47%;height:8.39%"><i>2</i></span><span class="bx" style="left:1.56%;top:75.1%;width:47.47%;height:13.26%"><i>3</i></span><span class="bx" style="left:1.56%;top:88.97%;width:47.47%;height:8.42%"><i>4</i></span><!--/ANN:f02-->
         </div>
-        <figcaption><b>그림 3.</b> 코드 입력 화면(<code>/gate.html</code>). ① 받은 코드를 넣고, ② <b>입장</b>을 누르면 작성 화면이 열립니다. ③ 기간이 끝났거나 사용이 중지된 코드는 들어갈 수 없습니다.</figcaption>
+        <figcaption><b>그림 2.</b> 사용 신청서. ① <b>이름</b>은 필수, ② <b>연락처나 이메일</b> 중 하나는 반드시 적어 주십시오. ③ 어떤 책을 쓰실지 한 줄 적으면 승인과 안내가 빨라집니다. ④ <b>사용 신청 보내기</b>를 누르면 접수 안내가 화면에 뜹니다.</figcaption>
+      </figure>
+
+      <figure class="fig" id="f03" style="max-width:96mm">
+        <div class="shot"><img src="/guide/f03.jpg" alt="전용 코드 입력 화면" loading="lazy" />
+          <!--ANN:f03--><span class="bx" style="left:4.85%;top:30.35%;width:90.3%;height:15.66%"><i>1</i></span><span class="bx" style="left:4.85%;top:47.44%;width:90.3%;height:13.95%"><i>2</i></span><span class="bx" style="left:4.85%;top:77.08%;width:90.3%;height:15.19%"><i>3</i></span><!--/ANN:f03-->
+        </div>
+        <figcaption><b>그림 3.</b> 코드 입력 화면(<code>/gate.html</code>). ① 받은 코드를 넣고, ② <b>입장하기</b>를 누르면 작성 화면이 열립니다. ③ 기간이 끝났거나 사용이 중지된 코드는 들어갈 수 없습니다.</figcaption>
       </figure>
       <div class="note warn"><span class="t">코드가 들어가지 않을 때</span>① 코드를 다시 확인해 주십시오(앞뒤 빈칸·대소문자 무관). ② 사용 기간이 지났는지 보십시오. ③ 그래도 안 되면 코드를 보내 드린 곳으로 회신해 주시면 바로 확인해 드립니다.</div>
     </section>
@@ -310,11 +350,11 @@ footer.gf b{color:var(--navy)}
       <h2><span class="no">02</span>작성 화면 한눈에</h2>
       <p class="sub">코드로 들어가면 왼쪽에 메뉴, 오른쪽에 진행 단계, 가운데에 지금 하는 일이 놓입니다.</p>
 
-      <figure class="fig" id="f04">
-        <div class="shot"><img src="/guide/f04-shell.jpg" alt="작성 화면 — 사이드바와 진행 단계" loading="lazy" />
-          <!--ANN:f04-->
+      <figure class="fig" id="f04" style="max-width:174mm">
+        <div class="shot"><img src="/guide/f04.jpg" alt="작성 화면 — 사이드바와 진행 단계" loading="lazy" />
+          <!--ANN:f04--><span class="bx sm" style="left:0.33%;top:20.88%;width:16.56%;height:5.84%"><i>1</i></span><span class="bx sm" style="left:0.33%;top:55.62%;width:16.56%;height:5.84%"><i>2</i></span><span class="bx sm" style="left:1.51%;top:90.23%;width:14.19%;height:3.19%"><i>3</i></span><span class="bx sm" style="left:82.07%;top:6.9%;width:15.03%;height:3.65%"><i>4</i></span><!--/ANN:f04-->
         </div>
-        <figcaption><b>그림 4.</b> 작성 화면. ① 왼쪽 메뉴 — 집필실·판매 페이지·실습 자료·저자 프로필. ② <b>사용설명서</b> — 이 설명서를 앱 안에서 바로 엽니다. ③ AI 연결 — 기본 엔진이나 내 API 키, 구독 웹 연동을 고릅니다. ④ 오른쪽 진행 단계 — 여덟 단계 중 지금 어디인지 보여 주고, 눌러서 옮겨 갈 수 있습니다.</figcaption>
+        <figcaption><b>그림 4.</b> 작성 화면. ① 왼쪽 <b>집필실</b> — 1~8단계 집필이 여기서 진행됩니다. ② <b>사용설명서</b> — 앱 안에서 이 설명서를 새 창으로 엽니다. ③ <b>AI 연결</b> — 기본 엔진·내 API 키·구독 웹 연동을 고릅니다. ④ 오른쪽 <b>진행 단계</b> — 여덟 단계 중 지금 어디인지 보여 주고, 눌러서 옮겨 갈 수 있습니다.</figcaption>
       </figure>
 
       <h3>왼쪽 메뉴</h3>
@@ -337,16 +377,16 @@ footer.gf b{color:var(--navy)}
       <h2><span class="no">03</span>AI 연결 세 가지 방식</h2>
       <p class="sub">글을 만드는 힘은 세 가지 중에서 고르십시오. 도중에 바꿔도 됩니다.</p>
 
-      <figure class="fig" id="f05">
-        <div class="shot"><img src="/guide/f05-ai.jpg" alt="AI 연결 설정 창 — 기본 엔진, 내 API 키, 구독 웹 연동" loading="lazy" />
-          <!--ANN:f05-->
+      <figure class="fig" id="f05" style="max-width:120mm">
+        <div class="shot"><img src="/guide/f05.jpg" alt="AI 연결 설정 창 — 기본 엔진, 내 API 키, 구독 웹 연동" loading="lazy" />
+          <!--ANN:f05--><span class="bx" style="left:4.77%;top:16.63%;width:17.95%;height:7.07%"><i>1</i></span><span class="bx" style="left:22.9%;top:16.63%;width:17.95%;height:7.07%"><i>2</i></span><span class="bx sm" style="left:65.97%;top:58.92%;width:28.47%;height:4.34%"><i>3</i></span><span class="bx" style="left:3.41%;top:87.27%;width:93.19%;height:13.23%"><i>4</i></span><!--/ANN:f05-->
         </div>
-        <figcaption><b>그림 5.</b> <b>AI 연결</b> 창. ① <b>기본 엔진</b> — 키 없이 끝까지. ② <b>내 API 키</b> — Gemini·Claude·OpenAI 키를 넣으면 그 키로 바로 생성. ③ <b>구독 웹 연동</b> — 이미 쓰는 월 구독(Claude·ChatGPT·Gemini)의 웹 화면을 그대로 씁니다. ④ 저장 위치 — 이 브라우저에 저장할지, 이번 탭에서만 쓸지 고릅니다.</figcaption>
+        <figcaption><b>그림 5.</b> <b>AI 연결 설정</b> 창. ① <b>기본 엔진</b> — 키 없이 8단계를 끝까지. ② <b>구독 웹 연동</b> — 이미 쓰는 월 구독의 웹 화면을 그대로 씁니다. ③ <b>Gemini·Claude·OpenAI</b> — 내 API 키를 넣어 바로 생성. ④ <b>보안 안내</b> — 이 모드에서는 키도 원고도 운영 서버로 보내지 않습니다.</figcaption>
       </figure>
 
       <div class="cards3">
         <div><b>기본 엔진</b><p>API 키가 없어도 됩니다. 분야별 자료은행과 문장 엔진으로 8단계를 끝까지 완주합니다. 먼저 흐름을 익히기에 좋습니다.</p></div>
-        <div><b>내 API 키</b><p>Gemini·Claude·OpenAI 키를 넣으면 그 키로 실시간 생성합니다. 버튼 한 번에 결과가 나옵니다.</p></div>
+        <div><b>내 API 키</b><p>Gemini·Claude·OpenAI 키를 넣으면 그 키로 실시간 생성합니다. 버튼 한 번에 결과가 나옵니다. 키 보관은 ‘이 브라우저에 저장’과 ‘이번 세션만’ 중에서 고릅니다.</p></div>
         <div><b>구독 웹 연동</b><p>이미 내고 있는 월 구독을 그대로 씁니다. 프롬프트를 복사해 AI 웹에 붙이고, 답을 다시 붙여 넣습니다. API 요금이 따로 나가지 않습니다.</p></div>
       </div>
 
@@ -357,7 +397,7 @@ footer.gf b{color:var(--navy)}
         <tr><td><b>구독 웹 연동</b></td><td>Claude·ChatGPT·Gemini 구독</td><td>프롬프트 복사 → 웹에서 답 받기 → 붙여 넣기</td><td>이미 구독 중이고 추가 요금을 피하려는 분</td></tr>
       </table>
 
-      <div class="note"><span class="t">키는 어디에 저장되나요</span>넣은 키는 <b>이 브라우저(localStorage)</b>에만 저장되고 서버로 보내지 않습니다. 공용 컴퓨터라면 <b>이번 탭에서만</b>을 고르십시오. 탭을 닫으면 키가 사라집니다. 키를 넣지 않아도 기본 엔진으로 8단계는 모두 돌아갑니다.</div>
+      <div class="note"><span class="t">키는 어디에 저장되나요</span>넣은 키는 <b>이 브라우저(localStorage)</b>에만 저장되고 운영 서버로 보내지 않습니다. 다만 암호화하지 않은 평문으로 남으므로, 공용 컴퓨터라면 <b>이번 세션만</b>을 고르십시오. 탭을 닫으면 키가 지워집니다.</div>
     </section>
 
     <!-- 4. 구독 웹 연동 -->
@@ -366,11 +406,11 @@ footer.gf b{color:var(--navy)}
       <h2><span class="no">04</span>구독 웹 연동으로 쓰기</h2>
       <p class="sub">API 키 없이, 이미 쓰고 계신 AI 웹과 주고받는 방식입니다. 세 번만 누르면 됩니다.</p>
 
-      <figure class="fig" id="f06">
-        <div class="shot"><img src="/guide/f06-web.jpg" alt="구독 웹으로 받기 패널 — 프롬프트 복사, 웹 열기, 결과 붙여넣기" loading="lazy" />
-          <!--ANN:f06-->
+      <figure class="fig" id="f06" style="max-width:109.8mm">
+        <div class="shot"><img src="/guide/f06.jpg" alt="구독 웹으로 받기 패널 — 프롬프트 복사, 웹 열기, 결과 붙여넣기" loading="lazy" />
+          <!--ANN:f06--><span class="bx" style="left:3.41%;top:51.47%;width:93.19%;height:7.52%"><i>1</i></span><span class="bx" style="left:6.73%;top:68.47%;width:86.55%;height:22.16%"><i>2</i></span><!--/ANN:f06-->
         </div>
-        <figcaption><b>그림 6.</b> 단계마다 뜨는 <b>구독 웹으로 받기</b> 패널. ① <b>프롬프트 복사 + Claude 웹 열기</b> — 지금 단계의 지시문이 클립보드에 담기고 AI 웹이 새 창으로 열립니다. ② 붙여 넣고 답을 받은 뒤, ③ 답변 전체를 이 칸에 붙여 넣고 <b>결과 적용하기</b>를 누릅니다.</figcaption>
+        <figcaption><b>그림 6.</b> 단계마다 뜨는 <b>구독 웹으로 받기</b> 패널. ① <b>프롬프트 복사 + Claude 웹 열기</b> — 지금 단계의 지시문이 클립보드에 담기고 AI 웹이 새 창으로 열립니다. ② <b>답변 붙여넣기 칸</b> — AI 웹에서 받은 답 전체를 여기에 넣고, 패널 아래 <b>결과 적용하기</b>를 누릅니다.</figcaption>
       </figure>
 
       <ol>
@@ -399,14 +439,14 @@ footer.gf b{color:var(--navy)}
       <h2><span class="no">01</span>1단계 주제 정하기</h2>
       <p class="sub">분야 → 독자의 문제 → 나의 자리 → 저자 이력 → 후보 받기 → 하나 고르기. 여섯 칸입니다.</p>
 
-      <figure class="fig" id="f07">
-        <div class="shot"><img src="/guide/f07-fields.jpg" alt="1단계 분야 고르기 — 대주제 탭과 분야 카드" loading="lazy" />
-          <!--ANN:f07-->
+      <figure class="fig" id="f07" style="max-width:172.0mm">
+        <div class="shot"><img src="/guide/f07.jpg" alt="1단계 분야 고르기 — 대주제 탭과 분야 카드" loading="lazy" />
+          <!--ANN:f07--><span class="bx sm" style="left:7.64%;top:19.14%;width:11.47%;height:5.41%"><i>1</i></span><span class="bx" style="left:28.86%;top:45.91%;width:21.06%;height:16.51%"><i>2</i></span><span class="bx" style="left:7.64%;top:77.84%;width:21.06%;height:14.78%"><i>3</i></span><!--/ANN:f07-->
         </div>
-        <figcaption><b>그림 7.</b> ① <b>대주제 탭</b> — 10개 대주제, 각 10개 분야로 모두 100개입니다. ② <b>분야 카드</b> — 그 분야 독자가 실제로 하는 고민이 적혀 있습니다. ③ <b>다음</b> — 분야를 고르면 다음 칸으로 넘어갑니다.</figcaption>
+        <figcaption><b>그림 7.</b> 1단계 첫 화면. ① <b>대주제 탭</b> — 열 개입니다. ② <b>분야 카드</b> — 그 분야 독자가 실제로 하는 고민이 함께 적혀 있습니다. ③ 대주제마다 분야가 열 개씩, 모두 <b>100개</b>입니다. 고른 뒤 <b>다음</b>을 누릅니다.</figcaption>
       </figure>
 
-      <p>오래 다뤄 온 일일수록 독자가 믿고 읽습니다. 실무에 가장 가까운 분야 하나를 고르십시오. 목록에 없는 주제는 <b>직접 적기</b>로 쓰시면 됩니다. 법률 분야를 고르면 판례·조문 인용에 <code>[근거 확인 필요]</code> 표시가 자동으로 붙고, 완성 파일 앞에 ‘법률 자문이 아님’ 고지와 사실 확인 체크리스트가 들어갑니다.</p>
+      <p>대주제는 <b>법률 · AI·일 · 돈·커리어 · 부동산·세무·노무 · 창업·마케팅·콘텐츠 · 교육·학습·시험 · 건강·의학·웰니스 · IT·데이터·자동화 · 글쓰기·출판·브랜딩 · 삶</b> 열 가지이고, 대주제마다 분야가 열 개씩 있습니다. 오래 다뤄 온 일일수록 독자가 믿고 읽습니다. 실무에 가장 가까운 분야 하나를 고르십시오. 목록에 없는 주제는 <b>직접 적기</b>로 쓰시면 됩니다. 법률 분야를 고르면 판례·조문 인용에 <code>[근거 확인 필요]</code> 표시가 자동으로 붙고, 완성 파일 앞에 ‘법률 자문이 아님’ 고지와 사실 확인 체크리스트가 들어갑니다.</p>
 
       <h3>독자의 문제 · 나의 자리 · 저자 이력</h3>
       <ul>
@@ -417,16 +457,16 @@ footer.gf b{color:var(--navy)}
       <div class="note"><span class="t">분량 고르기</span>후보는 <b>10개 · 18개 · 24개</b> 중에서 고를 수 있습니다. 처음에는 10개로 충분합니다.</div>
     </section>
 
-    <section class="leaf">
+    <section class="leaf" id="step1b">
       <p class="eyebrow">STEP 1</p>
       <h2><span class="no">01</span>1단계 — 후보에서 하나 고르기</h2>
       <p class="sub">후보 카드에는 왜 팔리는지가 적혀 있습니다. 카드를 눌러 하나를 고르면 2단계로 넘어갑니다.</p>
 
-      <figure class="fig" id="f08">
-        <div class="shot"><img src="/guide/f08-topics.jpg" alt="주제 후보 카드 목록 — 수요 배지와 이 후보로 정하기" loading="lazy" />
-          <!--ANN:f08-->
+      <figure class="fig" id="f08" style="max-width:167.6mm">
+        <div class="shot"><img src="/guide/f08.jpg" alt="주제 후보 카드 목록 — 수요 배지와 이 후보로 정하기" loading="lazy" />
+          <!--ANN:f08--><span class="bx" style="left:7.64%;top:17.87%;width:45.65%;height:14.14%"><i>1</i></span><span class="bx sm" style="left:9.62%;top:26.63%;width:10.3%;height:3.12%"><i>2</i></span><span class="bx sm" style="left:56.59%;top:20.56%;width:33.33%;height:3.31%"><i>3</i></span><!--/ANN:f08-->
         </div>
-        <figcaption><b>그림 8.</b> ① <b>후보 카드</b> — 제목·부제·겨냥할 독자·한 줄 갈고리가 함께 나옵니다. ② <b>수요 배지</b> — 찾는 독자가 많은지, 해외 사례가 풍부한지 표시합니다. ③ <b>이 후보로 정하기</b> — 고르면 목차 설계로 넘어갈 준비가 됩니다.</figcaption>
+        <figcaption><b>그림 8.</b> 후보에서 하나 고르기. ① <b>후보 카드</b> — 제목·부제·수요 배지가 함께 나옵니다. ② <b>수요 배지</b> — 찾는 독자가 많은지, 해외 사례가 풍부한지 표시합니다. ③ <b>기획 메모</b> — 읽을 사람·이 책만의 각도·목차 뼈대를 보여 줍니다. 아래 <b>이 후보로 확정</b>을 누르면 2단계로 갑니다.</figcaption>
       </figure>
 
       <ul>
@@ -456,15 +496,32 @@ footer.gf b{color:var(--navy)}
       <h2><span class="no">02</span>2단계 근거 모으기</h2>
       <p class="sub">많이 볼수록 책에 살이 붙습니다. 필요한 만큼만 고르십시오.</p>
 
-      <figure class="fig" id="f09">
-        <div class="shot"><img src="/guide/f09-research.jpg" alt="2단계 조사 방법 — 유튜브 댓글·논문 토글, 깊이, 내 자료 파일 첨부" loading="lazy" />
-          <!--ANN:f09-->
+      <figure class="fig" id="f09" style="max-width:174mm">
+        <div class="shot"><img src="/guide/f09.jpg" alt="2단계 조사 방법 — 조사할 주제, 유튜브 댓글·논문 토글, 깊이" loading="lazy" />
+          <!--ANN:f09--><span class="bx sm" style="left:10.08%;top:25.52%;width:79.84%;height:3.77%"><i>1</i></span><span class="bx sm" style="left:7.64%;top:39.55%;width:84.72%;height:4.13%"><i>2</i></span><span class="bx sm" style="left:7.64%;top:74.44%;width:84.72%;height:4.13%"><i>3</i></span><!--/ANN:f09-->
         </div>
-        <figcaption><b>그림 9.</b> ① <b>조사할 주제</b> — 1단계에서 고른 주제가 그대로 들어옵니다. 고칠 수 있습니다. ② <b>어디서 모을까요</b> — 유튜브 댓글·전 세계 논문을 켜고 끕니다. ③ <b>얼마나 깊게</b> — 가볍게·보통·깊게. ④ <b>내 자료 파일 첨부</b> — 갖고 있는 파일을 끌어다 놓습니다. ⑤ <b>자료 조사 시작</b>.</figcaption>
+        <figcaption><b>그림 9.</b> 2단계 조사 방법. ① <b>조사할 주제</b> — 1단계에서 고른 주제가 그대로 들어옵니다(고칠 수 있습니다). ② <b>어디서 모을까요</b> — 유튜브 댓글·전 세계 논문을 켜고 끕니다. ③ <b>얼마나 깊게</b> — 가볍게·보통·깊게.</figcaption>
       </figure>
 
-      <h3>내 자료 파일을 그대로 붙이기</h3>
-      <p>상담 메모, 강의 자료, 이미 써 둔 원고를 파일째 붙이면 그 내용을 읽어 근거로 삼습니다. 파일은 <b>브라우저 안에서만</b> 읽고 밖으로 보내지 않습니다.</p>
+      <ul>
+        <li><b>유튜브 댓글</b> — 독자가 실제로 쓰는 말을 반영합니다. 직접 모은 댓글·영상 링크를 붙이면 개수를 세어 줍니다.</li>
+        <li><b>전 세계 논문</b> — 연구 관점을 더합니다. DOI나 논문 목록을 붙이면 편수를 세어 줍니다.</li>
+        <li><b>깊이</b> — 가볍게는 뼈대만, 보통은 실무서 한 권 분량, 깊게는 사례와 반론까지 넓게 잡습니다. 처음에는 보통을 권합니다.</li>
+      </ul>
+    </section>
+
+    <section class="leaf" id="step2b">
+      <p class="eyebrow">STEP 2</p>
+      <h2><span class="no">02</span>2단계 — 내 자료를 그대로 붙이기</h2>
+      <p class="sub">상담 메모·강의 자료·이미 써 둔 원고를 파일째 붙이면, 그 내용을 읽어 근거로 삼습니다.</p>
+
+      <figure class="fig" id="f09b" style="max-width:163.4mm">
+        <div class="shot"><img src="/guide/f09b.jpg" alt="내 자료 파일 첨부와 자료 조사 시작" loading="lazy" />
+          <!--ANN:f09b--><span class="bx sm" style="left:17.17%;top:11.44%;width:71.23%;height:3.44%"><i>1</i></span><span class="bx sm" style="left:16.94%;top:28.59%;width:68.92%;height:3.34%"><i>2</i></span><span class="bx" style="left:17.09%;top:92.58%;width:75.27%;height:7.06%"><i>3</i></span><!--/ANN:f09b-->
+        </div>
+        <figcaption><b>그림 9-2.</b> ① <b>갖고 있는 자료 파일을 그대로 첨부</b> — 끌어다 놓거나 눌러서 고릅니다. ② <b>붙인 파일</b> — 이름·형식·읽은 글자 수가 보입니다. ③ <b>자료 조사 시작</b> — 누르면 붙인 자료까지 함께 읽어 보고서를 만듭니다.</figcaption>
+      </figure>
+
       <table class="tb">
         <tr><th style="width:34mm">형식</th><th>읽는 방법</th></tr>
         <tr><td><code>.txt</code> <code>.md</code> <code>.csv</code> <code>.json</code></td><td>UTF-8·EUC-KR(CP949)를 알아서 판별해 읽습니다.</td></tr>
@@ -472,28 +529,27 @@ footer.gf b{color:var(--navy)}
         <tr><td><code>.hwpx</code> <code>.hwp</code></td><td>한글 문서의 문단을 뽑습니다. 암호가 걸렸거나 손상된 파일은 안내가 뜹니다.</td></tr>
         <tr><td><code>.docx</code> <code>.xlsx</code> <code>.xls</code></td><td>워드 문단, 엑셀 시트의 값을 차례로 읽습니다.</td></tr>
       </table>
-      <p style="font-size:8.8pt;color:var(--mute)">한 파일에서 앞 30,000자까지 담고, 한 번에 10개·25MB까지 붙일 수 있습니다. 붙인 파일은 이 브라우저에만 남습니다.</p>
-      <div class="note"><span class="t">깊이 고르기</span><b>가볍게</b>는 뼈대만, <b>보통</b>은 실무서 한 권 분량, <b>깊게</b>는 사례와 반론까지 넓게 잡습니다. 처음에는 보통을 권합니다.</div>
+      <div class="note"><span class="t">보관과 한도</span>파일은 <b>브라우저 안에서만</b> 읽고 밖으로 보내지 않습니다. 한 파일에서 앞 30,000자까지, 한 번에 10개·25MB까지 붙일 수 있습니다.</div>
     </section>
 
-    <section class="leaf">
+    <section class="leaf" id="step2c">
       <p class="eyebrow">STEP 2</p>
       <h2><span class="no">02</span>2단계 — 조사 보고서 읽기</h2>
       <p class="sub">모은 자료는 ‘무엇을 써야 하는지’로 정리됩니다. 이 보고서가 3단계 목차의 재료가 됩니다.</p>
 
-      <figure class="fig" id="f10">
-        <div class="shot"><img src="/guide/f10-report.jpg" alt="근거 모으기 보고서 — 인사이트·근거·차별점·키워드" loading="lazy" />
-          <!--ANN:f10-->
+      <figure class="fig" id="f10" style="max-width:167.6mm">
+        <div class="shot"><img src="/guide/f10.jpg" alt="근거 모으기 보고서 — 내 자료 숫자, 통합 인사이트, 근거 카드" loading="lazy" />
+          <!--ANN:f10--><span class="bx sm" style="left:9.62%;top:27.87%;width:10.77%;height:3.88%"><i>1</i></span><span class="bx sm" style="left:10.08%;top:52.73%;width:79.84%;height:4.27%"><i>2</i></span><span class="bx sm" style="left:12.06%;top:83.49%;width:6.93%;height:3.88%"><i>3</i></span><!--/ANN:f10-->
         </div>
-        <figcaption><b>그림 10.</b> ① <b>통합 인사이트</b> — 이 주제에서 독자가 실제로 궁금해하는 결론. ② <b>근거</b> — 어떤 자료를 어떻게 썼는지. ③ <b>차별점·키워드</b> — 내 책이 다른 책과 다른 지점, 본문에 쓸 말. 아래 <b>목차 짜러 가기</b>로 3단계에 들어갑니다.</figcaption>
+        <figcaption><b>그림 10.</b> 조사 보고서. ① <b>내 자료에서 셈</b> — 붙인 자료에서 실제로 센 숫자만 보여 줍니다. ② <b>통합 인사이트</b> — 이 주제에서 독자가 실제로 궁금해하는 결론. ③ <b>근거 카드</b> — 어떤 자료를 어떻게 썼는지 남깁니다.</figcaption>
       </figure>
 
       <ul>
-        <li><b>숫자 표시를 믿으십시오</b> — 내가 붙인 자료에서 <b>실제로 센 숫자</b>만 ‘내 자료’로 표시합니다. 자료가 없으면 숫자 대신 ‘직접 조사 권장’이 붙습니다.</li>
-        <li><b>자료를 더 붙이고 다시 돌리기</b> — 1단계로 돌아가지 않고 이 화면에서 파일을 더 붙인 뒤 다시 조사할 수 있습니다.</li>
+        <li><b>숫자 표시를 믿으십시오</b> — 자료에서 <b>실제로 센 숫자</b>만 ‘내 자료’로 표시합니다. 자료가 없으면 숫자 대신 ‘직접 조사 권장’이 붙습니다.</li>
+        <li><b>자료를 더 붙이고 다시 돌리기</b> — 앞 화면에서 파일을 더 붙인 뒤 다시 조사할 수 있습니다.</li>
         <li><b>실패했을 때</b> — AI가 끝내지 못하면 <b>다시 시도</b>와 <b>기본 엔진 예시로 채우기</b>가 나옵니다. 예시로 채운 뒤 직접 고쳐도 됩니다.</li>
       </ul>
-      <div class="note"><span class="t">인용의 정직함</span>조사 보고서는 ‘무엇을 근거로 삼았는지’를 남기는 장치입니다. 책을 낼 때 근거 없는 단정은 독자와 신뢰를 잃습니다. 보고서에 없는 주장은 본문에서 빼거나 직접 확인해 근거를 달아 두십시오.</div>
+      <div class="note"><span class="t">인용의 정직함</span>조사 보고서는 ‘무엇을 근거로 삼았는지’를 남기는 장치입니다. 근거 없는 단정은 독자와 신뢰를 잃습니다. 보고서에 없는 주장은 본문에서 빼거나 직접 확인해 근거를 달아 두십시오.</div>
     </section>
 
     <!-- 7. 3단계 -->
@@ -502,11 +558,11 @@ footer.gf b{color:var(--navy)}
       <h2><span class="no">03</span>3단계 목차 설계</h2>
       <p class="sub">책의 뼈대입니다. 인터뷰 네 칸을 지나면 프롤로그·PART 5개·에필로그가 나옵니다.</p>
 
-      <figure class="fig" id="f11">
-        <div class="shot"><img src="/guide/f11-outline.jpg" alt="3단계 확정한 목차 — PART와 장, 절" loading="lazy" />
-          <!--ANN:f11-->
+      <figure class="fig" id="f11" style="max-width:167.6mm">
+        <div class="shot"><img src="/guide/f11.jpg" alt="3단계 확정한 목차 — PART와 장, 절" loading="lazy" />
+          <!--ANN:f11--><span class="bx sm" style="left:9.62%;top:27.45%;width:80.77%;height:3.12%"><i>1</i></span><span class="bx sm" style="left:9.62%;top:66.71%;width:19.37%;height:3.56%"><i>2</i></span><span class="bx sm" style="left:9.62%;top:76.74%;width:14.37%;height:3.63%"><i>3</i></span><!--/ANN:f11-->
         </div>
-        <figcaption><b>그림 11.</b> ① <b>PART와 장</b> — 장마다 절이 붙습니다. ② <b>고치기</b> — “3장을 형사와 민사로 나눠 줘”처럼 말로 시키면 다시 짭니다. ③ <b>목차 확정</b> — 확정해야 4단계 집필이 열립니다.</figcaption>
+        <figcaption><b>그림 11.</b> 3단계 확정한 목차. ① <b>책 제목</b> — 여기서 고치면 표지에도 반영됩니다. ② <b>장 카드</b> — PART·장 이름·한 줄 요약·절 목록이 함께 보입니다. ③ <b>절 목록</b> — 장마다 다룰 절이 붙습니다.</figcaption>
       </figure>
 
       <h3>세 단계로 짭니다</h3>
@@ -525,11 +581,11 @@ footer.gf b{color:var(--navy)}
       <h2><span class="no">04</span>4단계 초고 집필</h2>
       <p class="sub">바로 쓰지 않습니다. 장별 <b>개요</b>를 먼저 확정하고, 그 개요대로 본문을 씁니다.</p>
 
-      <figure class="fig" id="f12">
-        <div class="shot"><img src="/guide/f12-brief.jpg" alt="4단계 장별 개요 — 불릿 목록과 개요 확정" loading="lazy" />
-          <!--ANN:f12-->
+      <figure class="fig" id="f12" style="max-width:174mm">
+        <div class="shot"><img src="/guide/f12.jpg" alt="4단계 장별 개요 — 불릿 목록과 개요 확정" loading="lazy" />
+          <!--ANN:f12--><span class="bx" style="left:32.67%;top:27.19%;width:12.64%;height:8.13%"><i>1</i></span><span class="bx" style="left:7.29%;top:45.07%;width:85.42%;height:23.07%"><i>2</i></span><span class="bx sm" style="left:83.8%;top:39.77%;width:8.91%;height:4.82%"><i>3</i></span><!--/ANN:f12-->
         </div>
-        <figcaption><b>그림 12.</b> ① <b>장별 개요</b> — 그 장에서 다룰 불릿 6~8개. ② <b>개요 고치기</b> — 빠진 논점을 더하거나 순서를 바꿉니다. ③ <b>개요 확정</b> — 확정한 개요로만 본문을 씁니다.</figcaption>
+        <figcaption><b>그림 12.</b> 4단계 장별 개요. ① <b>모두 확정</b> — 개요를 한 번에 확정합니다. ② <b>개요 칸</b> — 한 줄에 불릿 하나씩, 직접 고칠 수 있습니다. ③ <b>확정됨</b> — 확정한 개요로만 본문을 씁니다.</figcaption>
       </figure>
 
       <ul>
@@ -541,16 +597,16 @@ footer.gf b{color:var(--navy)}
       <div class="note"><span class="t">3단 집필 · 법률 분야</span>한 장을 <b>도입 – 논점 – 정리</b> 세 덩이로 나눠 쓰면 법률 실무서처럼 단단해집니다. 법률 분야를 골랐다면 판례·조문 인용에 <code>[근거 확인 필요]</code>가 자동으로 붙고, 사실관계가 바뀌지 않았는지 확인하는 규칙이 함께 적용됩니다.</div>
     </section>
 
-    <section class="leaf">
+    <section class="leaf" id="step4b">
       <p class="eyebrow">STEP 4</p>
-      <h2><span class="no">04</span>4단계 — 쓰는 중, 고치는 중</h2>
+      <h2><span class="no">04</span>4단계 — 원고 확인과 장별 편집</h2>
       <p class="sub">쓰는 동안에도 멈추지 않고 상태를 볼 수 있습니다. 쓴 글은 바로 고칠 수 있습니다.</p>
 
-      <figure class="fig" id="f13">
-        <div class="shot"><img src="/guide/f13-write.jpg" alt="4단계 집필 진행 — 장별 상태와 직접 편집" loading="lazy" />
-          <!--ANN:f13-->
+      <figure class="fig" id="f13" style="max-width:163.4mm">
+        <div class="shot"><img src="/guide/f13.jpg" alt="4단계 집필 진행 — 장별 상태와 직접 편집" loading="lazy" />
+          <!--ANN:f13--><span class="bx sm" style="left:9.62%;top:29.06%;width:76.12%;height:3.44%"><i>1</i></span><span class="bx" style="left:10.08%;top:69.81%;width:79.84%;height:18.11%"><i>2</i></span><span class="bx sm" style="left:86.36%;top:65.81%;width:3.56%;height:3.25%"><i>3</i></span><!--/ANN:f13-->
         </div>
-        <figcaption><b>그림 13.</b> ① <b>장별 진행 상태</b> — 쓰는 중·다 씀·실패가 장마다 보입니다. ② <b>본문</b> — 생성된 글을 그대로 읽고 고칩니다. ③ <b>다시 쓰기</b> — 마음에 들지 않는 장만 다시 씁니다.</figcaption>
+        <figcaption><b>그림 13.</b> 4단계 원고 확인. ① <b>장 목록</b> — 장마다 글자 수가 보입니다. ② <b>본문</b> — 장을 누르면 그 자리에서 펼쳐집니다. ③ <b>편집</b> — 직접 고치거나 다시 씁니다.</figcaption>
       </figure>
 
       <table class="tb">
@@ -568,11 +624,11 @@ footer.gf b{color:var(--navy)}
       <h2><span class="no">05</span>5단계 퇴고·문체</h2>
       <p class="sub">같은 원고도 문체를 바꾸면 다른 책이 됩니다. 세 가지 중에서 고르십시오.</p>
 
-      <figure class="fig" id="f14">
-        <div class="shot"><img src="/guide/f14-polish.jpg" alt="5단계 퇴고·문체 — 문체 선택과 다듬기" loading="lazy" />
-          <!--ANN:f14-->
+      <figure class="fig" id="f14" style="max-width:174mm">
+        <div class="shot"><img src="/guide/f14.jpg" alt="5단계 퇴고·문체 — 문체 선택과 다듬기" loading="lazy" />
+          <!--ANN:f14--><span class="bx" style="left:5.31%;top:27.48%;width:29.68%;height:17.35%"><i>1</i></span><span class="bx sm" style="left:7.76%;top:49.81%;width:22.86%;height:4.51%"><i>2</i></span><span class="bx sm" style="left:7.76%;top:64.04%;width:20.53%;height:4.51%"><i>3</i></span><span class="bx" style="left:5.31%;top:77.13%;width:14.23%;height:8.83%"><i>4</i></span><!--/ANN:f14-->
         </div>
-        <figcaption><b>그림 14.</b> ① <b>문체</b> — 친근한 대화체·전문가 신뢰체·실전 워크북체. ② <b>가독성 다듬기</b> — 긴 문장을 나누고 반복을 줄입니다. ③ <b>요약 박스</b> — 장마다 핵심을 상자로 묶습니다. ④ <b>적용</b> — 전체 원고에 반영합니다.</figcaption>
+        <figcaption><b>그림 14.</b> 5단계 퇴고·문체. ① <b>문체</b> — 친근한 대화체·전문가 신뢰체·실전 워크북체. ② <b>가독성 다듬기</b> — 긴 문장을 끊고 문단을 나눕니다. ③ <b>요약 박스 삽입</b> — 장 끝에 세 줄 요약. ④ <b>다듬기 적용</b> — 전체 원고에 반영합니다.</figcaption>
       </figure>
 
       <table class="tb">
@@ -590,16 +646,16 @@ footer.gf b{color:var(--navy)}
       <h2><span class="no">06</span>6단계 표지</h2>
       <p class="sub">독자가 처음 만나는 얼굴입니다. 제목·부제·띠지 문구와 표지 여섯 가지.</p>
 
-      <figure class="fig" id="f15">
-        <div class="shot"><img src="/guide/f15-cover.jpg" alt="6단계 표지 — 미리보기와 표지 스타일 여섯 가지" loading="lazy" />
-          <!--ANN:f15-->
+      <figure class="fig" id="f15" style="max-width:150.3mm">
+        <div class="shot"><img src="/guide/f15.jpg" alt="6단계 표지 — 미리보기와 표지 스타일 여섯 가지" loading="lazy" />
+          <!--ANN:f15--><span class="bx sm" style="left:0%;top:68.91%;width:40.53%;height:2.98%"><i>1</i></span><span class="bx sm" style="left:0%;top:89.1%;width:13.33%;height:3.73%"><i>2</i></span><span class="bx" style="left:41.83%;top:19.13%;width:58.67%;height:6.75%"><i>3</i></span><!--/ANN:f15-->
         </div>
-        <figcaption><b>그림 15.</b> ① <b>표지 미리보기</b> — 실제 비율(3:4)로 바로 보입니다. ② <b>표지 스타일</b> — 여섯 가지 중 고르면 미리보기가 즉시 바뀝니다. ③ <b>제목·부제·띠지 문구</b> — 띠지 문구는 표지에 한 줄로 들어갑니다.</figcaption>
+        <figcaption><b>그림 15.</b> 6단계 표지. ① <b>표지 미리보기</b> — 실제 비율(3:4)로 바로 보입니다. ② <b>표지 스타일</b> — 여섯 가지 중 고르면 미리보기가 즉시 바뀝니다. ③ <b>책 제목</b> — 표지와 본문 제목이 함께 바뀝니다.</figcaption>
       </figure>
 
       <ul>
         <li><b>제목 후보</b> — 막히면 <b>제목 후보 보기</b>로 몇 개를 받아 고를 수 있습니다.</li>
-        <li><b>표지 스타일 여섯 가지</b> — 모던 화이트 · 딥 네이비 · 크림슨 · 포레스트 · 샌드 · 잉크 세리프.</li>
+        <li><b>표지 스타일 여섯 가지</b> — 네이비 골드 · 아이보리 클래식 · 버건디 포인트 · 딥 슬레이트 · 샌드 리넨 · 잉크 세리프.</li>
         <li><b>저자 이름</b> — 표지에 들어갈 이름입니다. 필요하면 직접 고치십시오.</li>
       </ul>
       <div class="note"><span class="t">작은 화면에서 확인하십시오</span>전자책은 휴대폰 목록에서 썸네일로 먼저 보입니다. 제목이 두 줄을 넘으면 잘려 보일 수 있으니, 짧고 센 제목이 유리합니다.</div>
@@ -611,11 +667,11 @@ footer.gf b{color:var(--navy)}
       <h2><span class="no">07</span>7단계 본문 조판</h2>
       <p class="sub">판형과 글꼴을 정하면 PDF에 그대로 적용됩니다. 미리보기로 먼저 확인하십시오.</p>
 
-      <figure class="fig" id="f16">
-        <div class="shot"><img src="/guide/f16-design.jpg" alt="7단계 본문 조판 — 판형, 글꼴, 여백, 강조색" loading="lazy" />
-          <!--ANN:f16-->
+      <figure class="fig" id="f16" style="max-width:174mm">
+        <div class="shot"><img src="/guide/f16.jpg" alt="7단계 본문 조판 — 판형, 글꼴, 여백, 강조색" loading="lazy" />
+          <!--ANN:f16--><span class="bx sm" style="left:0%;top:26.43%;width:56.35%;height:4.67%"><i>1</i></span><span class="bx sm" style="left:0.55%;top:64.63%;width:16.74%;height:3.82%"><i>2</i></span><span class="bx sm" style="left:0%;top:73.28%;width:27.74%;height:4.67%"><i>3</i></span><span class="bx sm" style="left:28.1%;top:73.28%;width:27.74%;height:4.67%"><i>4</i></span><!--/ANN:f16-->
         </div>
-        <figcaption><b>그림 16.</b> ① <b>판형</b> — A4·B5·전자책(6:9). ② <b>글꼴</b> — 명조·바탕·고딕. ③ <b>여백</b> — 좁게·보통·넓게. ④ <b>포인트 컬러</b>와 줄 간격. ⑤ <b>미리보기</b> — 실제 지면으로 확인합니다.</figcaption>
+        <figcaption><b>그림 16.</b> 7단계 본문 조판. ① <b>판형</b> — A4·B5·전자책(6:9). ② <b>글꼴</b> — 명조·바탕·고딕. ③ <b>여백</b> — 좁게·보통·넓게. ④ <b>포인트 컬러</b> — 강조색을 정합니다.</figcaption>
       </figure>
 
       <table class="tb">
@@ -633,19 +689,19 @@ footer.gf b{color:var(--navy)}
       <h2><span class="no">08</span>8단계 출간 파일</h2>
       <p class="sub">표지·목차·본문이 붙은 완성 파일이 나옵니다. 휴대폰에서도 바로 저장됩니다.</p>
 
-      <figure class="fig" id="f17">
-        <div class="shot"><img src="/guide/f17-export.jpg" alt="8단계 출간 파일 — PDF 내려받기와 형식별 내보내기" loading="lazy" />
-          <!--ANN:f17-->
+      <figure class="fig" id="f17" style="max-width:174mm">
+        <div class="shot"><img src="/guide/f17.jpg" alt="8단계 출간 파일 — PDF 내려받기와 형식별 내보내기" loading="lazy" />
+          <!--ANN:f17--><span class="bx" style="left:6.01%;top:9.82%;width:35.77%;height:9.27%"><i>1</i></span><span class="bx" style="left:1.83%;top:65.27%;width:96.35%;height:8.36%"><i>2</i></span><span class="bx" style="left:50.08%;top:74.15%;width:48.09%;height:8.36%"><i>3</i></span><!--/ANN:f17-->
         </div>
-        <figcaption><b>그림 17.</b> ① <b>책 요약</b> — 장 수·완성된 장·글자 수. ② <b>PDF 파일 내려받기</b> — 표지와 목차가 붙은 판매용 PDF를 바로 저장합니다. ③ <b>형식별 내보내기</b> — MD·HTML·TXT, PC 인쇄.</figcaption>
+        <figcaption><b>그림 17.</b> 8단계 출간 파일. ① <b>책 요약</b> — 장 수·완성된 장·글자 수. ② <b>PDF 파일 내려받기</b> — 표지와 목차가 붙은 판매용 PDF를 바로 저장합니다. ③ <b>형식별 내보내기</b> — .md·.html·.txt와 PC 인쇄.</figcaption>
       </figure>
 
       <table class="tb">
         <tr><th style="width:30mm">파일</th><th>어디에 쓰나</th></tr>
         <tr><td><b>PDF</b></td><td>판매·배포용. 표지·목차·본문이 조판된 그대로 저장됩니다.</td></tr>
-        <tr><td><b>MD</b></td><td>블로그·노션·전자책 플랫폼에 붙여 넣을 때</td></tr>
-        <tr><td><b>HTML</b></td><td>웹에 그대로 올리거나 이메일 자료로 쓸 때</td></tr>
-        <tr><td><b>TXT</b></td><td>원고만 따로 백업하거나 교정을 맡길 때</td></tr>
+        <tr><td><b>.md</b></td><td>블로그·노션·전자책 플랫폼에 붙여 넣을 때</td></tr>
+        <tr><td><b>.html</b></td><td>웹에 그대로 올리거나 이메일 자료로 쓸 때</td></tr>
+        <tr><td><b>.txt</b></td><td>원고만 따로 백업하거나 교정을 맡길 때</td></tr>
       </table>
       <div class="note"><span class="t">휴대폰에서 PDF가 안 열리면</span>내려받은 파일은 브라우저의 ‘다운로드’에 있습니다. 파일 앱에서 <b>다운로드</b> 폴더를 열어 확인하십시오. 공유 화면이 뜨면 <b>파일에 저장</b>을 고르시면 됩니다.</div>
       <div class="note warn"><span class="t">내보내기 전 마지막 점검</span>① 표지 제목과 본문 제목이 같은지 ② 목차의 장 번호가 본문과 맞는지 ③ 실명·주소·사건번호가 지워졌는지 ④ 숫자와 인용의 출처가 적혀 있는지.</div>
@@ -667,9 +723,9 @@ footer.gf b{color:var(--navy)}
       <p>저자 프로필을 한 번 채워 두면, 새 책을 펼 때마다 같은 말투로 시작합니다. 책마다 다른 점만 ‘책별 예외’로 덮어쓰면 됩니다.</p>
 
       <h3>휴대폰에서 쓰기</h3>
-      <figure class="fig" id="f18">
-        <div class="shot"><img src="/guide/f18-mobile.jpg" alt="휴대폰 화면 — 집필실과 단계 이동" loading="lazy" />
-          <!--ANN:f18-->
+      <figure class="fig" id="f18" style="max-width:62mm">
+        <div class="shot"><img src="/guide/f18.jpg" alt="휴대폰 화면 — 집필실과 단계 이동" loading="lazy" />
+          <!--ANN:f18--><span class="bx sm" style="left:3.6%;top:1.32%;width:7.54%;height:5.54%"><i>1</i></span><span class="bx sm" style="left:30.53%;top:7.68%;width:26.13%;height:5.85%"><i>2</i></span><span class="bx sm" style="left:86.94%;top:1.58%;width:9.46%;height:5.01%"><i>3</i></span><!--/ANN:f18-->
         </div>
         <figcaption><b>그림 18.</b> 휴대폰(390px) 화면. ① <b>☰ 메뉴</b> — 왼쪽 메뉴가 접혀 있습니다. ② <b>단계 이동 줄</b> — 가로로 밀어 단계를 옮깁니다. ③ <b>AI</b> — AI 연결을 엽니다.</figcaption>
       </figure>
@@ -689,7 +745,7 @@ footer.gf b{color:var(--navy)}
       <div class="qa"><p class="q">휴대폰에서도 PDF가 저장되나요?</p><p class="a">됩니다. 8단계 <b>PDF 파일 내려받기</b>는 인쇄 화면을 거치지 않고 파일을 직접 만듭니다. 공유 화면이 뜨면 ‘파일에 저장’을 고르십시오.</p></div>
     </section>
 
-    <section class="leaf">
+    <section class="leaf" id="faq2">
       <p class="eyebrow">FAQ 2</p>
       <h2><span class="no">14</span>자주 묻는 질문 (이어서)</h2>
       <div class="qa"><p class="q">AI가 쓴 글을 그대로 팔아도 되나요?</p><p class="a">그대로는 권하지 않습니다. 사실 확인·인용 표시·내 경험을 더해야 책이 됩니다. 특히 판례·조문·수치·고유명사는 원문으로 확인하시고, 개인 사례는 가명으로 바꾸십시오.</p></div>
