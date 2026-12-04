@@ -32,3 +32,6 @@ shots/
 
 # 구독 웹 연동 검증 스크린샷
 shots-webmode/
+
+# 전 화면 검수 스크린샷(생성물)
+shots-audit/
