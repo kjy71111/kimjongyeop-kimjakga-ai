@@ -246,15 +246,21 @@ a{color:var(--gold)}
     var until=j.expires&&j.expires!=='0'?new Date(Number(j.expires)).toLocaleDateString('ko-KR'):'무제한';
     var body='안녕하세요, '+j.name+' 님.\n\n김작가 AI 전자책 생성기 사용을 승인했습니다.\n\n전용 코드: '+j.code+'\n사용 기간: '+until+'까지\n\n아래 주소에서 코드를 넣으면 작성 화면이 열립니다.\nhttps://kimjongyeop-kimjakga-ai.vercel.app/gate.html\n\n감사합니다.\n김종엽 변호사';
     var mail='mailto:'+(j.email||'')+'?subject='+encodeURIComponent('[김작가 AI] 전용 코드 안내')+'&body='+encodeURIComponent(body);
+    var st={sent:'신청자 메일('+(j.email||'')+')로 코드를 자동 발송했습니다.',
+      'no-email':'이메일이 없는 신청이라 메일은 보내지 않았습니다. 연락처('+(j.phone||'-')+')로 코드를 알려 주세요.',
+      off:'메일 발송 설정(RESEND_API_KEY)이 없어 자동 발송을 하지 못했습니다. 아래 링크로 직접 보내 주세요.',
+      failed:'자동 발송에 실패했습니다. 아래 링크로 직접 보내 주세요.'}[j.mail]||'';
+    var manual=j.mail!=='sent'&&j.email;
     $('#approveBox').classList.remove('hidden');
     $('#approveBox').innerHTML='<b style="font-family:\'Noto Sans KR\',sans-serif">'+esc(j.name)+' 님 승인 · 코드 '+esc(j.code)+' ('+esc(until)+')</b>\n'+
-      '<a href="'+mail+'" style="display:inline-block;margin-top:6px;font-family:\'Noto Sans KR\',sans-serif;font-size:13px">메일 쓰기(주소·문구 채워짐)</a>';
+      (st?'<span style="display:block;margin-top:6px;font-family:\'Noto Sans KR\',sans-serif;font-size:13px;color:'+(j.mail==='sent'?'#2f6b3a':'#9a3412')+'">'+esc(st)+'</span>':'')+
+      (manual?'<a href="'+mail+'" style="display:inline-block;margin-top:6px;font-family:\'Noto Sans KR\',sans-serif;font-size:13px">메일 쓰기(주소·문구 채워짐)</a>':'');
     await load();
   }
 
   async function reissue(id){
     var days=Number($('#aDays').value||60);
-    var j=await api({action:'approve',id:id,days:days});
+    var j=await api({action:'approve',id:id,days:days,notify:false});
     if(j.ok){$('#approveBox').classList.remove('hidden');$('#approveBox').textContent=j.name+' 님 코드 '+j.code+' 의 기간을 다시 잡았습니다.';}
     await load();
   }

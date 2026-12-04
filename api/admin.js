@@ -2,7 +2,8 @@
 //  login / logout
 //  overview                          : 대기 신청 수·코드 수 요약
 //  apps                              : 사용 신청 목록
-//  approve {id, days}                : 승인 + 전용 코드 자동 발급(days 0 = 무제한)
+//  approve {id, days, notify}        : 승인 + 전용 코드 자동 발급(days 0 = 무제한)
+//                                      notify가 false가 아니면 신청자 이메일로 코드를 자동 발송
 //  hold {id} / removeApp {id}        : 보류 / 삭제
 //  codes                             : 전용 코드 목록
 //  create {count, prefix, memo, name, phone, email, days} : 직접 발급
@@ -11,6 +12,7 @@
 //  logs                              : 코드 입력·신청 기록
 import { sign, verify, cookie, getCookie, loadDB, update, normCode, randCode, nm, em, ph, txt, A_COOKIE, DAY } from '../lib/core.js'
 import { timingSafeEqual } from 'node:crypto'
+import { sendApprovalMail } from '../lib/mail.js'
 
 async function isAdmin(req) {
   try {
@@ -194,6 +196,12 @@ export default async function handler(req, res) {
 
       return { status: 400, body: { ok: false, msg: '알 수 없는 요청입니다.' } }
     })
+
+    // 승인 메일은 저장이 끝난 뒤 보낸다(저장 재시도 때 메일이 여러 번 가지 않게).
+    // 메일이 실패해도 승인은 그대로 유지하고, 결과만 화면에 알린다.
+    if (b.action === 'approve' && out.status === 200 && b.notify !== false) {
+      out.body.mail = await sendApprovalMail(out.body)
+    }
 
     return res.status(out.status).json(out.body)
   } catch (e) {
