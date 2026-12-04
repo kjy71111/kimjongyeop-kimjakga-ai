@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { SubStepBar, Spin, Toggle, Badge } from '../components/ui'
 import { FileAttach } from '../components/FileAttach'
+import { WebAssist } from '../components/WebAssist'
 import { generateResearch } from '../engine/demo'
-import { aiResearch, isAiReady } from '../engine/ai'
+import { aiResearch, aiExternal, isAiReady, isWebMode, researchTask, type AiTask } from '../engine/ai'
 import { useStore } from '../store'
 import type { ResearchReport } from '../types'
 import { normalizeStats, STAT_BADGE, STAT_HINT } from '../lib/researchStats'
@@ -19,12 +20,20 @@ export function Step2() {
   const [researching, setResearching] = useState(false)
   const [editingTopic, setEditingTopic] = useState(false)
   const [failMsg, setFailMsg] = useState<string | null>(null)
+  const webOn = isWebMode(ai)
+  const [webTask, setWebTask] = useState<AiTask<ResearchReport> | null>(null)
+  const [webOpen, setWebOpen] = useState(false)
   const topic = p.topics.find((t) => t.id === p.selectedTopicId) ?? p.topics[0]
   const attached = materialStats(p.research.attachments)
   const hasMaterial = !!p.research.ownMaterial.trim() || attached.count > 0
 
   async function runResearch() {
     if (!topic || researching) return
+    if (webOn) {
+      setWebTask(researchTask(p, topic))
+      setWebOpen(true)
+      return
+    }
     setResearching(true)
     setFailMsg(null)
     try {
@@ -56,7 +65,7 @@ export function Step2() {
     const counted = cells.filter((c) => c.cell.source === 'material')
     const statLine = counted.length
       ? '내 자료 기준 · ' + counted.map((c) => `${c.label} ${c.cell.value}${c.unit}`).join(' · ')
-      : (r.origin ? r.origin === 'ai' : isAiReady(ai))
+      : (r.origin ? r.origin === 'ai' : aiExternal(ai))
         ? 'AI 추정 리포트 · 실제 검색 수치 없음'
         : '예시 리포트 · 자료 없음(직접 조사 권장)'
     return (
@@ -97,7 +106,7 @@ export function Step2() {
 
         <p className="mt-3 rounded-xl bg-paper-warm px-4 py-3 text-[12px] leading-relaxed text-ink-mute">
           이 앱은 유튜브·논문을 직접 검색하지 않아요. 숫자는 <b>붙여넣거나 첨부한 내 자료</b>에서 센 것만 보여 드려요.
-          {(r.origin ? r.origin === 'ai' : isAiReady(ai))
+          {(r.origin ? r.origin === 'ai' : aiExternal(ai))
             ? ' 아래 인사이트는 AI가 추정한 내용이니, 인용하기 전에 원문을 직접 확인해 주세요.'
             : ' 기본 엔진의 아래 내용은 예시 문장이에요. 댓글·논문을 직접 모아 붙여넣으면 실제 근거로 바뀝니다.'}
         </p>
@@ -280,6 +289,8 @@ export function Step2() {
               <Spin className="h-4 w-4 border-white/40 border-t-white" />
               자료를 모으고 있어요
             </>
+          ) : webOn ? (
+            '자료 조사 프롬프트 만들기'
           ) : (
             '자료 조사 시작'
           )}
@@ -302,6 +313,23 @@ export function Step2() {
       {researching && (
         <p className="mt-3 text-center text-[12px] text-ink-mute">자료를 정리하고 인사이트를 만드는 중이에요.</p>
       )}
+      {webOn && (
+        <p className="mt-2 text-[11.5px] leading-relaxed text-ink-mute">
+          구독 웹 연동 모드예요. 버튼을 누르면 조사 조건과 첨부한 자료가 모두 담긴 프롬프트가 복사되고 AI 웹이 열립니다.
+        </p>
+      )}
+
+      <WebAssist
+        open={webOpen}
+        onClose={() => setWebOpen(false)}
+        task={webTask}
+        jobKey="research"
+        onApply={(report) => {
+          patch({ research: { ...p.research, done: true, report }, subStep: 2 })
+          setWebOpen(false)
+          return '자료 조사 리포트를 반영했어요.'
+        }}
+      />
     </div>
   )
 }

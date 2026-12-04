@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { Spin, Badge } from '../components/ui'
 import { Cover } from '../components/Cover'
+import { WebAssist } from '../components/WebAssist'
 import { generateDetail } from '../engine/demo'
-import { aiDetail, isAiReady } from '../engine/ai'
+import { aiDetail, detailTask, isAiReady, isWebMode, type AiTask } from '../engine/ai'
 import { downloadText, safeName } from '../lib/export'
 import { useStore } from '../store'
 import type { DetailPage } from '../types'
@@ -10,12 +11,20 @@ import type { DetailPage } from '../types'
 export function DetailPageView() {
   const { project: p, patch, goStep, ai, toast } = useStore()
   const [working, setWorking] = useState(false)
+  const webOn = isWebMode(ai)
+  const [webTask, setWebTask] = useState<AiTask<DetailPage> | null>(null)
+  const [webOpen, setWebOpen] = useState(false)
   const topic = p.topics.find((t) => t.id === p.selectedTopicId) ?? p.topics[0]
   const detail = p.detailPage
   const ready = p.chapters.some((c) => c.body.trim())
 
   async function make() {
     if (!topic || working) return
+    if (webOn) {
+      setWebTask(detailTask(p, topic))
+      setWebOpen(true)
+      return
+    }
     setWorking(true)
     try {
       const result = isAiReady(ai) ? await aiDetail(p, topic, ai) : await new Promise<DetailPage>((r) => setTimeout(() => r(generateDetail(p, topic)), 1300))
@@ -89,6 +98,8 @@ export function DetailPageView() {
                 </>
               ) : detail ? (
                 '다시 만들기'
+              ) : webOn ? (
+                '상세페이지 프롬프트 만들기'
               ) : (
                 '상세페이지 만들기'
               )}
@@ -100,6 +111,19 @@ export function DetailPageView() {
             )}
             {detail && <Badge tone="green">생성 완료</Badge>}
           </div>
+
+          <WebAssist
+            open={webOpen}
+            onClose={() => setWebOpen(false)}
+            task={webTask}
+            jobKey="detail"
+            onApply={(result) => {
+              patch({ detailPage: result })
+              setWebOpen(false)
+              toast('상세페이지 문구를 반영했어요.')
+              return '상세페이지 문구를 반영했어요.'
+            }}
+          />
 
           {!detail && !working && (
             <div className="mt-5 rounded-2xl border border-ink-line bg-paper-card p-5">

@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react'
 import { FIELD_GROUPS, fieldsOfGroup, getField, groupOf } from '../data/fields'
 import { generateTopics } from '../engine/demo'
-import { aiTopics, isAiReady } from '../engine/ai'
+import { aiTopics, isAiReady, isWebMode, topicsTask, type AiTask } from '../engine/ai'
 import { SubStepBar, Spin, Toggle, Badge } from '../components/ui'
+import { WebAssist } from '../components/WebAssist'
 import { useSpeech } from '../lib/speech'
 import { useStore } from '../store'
 import type { TopicIdea } from '../types'
@@ -58,6 +59,10 @@ export function Step1() {
   // 후보가 많으면(18·24개) 처음엔 8개만 보여 주고 '더 보기'
   const shownTopics = showAll ? p.topics : p.topics.filter((t, i) => i < 8 || t.id === p.selectedTopicId)
   const [target, setTarget] = useState<'experience' | 'niche'>('experience')
+  const webOn = isWebMode(ai)
+  /** 구독 웹 연동: 이번에 받을 작업(프롬프트) */
+  const [webTask, setWebTask] = useState<AiTask<TopicIdea[]> | null>(null)
+  const [webOpen, setWebOpen] = useState(false)
 
   const speech = useSpeech((text) => {
     if (target === 'experience') patch((prev) => ({ experience: (prev.experience ? prev.experience + ' ' : '') + text }))
@@ -77,6 +82,12 @@ export function Step1() {
     }
     setLoading(true)
     try {
+      if (webOn) {
+        // 구독 웹 연동: 프롬프트를 만들어 패널을 연다(받은 답변을 붙여넣으면 반영)
+        setWebTask(topicsTask(p))
+        setWebOpen(true)
+        return
+      }
       let topics: TopicIdea[]
       if (isAiReady(ai)) {
         topics = await aiTopics(p, ai)
@@ -354,11 +365,18 @@ export function Step1() {
                   <Spin className="h-4 w-4 border-white/40 border-t-white" />
                   후보를 고르고 있어요
                 </>
+              ) : webOn ? (
+                `후보 ${p.topicCount}개 프롬프트 만들기`
               ) : (
                 `후보 ${p.topicCount}개 받기`
               )}
             </button>
           </div>
+          {webOn && (
+            <p className="mt-2 text-[11.5px] leading-relaxed text-ink-mute">
+              구독 웹 연동 모드예요. 버튼을 누르면 지금까지 적은 내용이 모두 담긴 프롬프트가 복사되고 AI 웹이 열립니다. 답변을 붙여넣으면 후보로 채워 드려요.
+            </p>
+          )}
         </>
       )}
 
@@ -493,6 +511,19 @@ export function Step1() {
           <Badge tone="green">TIP</Badge> 이력이 아직 없다면 “없음”도 괜찮아요. 2단계 근거 자료로 보완합니다.
         </p>
       )}
+
+      <WebAssist
+        open={webOpen}
+        onClose={() => setWebOpen(false)}
+        task={webTask}
+        jobKey="topics"
+        onApply={(topics) => {
+          if (!topics.length) return '후보를 찾지 못했어요.'
+          patch({ topics, selectedTopicId: null, subStep: 5 })
+          setWebOpen(false)
+          return `후보 ${topics.length}개를 채웠어요.`
+        }}
+      />
     </div>
   )
 }

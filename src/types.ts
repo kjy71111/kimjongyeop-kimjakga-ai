@@ -283,10 +283,15 @@ export interface BookProject {
   targetChars: TargetChars
 }
 
-export type AiProvider = 'demo' | 'gemini' | 'anthropic' | 'openai'
+export type AiProvider = 'demo' | 'web' | 'gemini' | 'anthropic' | 'openai'
+
+/** 구독 웹 연동에서 쓰는 AI 서비스 */
+export type AiWebTarget = 'claude' | 'chatgpt' | 'gemini'
 
 export interface AiSettings {
   provider: AiProvider
+  /** 구독 웹 연동에서 프롬프트를 복사해 갈 서비스 */
+  webTarget: AiWebTarget
   /** 키 보관: 이 브라우저에 저장(local) / 이번 세션만(session, 탭을 닫으면 사라짐) */
   keyStorage: 'local' | 'session'
   geminiKey: string

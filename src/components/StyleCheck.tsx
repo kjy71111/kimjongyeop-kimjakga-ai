@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react'
 import { Badge, ProgressBar, Spin } from './ui'
+import { WebJobList } from './WebAssist'
 import { useStore } from '../store'
-import { aiStyleCheck, isAiReady, type StyleFix } from '../engine/ai'
+import { aiStyleCheck, isAiReady, isWebMode, styleTask, type StyleFix } from '../engine/ai'
 import { effectiveAuthor } from '../lib/authors'
 import { findAvoidHits, findRepeats } from '../lib/consistency'
 import { countChars } from '../lib/text'
@@ -13,6 +14,7 @@ export function StyleCheck() {
   const { project: p, patch, ai, toast, authors } = useStore()
   const author = useMemo(() => effectiveAuthor(p, authors), [p, authors])
   const aiOn = isAiReady(ai)
+  const webOn = isWebMode(ai)
   const [fixes, setFixes] = useState<Record<string, FixState[]>>({})
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [prog, setProg] = useState<{ done: number; total: number } | null>(null)
@@ -77,7 +79,7 @@ export function StyleCheck() {
         저자 프로필과 어긋난 문장만 골라 고칠 문장을 제안해요(전체를 다시 쓰지 않아요). 장 사이에 반복되는 문장과 피해야 할 표현도 함께 표시해요.
       </p>
       {!author && <p className="mt-2 text-[12px] text-[#8a6520]">‘내 저자 프로필’을 만들면 AI 교정이 켜져요. 반복 문장 검사는 지금도 할 수 있어요.</p>}
-      {author && !aiOn && <p className="mt-2 text-[12px] text-ink-mute">기본 엔진에서는 반복 문장·피할 표현 검사만 해요. AI 키를 연결하면 문장 교정 제안도 받아요.</p>}
+      {author && !aiOn && !webOn && <p className="mt-2 text-[12px] text-ink-mute">기본 엔진에서는 반복 문장·피할 표현 검사만 해요. AI 키를 연결하거나 구독 웹 연동을 고르면 문장 교정 제안도 받아요.</p>}
 
       <button type="button" className="btn-primary mt-3" onClick={run} disabled={!!prog || !written.length}>
         {prog ? (
@@ -95,7 +97,7 @@ export function StyleCheck() {
       {checked && !prog && (
         <div className="mt-5 space-y-5">
           {/* AI 교정 제안 */}
-          {aiOn && author && (
+          {(aiOn || webOn) && author && (
             <div>
               <p className="text-[12.5px] font-bold text-ink-soft">
                 프로필과 어긋난 문장 {Object.values(fixes).flat().length}개 · 남은 것 {openCount}개
@@ -134,6 +136,33 @@ export function StyleCheck() {
           )}
 
           {/* 피해야 할 표현 */}
+          {webOn && author && (
+            <div>
+              <p className="text-[12.5px] font-bold text-ink-soft">구독 웹으로 문장 교정 받기</p>
+              <p className="mb-2 mt-1 text-[11.5px] leading-relaxed text-ink-mute">
+                장마다 프롬프트를 복사해 교정안을 받아오면, 아래 ‘적용’ 버튼으로 원문에서 그 문장만 바꿀 수 있어요.
+              </p>
+              <WebJobList
+                jobs={written.map((c, i) => ({
+                  id: c.id,
+                  label: label(c.id) || `장 ${i + 1}`,
+                  title: c.title,
+                  task: styleTask(p, c),
+                  done: fixes[c.id] ? `제안 ${fixes[c.id].length}개` : undefined,
+                  onApply: (list: StyleFix[]) => {
+                    setFixes((prev) => ({ ...prev, [c.id]: list.map((f) => ({ ...f, status: 'open' as const })) }))
+                    setErrors((prev) => {
+                      const n = { ...prev }
+                      delete n[c.id]
+                      return n
+                    })
+                    return list.length ? `문장 ${list.length}개를 제안받았어요. 아래에서 골라 적용하세요.` : '어긋난 문장을 찾지 못했어요(원문 그대로 찾을 수 있는 문장만 보여 줍니다).'
+                  },
+                }))}
+              />
+            </div>
+          )}
+
           <div>
             <p className="text-[12.5px] font-bold text-ink-soft">피해야 할 표현 {avoidHits.reduce((n, h) => n + h.count, 0)}회</p>
             {avoidHits.length === 0 ? (

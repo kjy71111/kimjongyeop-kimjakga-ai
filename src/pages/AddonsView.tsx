@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { Spin, Badge } from '../components/ui'
+import { WebAssist } from '../components/WebAssist'
 import { generateAddons } from '../engine/demo'
-import { aiAddons, isAiReady } from '../engine/ai'
+import { addonsTask, aiAddons, isAiReady, isWebMode, type AiTask } from '../engine/ai'
 import { downloadText, safeName } from '../lib/export'
 import { useStore } from '../store'
 import type { AddonBundle } from '../types'
@@ -15,12 +16,20 @@ const KIND_TONE: Record<string, 'red' | 'green' | 'navy' | 'gold' | 'gray'> = {
 export function AddonsView() {
   const { project: p, patch, goStep, ai, toast } = useStore()
   const [working, setWorking] = useState(false)
+  const webOn = isWebMode(ai)
+  const [webTask, setWebTask] = useState<AiTask<AddonBundle> | null>(null)
+  const [webOpen, setWebOpen] = useState(false)
   const topic = p.topics.find((t) => t.id === p.selectedTopicId) ?? p.topics[0]
   const addons = p.addons
   const ready = p.chapters.some((c) => c.body.trim())
 
   async function make() {
     if (!topic || working) return
+    if (webOn) {
+      setWebTask(addonsTask(p, topic))
+      setWebOpen(true)
+      return
+    }
     setWorking(true)
     try {
       const result = isAiReady(ai) ? await aiAddons(p, topic, ai) : await new Promise<AddonBundle>((r) => setTimeout(() => r(generateAddons(p, topic)), 1200))
@@ -82,6 +91,8 @@ export function AddonsView() {
               </>
             ) : addons ? (
               '다시 기획하기'
+            ) : webOn ? (
+              '추가 상품 프롬프트 만들기'
             ) : (
               '추가 상품 기획하기'
             )}
@@ -94,6 +105,19 @@ export function AddonsView() {
           {addons && <Badge tone="green">기획 완료</Badge>}
         </div>
       )}
+
+      <WebAssist
+        open={webOpen}
+        onClose={() => setWebOpen(false)}
+        task={webTask}
+        jobKey="addons"
+        onApply={(result) => {
+          patch({ addons: result })
+          setWebOpen(false)
+          toast('추가 상품 기획을 반영했어요.')
+          return '추가 상품 기획을 반영했어요.'
+        }}
+      />
 
       {addons && (
         <>

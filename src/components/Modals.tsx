@@ -2,15 +2,24 @@ import { useState } from 'react'
 import { Modal, Spin, Badge } from './ui'
 import { defaultAi } from '../store'
 import { aiTest, isAiReady } from '../engine/ai'
-import type { AiProvider, AiSettings, BookProject } from '../types'
+import { WEB_TARGETS } from '../lib/webAssist'
+import type { AiProvider, AiSettings, AiWebTarget, BookProject } from '../types'
 import { STEP_NAMES } from './StepPanel'
 
 const PROVIDERS: { id: AiProvider; label: string; hint: string; url: string }[] = [
   { id: 'demo', label: '기본 엔진', hint: 'API 키 없이 바로 사용', url: '' },
+  { id: 'web', label: '구독 웹 연동', hint: 'Claude·ChatGPT·Gemini 구독', url: '' },
   { id: 'gemini', label: 'Gemini', hint: 'Google AI Studio 키', url: 'aistudio.google.com' },
   { id: 'anthropic', label: 'Claude', hint: 'console.anthropic.com 키', url: 'console.anthropic.com' },
   { id: 'openai', label: 'OpenAI', hint: 'platform.openai.com 키', url: 'platform.openai.com' },
 ]
+
+const WEB_SERVICES: { id: AiWebTarget; label: string; note: string; url: string }[] = WEB_TARGETS.map((t) => ({
+  id: t.id,
+  label: t.label,
+  note: t.note,
+  url: t.url.replace(/^https:\/\//, '').replace(/\/$/, ''),
+}))
 
 export function AiModal({ open, onClose, ai, setAi }: { open: boolean; onClose: () => void; ai: AiSettings; setAi: (a: AiSettings) => void }) {
   const [draft, setDraft] = useState<AiSettings>(ai)
@@ -63,7 +72,7 @@ export function AiModal({ open, onClose, ai, setAi }: { open: boolean; onClose: 
         </div>
       }
     >
-      <div className="grid grid-cols-4 gap-1.5 rounded-xl border border-ink-line bg-paper-card p-1.5">
+      <div className="grid grid-cols-3 gap-1.5 rounded-xl border border-ink-line bg-paper-card p-1.5 sm:grid-cols-5">
         {PROVIDERS.map((p) => {
           const active = draft.provider === p.id
           return (
@@ -78,6 +87,43 @@ export function AiModal({ open, onClose, ai, setAi }: { open: boolean; onClose: 
           )
         })}
       </div>
+
+      {draft.provider === 'web' && (
+        <div className="mt-4 space-y-3">
+          <div className="rounded-xl bg-paper-warm px-4 py-3 text-[12.5px] leading-relaxed text-ink-soft">
+            이미 쓰고 있는 <b className="text-ink">월 구독(Claude·ChatGPT·Gemini)</b>의 웹 화면을 그대로 씁니다. API 키가 필요 없고, 따로 쓰는 만큼 요금이 나가지 않아요.
+            <br />
+            <span className="text-ink-mute">
+              대신 단계마다 ① 프롬프트 복사 → ② AI 웹에서 답 받기 → ③ 답변 붙여넣기로 진행합니다. 앱이 지금 단계의 지시문(저자 프로필·법률 규칙·첨부 자료·앞 단계 문맥)을 모두 조립해 드려요.
+            </span>
+          </div>
+          <div>
+            <p className="label">쓰는 서비스</p>
+            <div className="grid grid-cols-3 gap-1.5 rounded-xl border border-ink-line bg-paper-card p-1.5">
+              {WEB_SERVICES.map((w) => {
+                const active = draft.webTarget === w.id
+                return (
+                  <button
+                    key={w.id}
+                    type="button"
+                    onClick={() => set({ webTarget: w.id })}
+                    className={`rounded-lg px-1 py-2 text-center transition ${active ? 'bg-gold-soft ring-1 ring-gold/30' : 'hover:bg-paper'}`}
+                  >
+                    <span className={`block text-[12.5px] font-bold ${active ? 'text-gold-deep' : 'text-ink-soft'}`}>{w.label}</span>
+                    <span className="mt-0.5 block text-[10.5px] leading-tight text-ink-mute">{w.note}</span>
+                  </button>
+                )
+              })}
+            </div>
+            <p className="mt-1.5 text-[11.5px] leading-relaxed text-ink-mute">
+              로그인 주소: {WEB_SERVICES.find((w) => w.id === draft.webTarget)?.url}
+            </p>
+          </div>
+          <p className="rounded-lg bg-paper px-3 py-2 text-[11.5px] leading-relaxed text-ink-mute">
+            어느 서비스를 골라도 앱이 드리는 지시문과 결과 처리 방식은 같습니다. 품질이 가장 좋은 것으로 고르시면 돼요. (긴 원고는 Claude·Gemini 쪽이 안정적입니다)
+          </p>
+        </div>
+      )}
 
       {draft.provider === 'demo' && (
         <div className="mt-4 rounded-xl bg-paper-warm px-4 py-4 text-[12.5px] leading-relaxed text-ink-soft">
@@ -165,7 +211,7 @@ export function AiModal({ open, onClose, ai, setAi }: { open: boolean; onClose: 
         </div>
       )}
 
-      {draft.provider !== 'demo' && (
+      {draft.provider !== 'demo' && draft.provider !== 'web' && (
         <div className="mt-4 flex items-center gap-2">
           <button type="button" className="btn-ghost py-2 text-[12.5px]" onClick={test} disabled={testing || !isAiReady(draft)}>
             {testing ? <Spin className="h-3.5 w-3.5" /> : null}
@@ -175,7 +221,7 @@ export function AiModal({ open, onClose, ai, setAi }: { open: boolean; onClose: 
         </div>
       )}
 
-      {draft.provider !== 'demo' && (
+      {draft.provider !== 'demo' && draft.provider !== 'web' && (
         <div className="mt-5">
           <p className="mb-2 text-[12.5px] font-semibold text-ink-soft">키 보관 방법</p>
           <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-ink-line bg-paper-card p-1.5">
@@ -205,7 +251,10 @@ export function AiModal({ open, onClose, ai, setAi }: { open: boolean; onClose: 
       )}
 
       <div className="mt-5 rounded-xl border border-ink-line bg-paper px-4 py-3 text-[11.5px] leading-relaxed text-ink-mute">
-        <Badge tone="gray">보안</Badge> 키는 저희 서버로 보내지 않아요. 원고 생성 요청은 브라우저에서 해당 AI 서비스(Google·Anthropic·OpenAI)로 바로 전송됩니다.
+        <Badge tone="gray">보안</Badge>{' '}
+        {draft.provider === 'web'
+          ? '이 모드에서는 키도, 원고도 저희 서버로 보내지 않아요. 프롬프트와 답변은 브라우저와 구독 중인 AI 웹 사이에서만 오갑니다.'
+          : '키는 저희 서버로 보내지 않아요. 원고 생성 요청은 브라우저에서 해당 AI 서비스(Google·Anthropic·OpenAI)로 바로 전송됩니다.'}
       </div>
     </Modal>
   )

@@ -69,6 +69,7 @@ export function normalizeProject(raw: Partial<BookProject>): BookProject {
 
 export const defaultAi = (): AiSettings => ({
   provider: 'demo',
+  webTarget: 'claude',
   keyStorage: 'local',
   geminiKey: '',
   geminiModel: 'gemini-2.5-flash',

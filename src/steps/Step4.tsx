@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ProgressBar, Spin, Badge, Markdown } from '../components/ui'
 import { FileAttach } from '../components/FileAttach'
+import { WebAssist, WebJobList } from '../components/WebAssist'
 import { generateBrief, writeChapter } from '../engine/demo'
-import { aiBriefs, aiWriteChapter, isAiReady, type SectionProgress } from '../engine/ai'
+import { aiBriefs, aiWriteChapter, briefsTask, chapterTask, isAiReady, isWebMode, type AiTask, type SectionProgress } from '../engine/ai'
 import { effectiveAuthor, toList } from '../lib/authors'
 import { countChars } from '../lib/text'
 import { materialStats } from '../lib/material'
@@ -39,6 +40,9 @@ export function Step4() {
   const [section, setSection] = useState<SectionProgress | null>(null)
   const [briefing, setBriefing] = useState(false)
   const [briefFail, setBriefFail] = useState<string | null>(null)
+  const webOn = isWebMode(ai)
+  const [webTask, setWebTask] = useState<AiTask<Record<string, string[]>> | null>(null)
+  const [webOpen, setWebOpen] = useState(false)
   /** 편집 중인 개요 원문(줄바꿈 유지). 포커스를 벗어날 때 목록으로 저장한다. */
   const [briefDraft, setBriefDraft] = useState<Record<string, string>>({})
   const stopRef = useRef(false)
@@ -55,7 +59,7 @@ export function Step4() {
   }, [])
 
   useEffect(() => {
-    if (sub === 2 && !startRef.current) {
+    if (sub === 2 && !webOn && !startRef.current) {
       startRef.current = true
       runWriting(p.writeMode === 'one' ? 2 : p.chapters.length)
     }
@@ -159,6 +163,11 @@ export function Step4() {
     if (briefing) return
     const targets = p.chapters.filter((c) => !c.briefConfirmed)
     if (!targets.length) return
+    if (webOn && !useDemo) {
+      setWebTask(briefsTask(p, targets))
+      setWebOpen(true)
+      return
+    }
     setBriefing(true)
     setBriefFail(null)
     try {
@@ -193,7 +202,8 @@ export function Step4() {
 
   useEffect(() => {
     // 개요 화면에 처음 들어왔고 개요가 하나도 없으면 바로 만든다
-    if (sub === 7 && !p.chapters.some((c) => c.brief?.length) && !briefing) makeBriefs()
+    // (구독 웹 연동 모드에서는 사용자가 버튼을 누를 때 만든다)
+    if (sub === 7 && !webOn && !p.chapters.some((c) => c.brief?.length) && !briefing) makeBriefs()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sub])
 
@@ -220,31 +230,37 @@ export function Step4() {
         <Bars sub={1} />
 
         <h1 className="h1">초고 집필을 시작해요</h1>
-        <p className="mt-2 text-[14px] leading-relaxed text-ink-mute">먼저 한 장만 써 보고 말투를 확인할 수도 있어요.</p>
-
-        <div className="mt-5 rounded-2xl border border-ink-line bg-paper-card p-1.5">
-          <div className="grid grid-cols-2 gap-1">
-            {[
-              { id: 'one' as const, label: '한 장 먼저', desc: '프롤로그와 1장만 먼저 써요 · 3~5분' },
-              { id: 'all' as const, label: '전부 쓰기', desc: `프롤로그부터 마지막 장까지 써요 · 장당 1~2분` },
-            ].map((m) => {
-              const active = p.writeMode === m.id
-              return (
-                <button
-                  key={m.id}
-                  type="button"
-                  onClick={() => patch({ writeMode: m.id })}
-                  className={`rounded-xl px-3 py-3 text-center transition ${active ? 'bg-gold-soft ring-1 ring-gold/30' : 'hover:bg-paper'}`}
-                >
-                  <span className={`block text-[14px] font-bold ${active ? 'text-gold-deep' : 'text-ink-mute'}`}>{m.label}</span>
-                </button>
-              )
-            })}
-          </div>
-        </div>
-        <p className="mt-2 text-[11.5px] text-ink-mute">
-          {p.writeMode === 'one' ? '프롤로그와 1장만 먼저 써요 · 3~5분' : `프롤로그부터 마지막 장까지 써요 · 장당 1~2분`}
+        <p className="mt-2 text-[14px] leading-relaxed text-ink-mute">
+          {webOn ? '구독 웹 연동 모드예요. 장별 개요를 먼저 확정한 뒤, 장마다 프롬프트를 복사해 본문을 받아 넣습니다.' : '먼저 한 장만 써 보고 말투를 확인할 수도 있어요.'}
         </p>
+
+        {!webOn && (
+          <>
+            <div className="mt-5 rounded-2xl border border-ink-line bg-paper-card p-1.5">
+              <div className="grid grid-cols-2 gap-1">
+                {[
+                  { id: 'one' as const, label: '한 장 먼저', desc: '프롤로그와 1장만 먼저 써요 · 3~5분' },
+                  { id: 'all' as const, label: '전부 쓰기', desc: `프롤로그부터 마지막 장까지 써요 · 장당 1~2분` },
+                ].map((m) => {
+                  const active = p.writeMode === m.id
+                  return (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() => patch({ writeMode: m.id })}
+                      className={`rounded-xl px-3 py-3 text-center transition ${active ? 'bg-gold-soft ring-1 ring-gold/30' : 'hover:bg-paper'}`}
+                    >
+                      <span className={`block text-[14px] font-bold ${active ? 'text-gold-deep' : 'text-ink-mute'}`}>{m.label}</span>
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+            <p className="mt-2 text-[11.5px] text-ink-mute">
+              {p.writeMode === 'one' ? '프롤로그와 1장만 먼저 써요 · 3~5분' : `프롤로그부터 마지막 장까지 써요 · 장당 1~2분`}
+            </p>
+          </>
+        )}
 
         <p className="mb-2 mt-6 text-[13px] font-semibold text-ink-soft">장별 목표 분량</p>
         <div className="grid grid-cols-3 gap-2 rounded-2xl border border-ink-line bg-paper-card p-1.5">
@@ -260,7 +276,11 @@ export function Step4() {
           ))}
         </div>
         <p className="mt-2 text-[11.5px] text-ink-mute">
-          {aiOn ? '절마다 나눠 써서 이어 붙여요. 장이 길수록 시간이 더 걸려요.' : '기본 엔진은 예시 문장이라 목표 분량보다 짧게 나와요.'}
+          {webOn
+            ? '프롬프트에 장별 목표 분량이 함께 적혀 나갑니다. 웹에서 받은 글이 더 길거나 짧아도 그대로 들어가요.'
+            : aiOn
+              ? '절마다 나눠 써서 이어 붙여요. 장이 길수록 시간이 더 걸려요.'
+              : '기본 엔진은 예시 문장이라 목표 분량보다 짧게 나와요.'}
         </p>
 
         <p className="mb-2 mt-6 text-[13px] font-semibold text-ink-soft">저자 프로필</p>
@@ -382,6 +402,8 @@ export function Step4() {
               <>
                 <Spin className="h-4 w-4" /> 개요 만드는 중
               </>
+            ) : webOn ? (
+              '📋 확정 안 한 장 개요 프롬프트 만들기'
             ) : (
               '확정 안 한 장 개요 다시 만들기'
             )}
@@ -462,6 +484,76 @@ export function Step4() {
           >
             {allConfirmed ? '확정한 개요로 본문 쓰기' : `개요를 확정해 주세요 (${needBrief.filter((c) => c.briefConfirmed).length}/${needBrief.length})`}
           </button>
+        </div>
+
+        <WebAssist
+          open={webOpen}
+          onClose={() => setWebOpen(false)}
+          task={webTask}
+          jobKey="briefs"
+          onApply={(map) => {
+            const ids = Object.keys(map)
+            if (!ids.length) return '개요를 찾지 못했어요.'
+            patch((prev) => ({
+              chapters: prev.chapters.map((c) => (map[c.id]?.length ? { ...c, brief: map[c.id], briefConfirmed: true } : c)),
+            }))
+            setWebOpen(false)
+            return `${ids.length}장의 개요를 채우고 확정 표시했어요. 고칠 장은 아래 칸에서 고친 뒤 ‘확정’을 다시 눌러 주세요.`
+          }}
+        />
+      </div>
+    )
+  }
+
+  /* ---------------- 2/6 (구독 웹 연동: 장별로 받아 넣기) ---------------- */
+  if (sub === 2 && webOn) {
+    const written = p.chapters.filter((c) => c.body.trim()).length
+    const jobs = p.chapters.map((c, i) => ({
+      id: c.id,
+      label: chapLabel(p.chapters, c, i),
+      title: c.title,
+      task: chapterTask(p, c),
+      done: c.body.trim() ? `${c.words.toLocaleString('ko-KR')}자` : undefined,
+      onApply: (body: string) => {
+        applyDelta(c.id, { body, words: countChars(body), gen: 'ai' as const, error: undefined, truncated: false })
+        return '본문을 넣었어요. 다음 장으로 이어가세요.'
+      },
+    }))
+    return (
+      <div className="mx-auto w-full max-w-[760px]">
+        <div className="mb-3 flex items-center gap-2 text-[12px] text-ink-mute">
+          <span className="font-semibold text-ink-soft">4단계 초고 집필</span>
+          <span>·</span>
+          <span>웹에서 장별로 받기</span>
+        </div>
+        <Bars sub={2} />
+
+        <h1 className="h1">장마다 프롬프트를 복사해 받아 넣어요</h1>
+        <p className="mt-2 text-[14px] leading-relaxed text-ink-mute">
+          구독 웹 연동 모드예요. 장 하나에 프롬프트 한 번 · 붙여넣기 한 번이면 본문이 들어갑니다. 장별 개요와 앞 장 요약이 함께 들어가서 같은 이야기가 반복되지 않아요.
+        </p>
+        <div className="mt-4">
+          <ProgressBar value={written} total={p.chapters.length} />
+          <p className="mt-1.5 text-[11.5px] text-ink-mute">
+            {written}/{p.chapters.length}장 반영됨
+          </p>
+        </div>
+
+        <div className="mt-4">
+          <WebJobList
+            jobs={jobs}
+            intro="남은 장부터 하나씩 하면 돼요. 적용하면 다음 장 버튼이 나옵니다."
+            footer={
+              <div className="flex items-center gap-3">
+                <button type="button" className="btn-ghost shrink-0" onClick={() => patch({ subStep: 7 })}>
+                  개요로
+                </button>
+                <button type="button" className="btn-primary flex-1" onClick={() => patch({ subStep: 4 })} disabled={!written}>
+                  쓴 원고 보기
+                </button>
+              </div>
+            }
+          />
         </div>
       </div>
     )
@@ -649,6 +741,17 @@ export function Step4() {
             </p>
             <button type="button" className="btn-primary mt-3 w-full sm:w-auto" disabled={!!busyId} onClick={retryAllFailed}>
               {busyId ? '다시 쓰는 중…' : '실패한 장 모두 다시 쓰기'}
+            </button>
+          </div>
+        )}
+
+        {webOn && p.chapters.some((c) => !c.body.trim()) && (
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-gold-line bg-gold-tint/50 px-4 py-3">
+            <p className="text-[12.5px] leading-relaxed text-ink-soft">
+              아직 비어 있는 장이 {p.chapters.filter((c) => !c.body.trim()).length}개 있어요. 웹에서 받아 넣으면 여기에 바로 보입니다.
+            </p>
+            <button type="button" className="btn-primary shrink-0 py-2 text-[12.5px]" onClick={() => patch({ subStep: 2 })}>
+              빈 장 웹에서 받기
             </button>
           </div>
         )}

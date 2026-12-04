@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { Spin, Toggle, Markdown, Badge, ProgressBar } from '../components/ui'
+import { WebJobList } from '../components/WebAssist'
 import { polishChapters, generateOutline } from '../engine/demo'
-import { aiPolishChapter, isAiReady } from '../engine/ai'
+import { aiPolishChapter, isAiReady, isWebMode, polishTask } from '../engine/ai'
 import { countChars } from '../lib/text'
 import { useStore } from '../store'
 import { StyleCheck } from '../components/StyleCheck'
@@ -20,6 +21,10 @@ export function Step5() {
   /** 장 id → 실패 이유. 실패한 장은 원문을 그대로 둔다. */
   const [failed, setFailed] = useState<Record<string, string>>({})
   const [previewId, setPreviewId] = useState<string>(p.chapters[1]?.id ?? p.chapters[0]?.id ?? '')
+  const webOn = isWebMode(ai)
+  const [webListOpen, setWebListOpen] = useState(false)
+  /** 구독 웹 연동에서 다듬은 장 (장 id → 적용 문구) */
+  const [webDone, setWebDone] = useState<Record<string, string>>({})
   const after = p.chapters.reduce((s, c) => s + c.words, 0)
   const preview = p.chapters.find((c) => c.id === previewId) ?? p.chapters[0]
 
@@ -29,6 +34,10 @@ export function Step5() {
    */
   async function apply(onlyIds?: string[]) {
     if (working) return
+    if (webOn) {
+      setWebListOpen(true)
+      return
+    }
     setWorking(true)
     try {
       if (!isAiReady(ai)) {
@@ -126,6 +135,8 @@ export function Step5() {
               <Spin className="h-4 w-4 border-white/40 border-t-white" />
               다듬는 중이에요
             </>
+          ) : webOn ? (
+            '📋 웹에서 장별로 다듬기'
           ) : (
             '다듬기 적용'
           )}
@@ -136,6 +147,48 @@ export function Step5() {
           </span>
         )}
       </div>
+
+      {webOn && (
+        <div className="mt-4">
+          <p className="text-[12px] leading-relaxed text-ink-mute">
+            구독 웹 연동 모드예요. 장마다 프롬프트를 복사해 다듬은 본문을 받아 넣습니다. 원본은 ‘프롬프트 미리보기’ 안에 들어 있어서, 마음에 안 들면 4단계에서 다시 고치면 돼요.
+          </p>
+          {webListOpen ? (
+            <div className="mt-3">
+              <WebJobList
+                jobs={p.chapters
+                  .filter((c) => c.body.trim())
+                  .map((c, i) => ({
+                    id: c.id,
+                    label: c.kind === 'prologue' ? '프롤로그' : c.kind === 'epilogue' ? '에필로그' : `PART ${i + 1}`,
+                    title: c.title,
+                    task: polishTask(p, c),
+                    done: webDone[c.id],
+                    onApply: (body: string) => {
+                      const before = countChars(c.body)
+                      const afterChars = countChars(body)
+                      patch((prev) => ({
+                        chapters: prev.chapters.map((x) => (x.id === c.id ? { ...x, body, words: afterChars } : x)),
+                        polish: { ...prev.polish, appliedAt: Date.now() },
+                      }))
+                      const note = `${afterChars.toLocaleString('ko-KR')}자로 다듬었어요.`
+                      setWebDone((d) => ({ ...d, [c.id]: note }))
+                      return afterChars < before * 0.5 ? `${note} 분량이 절반보다 많이 줄었으니 한 번 확인해 보세요.` : note
+                    },
+                  }))}
+                intro="다듬을 장이 없으면 4단계에서 초고를 먼저 써 주세요."
+              />
+              <button type="button" className="btn-quiet mt-3 w-full" onClick={() => setWebListOpen(false)}>
+                목록 접기
+              </button>
+            </div>
+          ) : (
+            <button type="button" className="btn-ghost mt-2 w-full" onClick={() => setWebListOpen(true)} disabled={!p.chapters.some((c) => c.body.trim())}>
+              장별 다듬기 목록 펼치기
+            </button>
+          )}
+        </div>
+      )}
 
       {progress && (
         <div className="mt-4 rounded-2xl border border-ink-line bg-paper-card p-4">

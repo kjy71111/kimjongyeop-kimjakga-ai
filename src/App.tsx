@@ -28,7 +28,7 @@ function Shell() {
   const [libOpen, setLibOpen] = useState(false)
   const [drawer, setDrawer] = useState(false)
 
-  const aiLabel = ai.provider === 'demo' ? '기본 엔진으로 쓰는 중' : `${ai.provider === 'gemini' ? 'Gemini' : ai.provider === 'anthropic' ? 'Claude' : 'OpenAI'}로 쓰는 중`
+  const aiLabel = ai.provider === 'demo' ? '기본 엔진으로 쓰는 중' : ai.provider === 'web' ? `${ai.webTarget === 'chatgpt' ? 'ChatGPT' : ai.webTarget === 'gemini' ? 'Gemini' : 'Claude'} 웹 연동으로 쓰는 중` : `${ai.provider === 'gemini' ? 'Gemini' : ai.provider === 'anthropic' ? 'Claude' : 'OpenAI'}로 쓰는 중`
 
   function jump(step: number, sub: number) {
     if (step > 1 && project.topics.length === 0) {

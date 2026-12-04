@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { SubStepBar, Spin, Badge } from '../components/ui'
+import { WebAssist } from '../components/WebAssist'
 import { applyOutlineCommand, generateOutline, interviewQuestions } from '../engine/demo'
-import { aiOutline, isAiReady } from '../engine/ai'
+import { aiOutline, isAiReady, isWebMode, outlineTask, type AiTask } from '../engine/ai'
 import { useSpeech } from '../lib/speech'
 import { materialStats } from '../lib/material'
 import { useStore } from '../store'
@@ -24,6 +25,9 @@ export function Step3() {
   const [command, setCommand] = useState('')
   const [commandMsg, setCommandMsg] = useState('')
   const ranRef = useRef(false)
+  const webOn = isWebMode(ai)
+  const [webTask, setWebTask] = useState<AiTask<Chapter[]> | null>(null)
+  const [webOpen, setWebOpen] = useState(false)
 
   const questions = useMemo(() => interviewQuestions(p), [p])
   const speech = useSpeech((text) => setAnswer((prev) => (prev ? prev + ' ' : '') + text))
@@ -36,7 +40,8 @@ export function Step3() {
   }, [sub, questions, p.interview, patch])
 
   useEffect(() => {
-    if (sub === 3 && !building && !ranRef.current) {
+    // 구독 웹 연동 모드에서는 자동으로 만들지 않는다(프롬프트 화면에서 사용자가 누른다)
+    if (sub === 3 && !webOn && !building && !ranRef.current) {
       ranRef.current = true
       build()
     }
@@ -45,18 +50,25 @@ export function Step3() {
   }, [sub])
 
   async function build() {
+    const topic = p.topics.find((t) => t.id === p.selectedTopicId) ?? p.topics[0]
+    if (!topic) {
+      toast('주제가 없어요. 1단계로 돌아가 주세요.')
+      return
+    }
+    if (webOn) {
+      setWebTask(outlineTask(p, topic))
+      setWebOpen(true)
+      return
+    }
     setBuilding(true)
     try {
-      const topic = p.topics.find((t) => t.id === p.selectedTopicId) ?? p.topics[0]
-      if (!topic) throw new Error('주제가 없어요. 1단계로 돌아가 주세요.')
       const chapters = isAiReady(ai) ? await aiOutline(p, topic, ai) : await new Promise<Chapter[]>((r) => setTimeout(() => r(generateOutline(p, topic)), 1800))
       patch({ chapters, outlineConfirmed: false })
       setTimeout(() => patch({ subStep: 4 }), 350)
     } catch (e) {
       const msg = e instanceof Error ? e.message : '목차를 만들지 못했어요.'
       toast(`${msg} 기본 엔진 결과로 채웠어요.`)
-      const topic = p.topics.find((t) => t.id === p.selectedTopicId) ?? p.topics[0]
-      if (topic) patch({ chapters: generateOutline(p, topic), outlineConfirmed: false })
+      patch({ chapters: generateOutline(p, topic), outlineConfirmed: false })
       setTimeout(() => patch({ subStep: 4 }), 350)
     } finally {
       setBuilding(false)
@@ -227,18 +239,64 @@ export function Step3() {
           <p className="eyebrow">3단계 · 목차 설계</p>
         </div>
         <SubStepBar total={4} current={3} />
-        <div className="flex items-start gap-3">
-          <Spin className="mt-1.5 h-6 w-6" />
-          <div>
-            <h1 className="h1">목차를 설계하고 있어요</h1>
-            <p className="mt-1 text-[13px] text-ink-mute">30초~1분쯤 걸려요</p>
-          </div>
-        </div>
-        <div className="mt-6 space-y-2.5">
-          {[0, 1, 2, 3, 4, 5].map((i) => (
-            <div key={i} className="skeleton h-[62px] rounded-xl" style={{ animationDelay: `${i * 90}ms` }} />
-          ))}
-        </div>
+        {webOn ? (
+          <>
+            <h1 className="h1">목차 프롬프트를 만들어요</h1>
+            <p className="mt-2 text-[14px] leading-relaxed text-ink-mute">
+              구독 중인 AI 웹에 붙여넣을 지시문을 만들어 드려요. 2단계 인사이트·인터뷰 답변·첨부 자료까지 모두 들어갑니다.
+            </p>
+            <div className="mt-5 rounded-2xl border border-gold-line bg-gold-tint/50 px-5 py-5">
+              <p className="text-[13px] font-bold text-ink">받은 답변은 목차로 바로 채워져요</p>
+              <p className="mt-1 text-[12px] leading-relaxed text-ink-soft">
+                프롤로그 + PART 5개 + 에필로그와 각 장의 절 구성이 담긴 JSON을 받아옵니다. 앱이 그대로 목차 카드로 바꿔 줍니다.
+              </p>
+              <button type="button" className="btn-primary mt-4 w-full py-3 text-[13.5px]" onClick={() => build()}>
+                📋 목차 프롬프트 만들기
+              </button>
+            </div>
+            <button
+              type="button"
+              className="btn-quiet mt-3 w-full"
+              onClick={() => {
+                const topic = p.topics.find((t) => t.id === p.selectedTopicId) ?? p.topics[0]
+                if (!topic) return
+                patch({ chapters: generateOutline(p, topic), outlineConfirmed: false, subStep: 4 })
+                toast('기본 엔진 목차로 채웠어요.')
+              }}
+            >
+              기본 엔진 목차로 그냥 채우기
+            </button>
+          </>
+        ) : (
+          <>
+            <div className="flex items-start gap-3">
+              <Spin className="mt-1.5 h-6 w-6" />
+              <div>
+                <h1 className="h1">목차를 설계하고 있어요</h1>
+                <p className="mt-1 text-[13px] text-ink-mute">30초~1분쯤 걸려요</p>
+              </div>
+            </div>
+            <div className="mt-6 space-y-2.5">
+              {[0, 1, 2, 3, 4, 5].map((i) => (
+                <div key={i} className="skeleton h-[62px] rounded-xl" style={{ animationDelay: `${i * 90}ms` }} />
+              ))}
+            </div>
+          </>
+        )}
+
+        <WebAssist
+          open={webOpen}
+          onClose={() => setWebOpen(false)}
+          task={webTask}
+          jobKey="outline"
+          onApply={(chapters) => {
+            if (!chapters.length) return '목차를 찾지 못했어요.'
+            patch({ chapters, outlineConfirmed: false })
+            setWebOpen(false)
+            setTimeout(() => patch({ subStep: 4 }), 350)
+            return `목차 ${chapters.length}장을 채웠어요.`
+          }}
+        />
       </div>
     )
   }
