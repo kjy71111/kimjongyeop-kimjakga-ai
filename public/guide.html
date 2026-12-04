@@ -1,0 +1,768 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>김작가 AI 전자책 생성기 · 사용설명서</title>
+<meta name="description" content="김작가 AI 전자책 생성기 사용설명서 — 사용 신청과 전용 코드부터 AI 연결 세 가지 방식, 8단계 집필, 표지·조판, 출간 파일까지 화면 그림과 함께 설명합니다. PDF로도 내려받을 수 있습니다." />
+<meta name="theme-color" content="#0E1830" />
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&family=Noto+Serif+KR:wght@400;500;700&family=Gowun+Batang:wght@400;700&display=swap" rel="stylesheet" />
+<style>
+:root{--paper:#F6F3EC;--card:#FBF8F1;--warm:#EFEAE0;--ink:#14213D;--soft:#26324A;--mute:#5B6476;--line:#E2DCCF;--navy:#0E1830;--gold:#9A7742;--goldline:#C9A96E;--tint:#F8F2E6;--red:#DC2626}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--paper);color:var(--ink)}
+body{font-family:'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif;font-size:14.5px;line-height:1.7;word-break:keep-all;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+img{max-width:100%}
+.serif{font-family:'Noto Serif KR','Gowun Batang',serif}
+/* 상단 바 */
+.top{position:sticky;top:0;z-index:30;background:rgba(246,243,236,.95);border-bottom:1px solid var(--line);backdrop-filter:blur(8px)}
+.top .in{display:flex;align-items:center;gap:12px;height:58px;max-width:1200px;margin:0 auto;padding:0 20px}
+.brand{display:flex;align-items:center;gap:9px;font-family:'Noto Serif KR',serif;font-weight:700;font-size:15px;color:var(--navy);text-decoration:none}
+.mark{width:26px;height:26px;border:1.5px solid var(--goldline);border-radius:6px;display:grid;place-items:center;font-size:12px;color:var(--gold);background:var(--tint)}
+.top nav{margin-left:auto;display:flex;align-items:center;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.top nav a{font-size:12.5px;color:var(--soft);text-decoration:none;padding:6px 8px;border-radius:6px;white-space:nowrap}
+.top nav a:hover{background:var(--warm)}
+.top .cta{margin-left:4px;background:var(--navy);color:#fff;padding:8px 13px;border-radius:8px;font-size:12.5px;font-weight:700;text-decoration:none}
+.top .cta.gold{background:var(--goldline);color:#20180c}
+@media(max-width:860px){.top nav a.hide{display:none}}
+/* 히어로 */
+.hero{max-width:1200px;margin:22px auto 0;padding:0 20px}
+.hero .box{position:relative;overflow:hidden;background:var(--navy);color:var(--paper);border-radius:18px;padding:34px 30px 28px}
+.hero .box:before,.hero .box:after{content:"";position:absolute;width:34px;height:34px;border:1px solid rgba(201,169,110,.5)}
+.hero .box:before{left:14px;top:14px;border-right:0;border-bottom:0}
+.hero .box:after{right:14px;bottom:14px;border-left:0;border-top:0}
+.kicker{font-size:11.5px;letter-spacing:.22em;color:var(--goldline);font-weight:700;margin:0}
+.hero h1{font-family:'Noto Serif KR',serif;font-size:31px;line-height:1.34;margin:12px 0 0;font-weight:700;letter-spacing:-.01em}
+.hero h1 u{text-decoration:none;border-bottom:2px solid var(--goldline);padding-bottom:2px}
+.hero p.lead{margin:15px 0 0;max-width:640px;font-size:13.5px;line-height:1.85;color:rgba(246,243,236,.84)}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;border-radius:9px;padding:11px 17px;font-size:13.5px;font-weight:700;text-decoration:none;border:1px solid transparent;cursor:pointer;font-family:inherit}
+.btn-gold{background:var(--goldline);color:#20180c;border-color:var(--goldline)}
+.btn-gold:hover{background:#d8bb84}
+.btn-line{border-color:rgba(201,169,110,.7);color:var(--paper);background:transparent}
+.btn-line:hover{background:rgba(201,169,110,.12)}
+.btn-navy{background:var(--navy);color:#fff}
+.btn-ghost{background:var(--warm);color:var(--ink)}
+.hero .meta{margin-top:20px;padding-top:13px;border-top:1px solid rgba(201,169,110,.28);display:flex;flex-wrap:wrap;gap:8px}
+.hero .meta span{font-size:11.5px;color:rgba(246,243,236,.9);border:1px solid rgba(201,169,110,.4);border-radius:6px;padding:4px 9px;font-family:'Noto Serif KR',serif}
+/* 본문 배치 */
+.layout{max-width:1200px;margin:0 auto;padding:22px 20px 60px;display:grid;grid-template-columns:230px minmax(0,1fr);gap:26px;align-items:start}
+.toc{position:sticky;top:76px;max-height:calc(100vh - 96px);overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 12px}
+.toc b{display:block;font-size:10.5px;letter-spacing:.16em;color:var(--gold);padding:0 6px 6px}
+.toc a{display:flex;justify-content:space-between;gap:6px;font-size:12.5px;line-height:1.45;color:var(--soft);text-decoration:none;padding:5px 6px;border-radius:6px}
+.toc a:hover{background:var(--warm);color:var(--navy)}
+.toc a.on{background:var(--tint);color:var(--navy);font-weight:700}
+.toc a .pg{display:none}
+.toc hr{border:0;border-top:1px solid var(--line);margin:8px 4px}
+@media(max-width:1000px){.layout{grid-template-columns:1fr}.toc{display:none}}
+.book{min-width:0}
+/* 지면 */
+.leaf{position:relative;width:100%;max-width:210mm;margin:0 auto 20px;padding:17mm 18mm 16mm;background:#fff;border:1px solid var(--line);border-radius:4px;box-shadow:0 1px 2px rgba(14,24,48,.04),0 14px 34px -26px rgba(14,24,48,.3)}
+.leaf.cover{padding:0;background:var(--navy);border-color:var(--navy);overflow:hidden;height:297mm;max-width:210mm}
+.leaf h2{font-family:'Noto Serif KR',serif;font-size:19pt;line-height:1.35;margin:0 0 3mm;color:var(--navy);letter-spacing:-.01em}
+.leaf h2 .no{display:inline-block;min-width:9mm;color:var(--goldline);font-size:15pt;vertical-align:2px}
+.leaf h2 + .sub{margin:0 0 6mm;font-size:9pt;color:var(--mute);line-height:1.7}
+.leaf h3{font-size:11pt;margin:6mm 0 2mm;color:var(--navy);font-family:'Noto Serif KR',serif}
+.leaf p{margin:0 0 3mm;font-size:9.6pt;line-height:1.82;color:var(--soft)}
+.leaf p.lead2{font-size:10pt;color:var(--ink)}
+.leaf ul,.leaf ol{margin:0 0 3mm;padding-left:5mm;font-size:9.6pt;line-height:1.8;color:var(--soft)}
+.leaf li{margin-bottom:1.4mm}
+.leaf b{color:var(--ink)}
+.leaf code{font-family:'Noto Sans Mono CJK KR',ui-monospace,monospace;font-size:8.8pt;background:var(--warm);border-radius:3px;padding:.4mm 1.4mm}
+.rule{height:1px;background:linear-gradient(90deg,var(--goldline),rgba(201,169,110,0));margin:0 0 5mm}
+.eyebrow{font-size:8pt;letter-spacing:.2em;color:var(--gold);font-weight:700;margin:0 0 2mm}
+.note{margin:4mm 0 0;border:1px solid var(--line);border-left:2.5px solid var(--goldline);background:var(--tint);border-radius:2mm;padding:3.5mm 4mm;font-size:9pt;line-height:1.75;color:var(--soft)}
+.note b{color:var(--navy)}
+.note.warn{border-left-color:var(--red);background:#FDF4F3}
+.note .t{display:block;font-weight:700;color:var(--navy);margin-bottom:1mm;font-size:9pt}
+/* 그림 */
+.fig{margin:4mm 0 5mm;break-inside:avoid}
+.fig .shot{position:relative;border:1px solid var(--line);border-radius:2mm;overflow:hidden;background:#F2EEE4;line-height:0}
+.fig .shot img{display:block;width:100%;height:auto}
+.fig figcaption{margin-top:2mm;font-size:8.4pt;line-height:1.7;color:var(--mute)}
+.fig figcaption b{color:var(--navy)}
+.bx{position:absolute;border:1.6px solid var(--red);border-radius:1.2mm;box-shadow:0 0 0 1px rgba(255,255,255,.75) inset}
+.bx>i{position:absolute;top:-7px;left:-7px;min-width:15px;height:15px;padding:0 3px;border-radius:8px;background:var(--red);color:#fff;font-size:9px;font-style:normal;font-weight:700;line-height:15px;text-align:center;letter-spacing:0;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+/* 표 */
+table.tb{width:100%;border-collapse:collapse;margin:3mm 0 5mm;font-size:8.8pt;line-height:1.6}
+table.tb th,table.tb td{border:1px solid var(--line);padding:2.2mm 2.6mm;text-align:left;vertical-align:top;color:var(--soft)}
+table.tb th{background:var(--warm);color:var(--navy);font-weight:700;font-size:8.6pt}
+table.tb td b{color:var(--ink)}
+/* 8단계 지도 */
+.map{display:grid;grid-template-columns:repeat(2,1fr);gap:2.4mm;margin:3mm 0 4mm}
+.map div{border:1px solid var(--line);border-radius:2mm;padding:2.6mm 3mm;background:var(--card)}
+.map .n{font-family:'Noto Serif KR',serif;color:var(--goldline);font-weight:700;font-size:11pt;line-height:1}
+.map b{display:block;margin-top:1.2mm;font-size:9.2pt}
+.map span{display:block;margin-top:.8mm;font-size:8.2pt;color:var(--mute);line-height:1.6}
+/* 3가지 연결 */
+.cards3{display:grid;grid-template-columns:repeat(3,1fr);gap:2.4mm;margin:3mm 0 4mm}
+.cards3 div{border:1px solid var(--line);border-radius:2mm;padding:3mm;background:var(--card)}
+.cards3 b{display:block;font-size:9.4pt;color:var(--navy);margin-bottom:1.2mm}
+.cards3 p{margin:0;font-size:8.4pt;line-height:1.7;color:var(--mute)}
+/* 목차 지면 */
+.tocpage ol{list-style:none;margin:0;padding:0;font-size:9.6pt}
+.tocpage li{display:flex;align-items:baseline;gap:2mm;padding:1.8mm 0;border-bottom:1px dotted var(--line);color:var(--soft)}
+.tocpage li b{font-weight:600;color:var(--navy);font-size:9.6pt;white-space:nowrap}
+.tocpage li i{flex:1;height:1px;border-bottom:1px dotted var(--line);opacity:0}
+.tocpage li span{margin-left:auto;font-size:9pt;color:var(--gold);font-weight:700;font-variant-numeric:tabular-nums}
+.tocpage li.sub{padding-left:6mm;font-size:9pt;color:var(--mute);border-bottom:0}
+/* FAQ */
+.qa{margin:0 0 3.4mm;break-inside:avoid}
+.qa .q{font-weight:700;color:var(--navy);font-size:9.6pt;margin:0 0 1mm}
+.qa .q:before{content:"Q";color:var(--goldline);font-family:'Noto Serif KR',serif;margin-right:2mm}
+.qa .a{margin:0;font-size:9.2pt;line-height:1.8;color:var(--soft)}
+/* 표지 */
+.cover-in{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:24mm 20mm 18mm;color:var(--paper)}
+.cover-in .fr{position:absolute;left:12mm;top:12mm;right:12mm;bottom:12mm;border:1px solid rgba(201,169,110,.45)}
+.cover-in .fr:before,.cover-in .fr:after{content:"";position:absolute;width:7mm;height:7mm;border:2px solid var(--goldline)}
+.cover-in .fr:before{left:-1px;top:-1px;border-right:0;border-bottom:0}
+.cover-in .fr:after{right:-1px;bottom:-1px;border-left:0;border-top:0}
+.cover-in .top-t{position:relative;z-index:1}
+.cover-in .mark-b{width:11mm;height:11mm;border:1.5px solid var(--goldline);border-radius:2mm;display:grid;place-items:center;font-family:'Noto Serif KR',serif;font-size:13pt;color:var(--goldline);background:rgba(201,169,110,.08)}
+.cover-in .kick{margin:6mm 0 0;font-size:8.5pt;letter-spacing:.28em;color:var(--goldline);font-weight:700}
+.cover-in h1{position:relative;z-index:1;font-family:'Noto Serif KR',serif;font-size:34pt;line-height:1.28;margin:5mm 0 0;font-weight:700;letter-spacing:-.01em}
+.cover-in h1 em{font-style:normal;border-bottom:2px solid var(--goldline);padding-bottom:1mm}
+.cover-in .cv-lead{position:relative;z-index:1;margin:7mm 0 0;font-size:10.5pt;line-height:1.9;color:rgba(246,243,236,.82);max-width:120mm}
+.cover-in .cv-b{margin-top:auto;position:relative;z-index:1}
+.cover-in .cv-b .ln{height:1px;background:rgba(201,169,110,.4);margin:0 0 5mm}
+.cover-in .cv-b .who{font-family:'Noto Serif KR',serif;font-size:11pt;color:var(--paper)}
+.cover-in .cv-b .who span{display:block;font-family:'Noto Sans KR',sans-serif;font-size:8.5pt;color:rgba(246,243,236,.65);margin-top:1.5mm;letter-spacing:.04em}
+.cover-in .cv-tags{display:flex;flex-wrap:wrap;gap:2mm;margin:0 0 6mm}
+.cover-in .cv-tags span{font-size:8pt;border:1px solid rgba(201,169,110,.45);border-radius:1.5mm;padding:1.2mm 2.4mm;color:rgba(246,243,236,.9);font-family:'Noto Serif KR',serif}
+/* 하단 */
+footer.gf{max-width:1200px;margin:0 auto;padding:26px 20px 50px;border-top:1px solid var(--line);color:var(--mute);font-size:11.5px;line-height:1.9}
+footer.gf b{color:var(--navy)}
+.dlbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin:0 0 18px;font-size:12.5px;color:var(--soft)}
+@media(max-width:640px){
+  .leaf{width:auto;max-width:none;padding:18px 16px;border-radius:8px}
+  .leaf.cover{height:auto;min-height:0}
+  .leaf.cover{padding:0}
+  .cover-in{position:relative;inset:auto;padding:34px 22px 26px;min-height:520px}
+  .cover-in h1{font-size:30pt}
+  .cover-in .fr{left:8mm;top:8mm;right:8mm;bottom:8mm}
+  .map,.cards3{grid-template-columns:1fr}
+  .hero h1{font-size:26px}
+  .leaf h2{font-size:20px}
+  .leaf p,.leaf ul,.leaf ol{font-size:13px}
+}
+/* 인쇄(PDF) */
+@page{size:A4;margin:0}
+@media print{
+  html,body{background:#fff;margin:0;padding:0}
+  body{font-size:9.6pt}
+  .only-screen,.top,.hero,.toc,.dlbar,footer.gf{display:none!important}
+  .layout{display:block;max-width:none;margin:0;padding:0}
+  .book{width:auto}
+  .leaf{width:210mm;max-width:none;height:297mm;min-height:297mm;margin:0;padding:17mm 18mm 15mm;border:0;border-radius:0;box-shadow:none;background:#fff;break-after:page;page-break-after:always;overflow:hidden}
+  .leaf.cover{padding:0;background:var(--navy);height:297mm}
+  .leaf:last-child{break-after:auto;page-break-after:auto}
+  .fig,.qa,.note,table.tb{break-inside:avoid;page-break-inside:avoid}
+  a{text-decoration:none}
+}
+</style>
+</head>
+<body>
+
+<div class="top"><div class="in">
+  <a class="brand" href="/welcome.html"><span class="mark">作</span> 김작가 AI</a>
+  <nav>
+    <a class="hide" href="/welcome.html">첫 화면</a>
+    <a class="hide" href="#steps">8단계</a>
+    <a class="hide" href="#faq">자주 묻는 질문</a>
+    <a class="hide" href="/welcome.html#gate">전용 코드</a>
+    <a class="cta gold" href="/downloads/김작가_AI_전자책_생성기_사용설명서.pdf" download>PDF 내려받기</a>
+    <a class="cta" href="/welcome.html#apply">사용 신청</a>
+  </nav>
+</div></div>
+
+<div class="hero only-screen"><div class="box">
+  <p class="kicker">김종엽 변호사의 집필실 · 사용설명서</p>
+  <h1>여덟 단계를 따라가면<br /><u>한 권의 전자책</u>이 됩니다</h1>
+  <p class="lead">사용 신청과 전용 코드부터 AI 연결 세 가지 방식, 주제 찾기·근거·목차·초고·퇴고·표지·조판·출간까지. 이 설명서는 실제 화면을 그대로 찍어 번호를 붙였습니다. 종이처럼 넘겨 보시고, 필요할 때 PDF로 받아 두십시오.</p>
+  <div class="btns">
+    <a class="btn btn-gold" href="/downloads/김작가_AI_전자책_생성기_사용설명서.pdf" download>📕 PDF로 내려받기</a>
+    <a class="btn btn-line" href="#start">설명서 처음부터 읽기 →</a>
+    <a class="btn btn-line" href="/welcome.html">첫 화면으로</a>
+  </div>
+  <div class="meta"><span>8단계 집필</span><span>10개 대주제 · 100개 분야</span><span>AI 연결 3가지</span><span>PDF · MD · HTML</span></div>
+</div></div>
+
+<div class="layout">
+  <aside class="toc only-screen">
+    <b>목차</b>
+    <a href="#cover">표지</a>
+    <a href="#howto">이 설명서를 읽는 법</a>
+    <a href="#start">1. 시작하기 — 신청과 전용 코드</a>
+    <a href="#shell">2. 작성 화면 한눈에</a>
+    <a href="#ai">3. AI 연결 세 가지 방식</a>
+    <a href="#webmode">4. 구독 웹 연동으로 쓰기</a>
+    <a href="#step1">5. 1단계 주제 정하기</a>
+    <a href="#step2">6. 2단계 근거 모으기</a>
+    <a href="#step3">7. 3단계 목차 설계</a>
+    <a href="#step4">8. 4단계 초고 집필</a>
+    <a href="#step5">9. 5단계 퇴고·문체</a>
+    <a href="#step6">10. 6단계 표지</a>
+    <a href="#step7">11. 7단계 본문 조판</a>
+    <a href="#step8">12. 8단계 출간 파일</a>
+    <a href="#extra">13. 곁들임 메뉴와 휴대폰</a>
+    <a href="#faq">14. 자주 묻는 질문</a>
+    <a href="#trouble">15. 문제 해결</a>
+    <a href="#privacy">16. 내 원고는 어디에</a>
+  </aside>
+
+  <main class="book">
+
+    <!-- 표지 -->
+    <section class="leaf cover" id="cover" aria-label="표지">
+      <div class="cover-in">
+        <div class="fr" aria-hidden></div>
+        <div class="top-t">
+          <div class="mark-b">作</div>
+          <p class="kick">KIMJAKGA AI · USER GUIDE</p>
+          <h1>김작가 AI<br /><em>전자책 생성기</em><br />사용설명서</h1>
+          <p class="cv-lead">주제를 고르는 일에서 출간 파일을 내려받는 일까지.<br />여덟 단계를 차례로 밟으면 판매할 수 있는 한 권이 나옵니다.</p>
+        </div>
+        <div class="cv-b">
+          <div class="cv-tags"><span>8단계 집필</span><span>10개 대주제 · 100개 분야</span><span>AI 연결 3가지</span><span>PDF · MD · HTML</span></div>
+          <div class="ln"></div>
+          <p class="who">제작 · 김종엽 변호사<span>법무법인(유한) 안팍 울산분사무소 · kimjongyeop-kimjakga-ai.vercel.app</span></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 목차 + 읽는 법 -->
+    <section class="leaf tocpage" id="howto">
+      <p class="eyebrow">CONTENTS</p>
+      <h2>목차</h2>
+      <div class="rule"></div>
+      <ol>
+        <li><b>1. 시작하기 — 사용 신청과 전용 코드</b><span class="pg">4</span></li>
+        <li><b>2. 작성 화면 한눈에</b><span class="pg">5</span></li>
+        <li><b>3. AI 연결 세 가지 방식</b><span class="pg">6</span></li>
+        <li><b>4. 구독 웹 연동으로 쓰기</b><span class="pg">7</span></li>
+        <li><b>5. 1단계 주제 정하기</b><span class="pg">8</span></li>
+        <li><b>6. 2단계 근거 모으기</b><span class="pg">10</span></li>
+        <li><b>7. 3단계 목차 설계</b><span class="pg">12</span></li>
+        <li><b>8. 4단계 초고 집필</b><span class="pg">13</span></li>
+        <li><b>9. 5단계 퇴고·문체</b><span class="pg">15</span></li>
+        <li><b>10. 6단계 표지</b><span class="pg">16</span></li>
+        <li><b>11. 7단계 본문 조판</b><span class="pg">17</span></li>
+        <li><b>12. 8단계 출간 파일</b><span class="pg">18</span></li>
+        <li><b>13. 곁들임 메뉴와 휴대폰</b><span class="pg">19</span></li>
+        <li><b>14. 자주 묻는 질문</b><span class="pg">20</span></li>
+        <li><b>15. 문제 해결</b><span class="pg">22</span></li>
+        <li><b>16. 내 원고는 어디에 — 보관과 보안</b><span class="pg">23</span></li>
+      </ol>
+
+      <h3>이 설명서를 읽는 법</h3>
+      <p>화면 그림마다 <b>빨간 네모</b>와 <b>번호</b>가 붙어 있습니다. 본문의 번호와 그림의 번호가 같으니, 그림을 먼저 보고 번호 순서대로 읽으시면 됩니다. 화면은 실제 서비스 화면을 그대로 찍었고, 예시로 든 책은 설명을 위해 만든 가상의 원고입니다.</p>
+      <div class="cards3">
+        <div><b>처음이면</b><p>1장부터 차례로. 30분이면 8단계 흐름이 한 번 돌아갑니다.</p></div>
+        <div><b>급하면</b><p>필요한 단계만 펼쳐 보십시오. 목차의 단계 이름이 화면 위 단계 표시와 같습니다.</p></div>
+        <div><b>종이로</b><p>이 설명서는 PDF로도 받을 수 있습니다. 인쇄해 두고 화면 옆에 두면 편합니다.</p></div>
+      </div>
+      <div class="note"><span class="t">이 설명서에 없는 것</span>관리자 화면(신청 승인·코드 발급)은 운영자용이라 이 설명서에서 다루지 않습니다. 관리자 비밀번호와 다른 사용자의 신청 정보는 어디에도 적지 않았습니다.</div>
+    </section>
+
+    <!-- 1. 시작하기 -->
+    <section class="leaf" id="start">
+      <p class="eyebrow">PART 1</p>
+      <h2><span class="no">01</span>시작하기 — 사용 신청과 전용 코드</h2>
+      <p class="sub">첫 화면은 누구나 볼 수 있습니다. 다만 책을 쓰는 <b>작성 화면</b>은 승인받은 <b>전용 코드</b>로만 들어갑니다.</p>
+
+      <figure class="fig" id="f01">
+        <div class="shot"><img src="/guide/f01-welcome.jpg" alt="김작가 AI 첫 화면 — 상단 메뉴와 사용 신청·전용 코드 버튼" loading="lazy" />
+          <!--ANN:f01-->
+        </div>
+        <figcaption><b>그림 1.</b> 첫 화면(<code>/welcome.html</code>). ① 사용설명서 — 지금 보고 계신 이 설명서입니다. ② 8단계 작업 지도 — 무엇을 차례로 하는지 한눈에. ③ 사용 신청 — 코드를 받기 위한 신청서. ④ 전용 코드 입력 — 이미 코드가 있으면 바로 입장.</figcaption>
+      </figure>
+
+      <h3>① 사용 신청 — 이름과 연락처만 있으면 됩니다</h3>
+      <figure class="fig" id="f02">
+        <div class="shot"><img src="/guide/f02-apply.jpg" alt="사용 신청서와 전용 코드 입력 상자" loading="lazy" />
+          <!--ANN:f02-->
+        </div>
+        <figcaption><b>그림 2.</b> 사용 신청서와 전용 코드 입력. ① 이름은 필수, ② 연락처나 이메일 중 하나는 반드시 적어 주십시오. ③ 어떤 책을 쓰실지 한 줄 적으면 승인과 안내가 빨라집니다. ④ 신청을 보내면 접수 안내가 화면에 뜹니다.</figcaption>
+      </figure>
+      <ul>
+        <li><b>신청서에 적는 것</b> — 이름(필수), 연락처 또는 이메일(둘 중 하나 필수), 소속·직업(선택), 어떤 책을 쓸지(선택).</li>
+        <li><b>승인과 코드</b> — 신청 내용을 확인한 뒤 전용 코드와 사용 기간을 알려 드립니다(보통 하루 안).</li>
+        <li><b>적은 정보는</b> 승인과 안내 연락에만 씁니다. 다른 곳에 넘기지 않습니다.</li>
+      </ul>
+
+      <h3>② 전용 코드 입력 — 코드는 대소문자를 가리지 않습니다</h3>
+      <figure class="fig" id="f03">
+        <div class="shot"><img src="/guide/f03-gate.jpg" alt="전용 코드 입력 화면" loading="lazy" />
+          <!--ANN:f03-->
+        </div>
+        <figcaption><b>그림 3.</b> 코드 입력 화면(<code>/gate.html</code>). ① 받은 코드를 넣고, ② <b>입장</b>을 누르면 작성 화면이 열립니다. ③ 기간이 끝났거나 사용이 중지된 코드는 들어갈 수 없습니다.</figcaption>
+      </figure>
+      <div class="note warn"><span class="t">코드가 들어가지 않을 때</span>① 코드를 다시 확인해 주십시오(앞뒤 빈칸·대소문자 무관). ② 사용 기간이 지났는지 보십시오. ③ 그래도 안 되면 코드를 보내 드린 곳으로 회신해 주시면 바로 확인해 드립니다.</div>
+    </section>
+
+    <!-- 2. 작성 화면 -->
+    <section class="leaf" id="shell">
+      <p class="eyebrow">PART 2</p>
+      <h2><span class="no">02</span>작성 화면 한눈에</h2>
+      <p class="sub">코드로 들어가면 왼쪽에 메뉴, 오른쪽에 진행 단계, 가운데에 지금 하는 일이 놓입니다.</p>
+
+      <figure class="fig" id="f04">
+        <div class="shot"><img src="/guide/f04-shell.jpg" alt="작성 화면 — 사이드바와 진행 단계" loading="lazy" />
+          <!--ANN:f04-->
+        </div>
+        <figcaption><b>그림 4.</b> 작성 화면. ① 왼쪽 메뉴 — 집필실·판매 페이지·실습 자료·저자 프로필. ② <b>사용설명서</b> — 이 설명서를 앱 안에서 바로 엽니다. ③ AI 연결 — 기본 엔진이나 내 API 키, 구독 웹 연동을 고릅니다. ④ 오른쪽 진행 단계 — 여덟 단계 중 지금 어디인지 보여 주고, 눌러서 옮겨 갈 수 있습니다.</figcaption>
+      </figure>
+
+      <h3>왼쪽 메뉴</h3>
+      <table class="tb">
+        <tr><th style="width:31mm">메뉴</th><th>하는 일</th></tr>
+        <tr><td><b>집필실</b></td><td>1~8단계 집필이 진행되는 곳입니다. ‘새 원고 펼치기’로 책을 하나 더 만들 수 있습니다.</td></tr>
+        <tr><td><b>판매 페이지</b></td><td>책을 소개할 판매 문구·목차·FAQ·가격대를 만듭니다.</td></tr>
+        <tr><td><b>실습 자료</b></td><td>워크시트·체크리스트·부록 같은 곁들임 자료를 만듭니다.</td></tr>
+        <tr><td><b>내 저자 프로필</b></td><td>문체·경력·대표 문장을 저장해 두고 모든 책에 재사용합니다.</td></tr>
+        <tr><td><b>사용설명서</b></td><td>이 설명서를 새 창으로 엽니다.</td></tr>
+        <tr><td><b>원고 서가</b></td><td>이 브라우저에 보관된 원고를 열거나 지웁니다.</td></tr>
+        <tr><td><b>AI 연결</b></td><td>기본 엔진 · 내 API 키 · 구독 웹 연동 중 하나를 고릅니다.</td></tr>
+      </table>
+      <div class="note"><span class="t">오른쪽 ‘진행 단계’</span>1단계에서 주제를 고르기 전에는 2단계로 넘어가도 1단계로 돌아옵니다. 목차가 없으면 4단계 이후로 넘어가지 않습니다. 순서를 지키게 만든 장치이니 놀라지 마십시오.</div>
+    </section>
+
+    <!-- 3. AI 연결 -->
+    <section class="leaf" id="ai">
+      <p class="eyebrow">PART 3</p>
+      <h2><span class="no">03</span>AI 연결 세 가지 방식</h2>
+      <p class="sub">글을 만드는 힘은 세 가지 중에서 고르십시오. 도중에 바꿔도 됩니다.</p>
+
+      <figure class="fig" id="f05">
+        <div class="shot"><img src="/guide/f05-ai.jpg" alt="AI 연결 설정 창 — 기본 엔진, 내 API 키, 구독 웹 연동" loading="lazy" />
+          <!--ANN:f05-->
+        </div>
+        <figcaption><b>그림 5.</b> <b>AI 연결</b> 창. ① <b>기본 엔진</b> — 키 없이 끝까지. ② <b>내 API 키</b> — Gemini·Claude·OpenAI 키를 넣으면 그 키로 바로 생성. ③ <b>구독 웹 연동</b> — 이미 쓰는 월 구독(Claude·ChatGPT·Gemini)의 웹 화면을 그대로 씁니다. ④ 저장 위치 — 이 브라우저에 저장할지, 이번 탭에서만 쓸지 고릅니다.</figcaption>
+      </figure>
+
+      <div class="cards3">
+        <div><b>기본 엔진</b><p>API 키가 없어도 됩니다. 분야별 자료은행과 문장 엔진으로 8단계를 끝까지 완주합니다. 먼저 흐름을 익히기에 좋습니다.</p></div>
+        <div><b>내 API 키</b><p>Gemini·Claude·OpenAI 키를 넣으면 그 키로 실시간 생성합니다. 버튼 한 번에 결과가 나옵니다.</p></div>
+        <div><b>구독 웹 연동</b><p>이미 내고 있는 월 구독을 그대로 씁니다. 프롬프트를 복사해 AI 웹에 붙이고, 답을 다시 붙여 넣습니다. API 요금이 따로 나가지 않습니다.</p></div>
+      </div>
+
+      <table class="tb">
+        <tr><th style="width:26mm">방식</th><th>준비물</th><th>누르면</th><th>이런 분께</th></tr>
+        <tr><td><b>기본 엔진</b></td><td>없음</td><td>바로 생성</td><td>처음 써 보시는 분, 형식만 먼저 익히려는 분</td></tr>
+        <tr><td><b>내 API 키</b></td><td>Gemini·Claude·OpenAI 키</td><td>바로 생성</td><td>한 번에 빠르게, 여러 권을 쓰시는 분</td></tr>
+        <tr><td><b>구독 웹 연동</b></td><td>Claude·ChatGPT·Gemini 구독</td><td>프롬프트 복사 → 웹에서 답 받기 → 붙여 넣기</td><td>이미 구독 중이고 추가 요금을 피하려는 분</td></tr>
+      </table>
+
+      <div class="note"><span class="t">키는 어디에 저장되나요</span>넣은 키는 <b>이 브라우저(localStorage)</b>에만 저장되고 서버로 보내지 않습니다. 공용 컴퓨터라면 <b>이번 탭에서만</b>을 고르십시오. 탭을 닫으면 키가 사라집니다. 키를 넣지 않아도 기본 엔진으로 8단계는 모두 돌아갑니다.</div>
+    </section>
+
+    <!-- 4. 구독 웹 연동 -->
+    <section class="leaf" id="webmode">
+      <p class="eyebrow">PART 4</p>
+      <h2><span class="no">04</span>구독 웹 연동으로 쓰기</h2>
+      <p class="sub">API 키 없이, 이미 쓰고 계신 AI 웹과 주고받는 방식입니다. 세 번만 누르면 됩니다.</p>
+
+      <figure class="fig" id="f06">
+        <div class="shot"><img src="/guide/f06-web.jpg" alt="구독 웹으로 받기 패널 — 프롬프트 복사, 웹 열기, 결과 붙여넣기" loading="lazy" />
+          <!--ANN:f06-->
+        </div>
+        <figcaption><b>그림 6.</b> 단계마다 뜨는 <b>구독 웹으로 받기</b> 패널. ① <b>프롬프트 복사 + Claude 웹 열기</b> — 지금 단계의 지시문이 클립보드에 담기고 AI 웹이 새 창으로 열립니다. ② 붙여 넣고 답을 받은 뒤, ③ 답변 전체를 이 칸에 붙여 넣고 <b>결과 적용하기</b>를 누릅니다.</figcaption>
+      </figure>
+
+      <ol>
+        <li><b>AI 연결에서 ‘구독 웹 연동’을 고르고</b> 쓰시는 서비스(Claude · ChatGPT · Gemini)를 정합니다. 그 서비스에 로그인되어 있어야 합니다.</li>
+        <li>1~5단계에서 글을 만드는 버튼을 누르면 <b>구독 웹으로 받기</b> 패널이 뜹니다. 버튼을 누르면 프롬프트가 복사되고 AI 웹이 새 창으로 열립니다.</li>
+        <li>AI 웹 입력창에 붙여 넣고(<code>Ctrl+V</code>, 휴대폰은 길게 눌러 붙여넣기) 답을 받습니다.</li>
+        <li>답변 전체를 복사해 패널의 입력 칸에 붙여 넣고 <b>결과 적용하기</b>를 누르면, 그 단계 화면에 결과가 채워집니다.</li>
+      </ol>
+
+      <table class="tb">
+        <tr><th style="width:30mm">단계</th><th>프롬프트에 담기는 것</th></tr>
+        <tr><td>1단계 주제</td><td>분야·독자의 문제·나의 자리·저자 이력</td></tr>
+        <tr><td>2단계 근거</td><td>조사 조건과 <b>첨부한 자료의 내용</b></td></tr>
+        <tr><td>3단계 목차</td><td>인터뷰 답변과 앞 단계 문맥</td></tr>
+        <tr><td>4단계 초고</td><td>장별 개요·목표 분량·문체·내 원고</td></tr>
+        <tr><td>5단계 퇴고</td><td>고른 문체와 원고 본문</td></tr>
+      </table>
+
+      <div class="note"><span class="t">복사가 막힐 때</span>브라우저가 클립보드를 막으면 <b>프롬프트 미리보기</b>를 펼쳐 내용을 직접 선택해 복사하시면 됩니다. 답을 붙여 넣었는데 형식이 맞지 않으면 무엇이 어긋났는지 안내가 뜹니다. 그대로 한 번 더 받아 붙여 넣으시면 됩니다.</div>
+      <div class="note"><span class="t">보안</span>이 방식에서는 프롬프트와 답변이 <b>내 브라우저와 구독 중인 AI 웹 사이</b>에서만 오갑니다. 원고가 김작가 AI 서버로 가지 않습니다.</div>
+    </section>
+
+    <!-- 5. 1단계 -->
+    <section class="leaf" id="step1">
+      <p class="eyebrow">STEP 1</p>
+      <h2><span class="no">01</span>1단계 주제 정하기</h2>
+      <p class="sub">분야 → 독자의 문제 → 나의 자리 → 저자 이력 → 후보 받기 → 하나 고르기. 여섯 칸입니다.</p>
+
+      <figure class="fig" id="f07">
+        <div class="shot"><img src="/guide/f07-fields.jpg" alt="1단계 분야 고르기 — 대주제 탭과 분야 카드" loading="lazy" />
+          <!--ANN:f07-->
+        </div>
+        <figcaption><b>그림 7.</b> ① <b>대주제 탭</b> — 10개 대주제, 각 10개 분야로 모두 100개입니다. ② <b>분야 카드</b> — 그 분야 독자가 실제로 하는 고민이 적혀 있습니다. ③ <b>다음</b> — 분야를 고르면 다음 칸으로 넘어갑니다.</figcaption>
+      </figure>
+
+      <p>오래 다뤄 온 일일수록 독자가 믿고 읽습니다. 실무에 가장 가까운 분야 하나를 고르십시오. 목록에 없는 주제는 <b>직접 적기</b>로 쓰시면 됩니다. 법률 분야를 고르면 판례·조문 인용에 <code>[근거 확인 필요]</code> 표시가 자동으로 붙고, 완성 파일 앞에 ‘법률 자문이 아님’ 고지와 사실 확인 체크리스트가 들어갑니다.</p>
+
+      <h3>독자의 문제 · 나의 자리 · 저자 이력</h3>
+      <ul>
+        <li><b>독자의 문제</b> — “이 책을 읽을 사람이 밤에 잠 못 이루며 고민하는 한 줄”을 적습니다. 길게 쓰지 않아도 됩니다.</li>
+        <li><b>나의 자리</b> — 직접 맡아 해결해 봤는지, 지금 다루고 있는지, 공부하며 정리 중인지 고릅니다. 이 선택이 책의 말투를 정합니다.</li>
+        <li><b>저자 이력</b> — 경력·사례·강의 이력을 적습니다. 마이크 단추를 누르면 말로 적을 수도 있습니다. “없음”이라고 적어도 다음으로 넘어갑니다.</li>
+      </ul>
+      <div class="note"><span class="t">분량 고르기</span>후보는 <b>10개 · 18개 · 24개</b> 중에서 고를 수 있습니다. 처음에는 10개로 충분합니다.</div>
+    </section>
+
+    <section class="leaf">
+      <p class="eyebrow">STEP 1</p>
+      <h2><span class="no">01</span>1단계 — 후보에서 하나 고르기</h2>
+      <p class="sub">후보 카드에는 왜 팔리는지가 적혀 있습니다. 카드를 눌러 하나를 고르면 2단계로 넘어갑니다.</p>
+
+      <figure class="fig" id="f08">
+        <div class="shot"><img src="/guide/f08-topics.jpg" alt="주제 후보 카드 목록 — 수요 배지와 이 후보로 정하기" loading="lazy" />
+          <!--ANN:f08-->
+        </div>
+        <figcaption><b>그림 8.</b> ① <b>후보 카드</b> — 제목·부제·겨냥할 독자·한 줄 갈고리가 함께 나옵니다. ② <b>수요 배지</b> — 찾는 독자가 많은지, 해외 사례가 풍부한지 표시합니다. ③ <b>이 후보로 정하기</b> — 고르면 목차 설계로 넘어갈 준비가 됩니다.</figcaption>
+      </figure>
+
+      <ul>
+        <li><b>제목을 고칠 수 있습니다</b> — 고른 뒤에도 2단계 ‘주제 글 고치기’나 6단계 표지에서 언제든 바꿀 수 있습니다.</li>
+        <li><b>후보를 더 보려면</b> — 18·24개를 골랐을 때는 <b>더 보기</b>로 나머지를 펼칩니다.</li>
+        <li><b>마음에 드는 게 없으면</b> — 1단계 분야로 돌아가 다른 분야를 골라 다시 받으십시오. 몇 번을 받아도 원고는 그대로 남습니다.</li>
+      </ul>
+
+      <div class="note"><span class="t">고르는 요령</span>“내가 오래 해 온 일” × “독자가 돈을 내고라도 알고 싶어 하는 문제”가 겹치는 칸을 고르십시오. 수요가 아무리 커도 내가 쓸 수 없는 주제는 4단계에서 막힙니다.</div>
+
+      <h3>1~8단계 지도</h3>
+      <div class="map">
+        <div><div class="n">01</div><b>주제 정하기</b><span>분야·독자·저자 이력으로 후보를 받아 하나 고릅니다</span></div>
+        <div><div class="n">02</div><b>근거 모으기</b><span>영상·댓글·논문과 내 자료를 근거로 모읍니다</span></div>
+        <div><div class="n">03</div><b>목차 설계</b><span>저자 인터뷰를 거쳐 PART와 장을 짭니다</span></div>
+        <div><div class="n">04</div><b>초고 집필</b><span>장별 개요를 확정한 뒤 본문을 씁니다</span></div>
+        <div><div class="n">05</div><b>퇴고·문체</b><span>문체를 정하고 가독성·요약 박스를 다듬습니다</span></div>
+        <div><div class="n">06</div><b>표지</b><span>제목·띠지 문구와 표지 스타일을 고릅니다</span></div>
+        <div><div class="n">07</div><b>본문 조판</b><span>판형·글꼴·여백·강조색을 정합니다</span></div>
+        <div><div class="n">08</div><b>출간 파일</b><span>PDF·MD·HTML로 내려받습니다</span></div>
+      </div>
+    </section>
+
+    <!-- 6. 2단계 -->
+    <section class="leaf" id="step2">
+      <p class="eyebrow">STEP 2</p>
+      <h2><span class="no">02</span>2단계 근거 모으기</h2>
+      <p class="sub">많이 볼수록 책에 살이 붙습니다. 필요한 만큼만 고르십시오.</p>
+
+      <figure class="fig" id="f09">
+        <div class="shot"><img src="/guide/f09-research.jpg" alt="2단계 조사 방법 — 유튜브 댓글·논문 토글, 깊이, 내 자료 파일 첨부" loading="lazy" />
+          <!--ANN:f09-->
+        </div>
+        <figcaption><b>그림 9.</b> ① <b>조사할 주제</b> — 1단계에서 고른 주제가 그대로 들어옵니다. 고칠 수 있습니다. ② <b>어디서 모을까요</b> — 유튜브 댓글·전 세계 논문을 켜고 끕니다. ③ <b>얼마나 깊게</b> — 가볍게·보통·깊게. ④ <b>내 자료 파일 첨부</b> — 갖고 있는 파일을 끌어다 놓습니다. ⑤ <b>자료 조사 시작</b>.</figcaption>
+      </figure>
+
+      <h3>내 자료 파일을 그대로 붙이기</h3>
+      <p>상담 메모, 강의 자료, 이미 써 둔 원고를 파일째 붙이면 그 내용을 읽어 근거로 삼습니다. 파일은 <b>브라우저 안에서만</b> 읽고 밖으로 보내지 않습니다.</p>
+      <table class="tb">
+        <tr><th style="width:34mm">형식</th><th>읽는 방법</th></tr>
+        <tr><td><code>.txt</code> <code>.md</code> <code>.csv</code> <code>.json</code></td><td>UTF-8·EUC-KR(CP949)를 알아서 판별해 읽습니다.</td></tr>
+        <tr><td><code>.pdf</code></td><td>쪽별로 글자를 뽑습니다. 글자가 없는 스캔 PDF는 안내가 뜹니다.</td></tr>
+        <tr><td><code>.hwpx</code> <code>.hwp</code></td><td>한글 문서의 문단을 뽑습니다. 암호가 걸렸거나 손상된 파일은 안내가 뜹니다.</td></tr>
+        <tr><td><code>.docx</code> <code>.xlsx</code> <code>.xls</code></td><td>워드 문단, 엑셀 시트의 값을 차례로 읽습니다.</td></tr>
+      </table>
+      <p style="font-size:8.8pt;color:var(--mute)">한 파일에서 앞 30,000자까지 담고, 한 번에 10개·25MB까지 붙일 수 있습니다. 붙인 파일은 이 브라우저에만 남습니다.</p>
+      <div class="note"><span class="t">깊이 고르기</span><b>가볍게</b>는 뼈대만, <b>보통</b>은 실무서 한 권 분량, <b>깊게</b>는 사례와 반론까지 넓게 잡습니다. 처음에는 보통을 권합니다.</div>
+    </section>
+
+    <section class="leaf">
+      <p class="eyebrow">STEP 2</p>
+      <h2><span class="no">02</span>2단계 — 조사 보고서 읽기</h2>
+      <p class="sub">모은 자료는 ‘무엇을 써야 하는지’로 정리됩니다. 이 보고서가 3단계 목차의 재료가 됩니다.</p>
+
+      <figure class="fig" id="f10">
+        <div class="shot"><img src="/guide/f10-report.jpg" alt="근거 모으기 보고서 — 인사이트·근거·차별점·키워드" loading="lazy" />
+          <!--ANN:f10-->
+        </div>
+        <figcaption><b>그림 10.</b> ① <b>통합 인사이트</b> — 이 주제에서 독자가 실제로 궁금해하는 결론. ② <b>근거</b> — 어떤 자료를 어떻게 썼는지. ③ <b>차별점·키워드</b> — 내 책이 다른 책과 다른 지점, 본문에 쓸 말. 아래 <b>목차 짜러 가기</b>로 3단계에 들어갑니다.</figcaption>
+      </figure>
+
+      <ul>
+        <li><b>숫자 표시를 믿으십시오</b> — 내가 붙인 자료에서 <b>실제로 센 숫자</b>만 ‘내 자료’로 표시합니다. 자료가 없으면 숫자 대신 ‘직접 조사 권장’이 붙습니다.</li>
+        <li><b>자료를 더 붙이고 다시 돌리기</b> — 1단계로 돌아가지 않고 이 화면에서 파일을 더 붙인 뒤 다시 조사할 수 있습니다.</li>
+        <li><b>실패했을 때</b> — AI가 끝내지 못하면 <b>다시 시도</b>와 <b>기본 엔진 예시로 채우기</b>가 나옵니다. 예시로 채운 뒤 직접 고쳐도 됩니다.</li>
+      </ul>
+      <div class="note"><span class="t">인용의 정직함</span>조사 보고서는 ‘무엇을 근거로 삼았는지’를 남기는 장치입니다. 책을 낼 때 근거 없는 단정은 독자와 신뢰를 잃습니다. 보고서에 없는 주장은 본문에서 빼거나 직접 확인해 근거를 달아 두십시오.</div>
+    </section>
+
+    <!-- 7. 3단계 -->
+    <section class="leaf" id="step3">
+      <p class="eyebrow">STEP 3</p>
+      <h2><span class="no">03</span>3단계 목차 설계</h2>
+      <p class="sub">책의 뼈대입니다. 인터뷰 네 칸을 지나면 프롤로그·PART 5개·에필로그가 나옵니다.</p>
+
+      <figure class="fig" id="f11">
+        <div class="shot"><img src="/guide/f11-outline.jpg" alt="3단계 확정한 목차 — PART와 장, 절" loading="lazy" />
+          <!--ANN:f11-->
+        </div>
+        <figcaption><b>그림 11.</b> ① <b>PART와 장</b> — 장마다 절이 붙습니다. ② <b>고치기</b> — “3장을 형사와 민사로 나눠 줘”처럼 말로 시키면 다시 짭니다. ③ <b>목차 확정</b> — 확정해야 4단계 집필이 열립니다.</figcaption>
+      </figure>
+
+      <h3>세 단계로 짭니다</h3>
+      <ol>
+        <li><b>나를 먼저 인터뷰</b> — 왜 이 책을 쓰는지, 독자에게 가장 하고 싶은 말이 무엇인지 최대 8문항에 답합니다. 건너뛰어도 됩니다.</li>
+        <li><b>목차 만들기</b> — 답변을 재료로 프롤로그·PART 5개·에필로그 목차가 만들어집니다.</li>
+        <li><b>말로 고치기</b> — “2장은 사례 중심으로”, “PART를 4개로 줄여 줘”처럼 자연어로 시키면 그대로 고칩니다.</li>
+      </ol>
+      <div class="note"><span class="t">목차가 곧 원고입니다</span>목차가 어긋나면 4단계에서 아무리 잘 써도 책이 흔들립니다. 이 단계에서 <b>장 제목만 읽어도 무슨 책인지 보이는지</b> 확인하십시오. 법률 분야는 증거·절차·기한이 빠지지 않도록 뼈대가 자동으로 잡힙니다.</div>
+      <p style="font-size:8.8pt;color:var(--mute)">확정한 뒤에도 4단계에서 장별 개요를 고치거나 장을 다시 쓸 수 있습니다. 다만 확정 전에 한 번 더 읽어 보시길 권합니다.</p>
+    </section>
+
+    <!-- 8. 4단계 -->
+    <section class="leaf" id="step4">
+      <p class="eyebrow">STEP 4</p>
+      <h2><span class="no">04</span>4단계 초고 집필</h2>
+      <p class="sub">바로 쓰지 않습니다. 장별 <b>개요</b>를 먼저 확정하고, 그 개요대로 본문을 씁니다.</p>
+
+      <figure class="fig" id="f12">
+        <div class="shot"><img src="/guide/f12-brief.jpg" alt="4단계 장별 개요 — 불릿 목록과 개요 확정" loading="lazy" />
+          <!--ANN:f12-->
+        </div>
+        <figcaption><b>그림 12.</b> ① <b>장별 개요</b> — 그 장에서 다룰 불릿 6~8개. ② <b>개요 고치기</b> — 빠진 논점을 더하거나 순서를 바꿉니다. ③ <b>개요 확정</b> — 확정한 개요로만 본문을 씁니다.</figcaption>
+      </figure>
+
+      <ul>
+        <li><b>한 장 먼저</b> — 첫 장만 써서 말투를 확인합니다. 마음에 들면 나머지를 씁니다.</li>
+        <li><b>전부 쓰기</b> — 확정한 개요대로 모든 장을 한 번에 씁니다. 진행 상태가 장마다 표시됩니다.</li>
+        <li><b>장별 목표 분량</b> — 4,000자 · 5,000자 · 6,000자 중에서 정합니다. 기본 엔진은 장마다 1,200자 안팎으로 채웁니다.</li>
+        <li><b>내 원고 반영</b> — 이미 써 둔 원고 파일을 붙이면 그 문장을 살려 씁니다.</li>
+      </ul>
+      <div class="note"><span class="t">3단 집필 · 법률 분야</span>한 장을 <b>도입 – 논점 – 정리</b> 세 덩이로 나눠 쓰면 법률 실무서처럼 단단해집니다. 법률 분야를 골랐다면 판례·조문 인용에 <code>[근거 확인 필요]</code>가 자동으로 붙고, 사실관계가 바뀌지 않았는지 확인하는 규칙이 함께 적용됩니다.</div>
+    </section>
+
+    <section class="leaf">
+      <p class="eyebrow">STEP 4</p>
+      <h2><span class="no">04</span>4단계 — 쓰는 중, 고치는 중</h2>
+      <p class="sub">쓰는 동안에도 멈추지 않고 상태를 볼 수 있습니다. 쓴 글은 바로 고칠 수 있습니다.</p>
+
+      <figure class="fig" id="f13">
+        <div class="shot"><img src="/guide/f13-write.jpg" alt="4단계 집필 진행 — 장별 상태와 직접 편집" loading="lazy" />
+          <!--ANN:f13-->
+        </div>
+        <figcaption><b>그림 13.</b> ① <b>장별 진행 상태</b> — 쓰는 중·다 씀·실패가 장마다 보입니다. ② <b>본문</b> — 생성된 글을 그대로 읽고 고칩니다. ③ <b>다시 쓰기</b> — 마음에 들지 않는 장만 다시 씁니다.</figcaption>
+      </figure>
+
+      <table class="tb">
+        <tr><th style="width:28mm">상태</th><th>뜻</th><th>할 일</th></tr>
+        <tr><td><b>쓰는 중</b></td><td>지금 만들고 있습니다</td><td>기다리십시오. 다른 장은 이미 끝났을 수 있습니다</td></tr>
+        <tr><td><b>다 씀</b></td><td>본문이 들어갔습니다</td><td>읽고 고칠 부분을 표시해 두십시오</td></tr>
+        <tr><td><b>실패</b></td><td>AI가 끝내지 못했습니다</td><td><b>다시 쓰기</b> 또는 기본 엔진으로 채우기</td></tr>
+      </table>
+      <div class="note"><span class="t">AI가 쓴 글은 초고입니다</span>숫자·판례·조문·고유명사는 반드시 원문으로 확인하십시오. 확인한 곳에는 근거를 달아 두면, 나중에 독자나 동료가 물어도 바로 답할 수 있습니다. 개인 사례를 쓸 때는 이름·주소·사건번호를 가명으로 바꾸십시오.</div>
+    </section>
+
+    <!-- 9. 5단계 -->
+    <section class="leaf" id="step5">
+      <p class="eyebrow">STEP 5</p>
+      <h2><span class="no">05</span>5단계 퇴고·문체</h2>
+      <p class="sub">같은 원고도 문체를 바꾸면 다른 책이 됩니다. 세 가지 중에서 고르십시오.</p>
+
+      <figure class="fig" id="f14">
+        <div class="shot"><img src="/guide/f14-polish.jpg" alt="5단계 퇴고·문체 — 문체 선택과 다듬기" loading="lazy" />
+          <!--ANN:f14-->
+        </div>
+        <figcaption><b>그림 14.</b> ① <b>문체</b> — 친근한 대화체·전문가 신뢰체·실전 워크북체. ② <b>가독성 다듬기</b> — 긴 문장을 나누고 반복을 줄입니다. ③ <b>요약 박스</b> — 장마다 핵심을 상자로 묶습니다. ④ <b>적용</b> — 전체 원고에 반영합니다.</figcaption>
+      </figure>
+
+      <table class="tb">
+        <tr><th style="width:32mm">문체</th><th>이런 책에</th></tr>
+        <tr><td><b>친근한 대화체</b></td><td>처음 배우는 독자, 생활법률·자기계발</td></tr>
+        <tr><td><b>전문가 신뢰체</b></td><td>실무서·사례집, 동료 전문가가 읽는 책</td></tr>
+        <tr><td><b>실전 워크북체</b></td><td>강의 교재, 따라 하며 쓰는 책</td></tr>
+      </table>
+      <div class="note"><span class="t">퇴고는 한 번 더</span>문체를 적용한 뒤 소리 내어 한 장만 읽어 보십시오. 숨이 차는 문장, 같은 말이 두 번 나오는 곳이 바로 보입니다. 그 부분만 직접 고치면 됩니다.</div>
+    </section>
+
+    <!-- 10. 6단계 -->
+    <section class="leaf" id="step6">
+      <p class="eyebrow">STEP 6</p>
+      <h2><span class="no">06</span>6단계 표지</h2>
+      <p class="sub">독자가 처음 만나는 얼굴입니다. 제목·부제·띠지 문구와 표지 여섯 가지.</p>
+
+      <figure class="fig" id="f15">
+        <div class="shot"><img src="/guide/f15-cover.jpg" alt="6단계 표지 — 미리보기와 표지 스타일 여섯 가지" loading="lazy" />
+          <!--ANN:f15-->
+        </div>
+        <figcaption><b>그림 15.</b> ① <b>표지 미리보기</b> — 실제 비율(3:4)로 바로 보입니다. ② <b>표지 스타일</b> — 여섯 가지 중 고르면 미리보기가 즉시 바뀝니다. ③ <b>제목·부제·띠지 문구</b> — 띠지 문구는 표지에 한 줄로 들어갑니다.</figcaption>
+      </figure>
+
+      <ul>
+        <li><b>제목 후보</b> — 막히면 <b>제목 후보 보기</b>로 몇 개를 받아 고를 수 있습니다.</li>
+        <li><b>표지 스타일 여섯 가지</b> — 모던 화이트 · 딥 네이비 · 크림슨 · 포레스트 · 샌드 · 잉크 세리프.</li>
+        <li><b>저자 이름</b> — 표지에 들어갈 이름입니다. 필요하면 직접 고치십시오.</li>
+      </ul>
+      <div class="note"><span class="t">작은 화면에서 확인하십시오</span>전자책은 휴대폰 목록에서 썸네일로 먼저 보입니다. 제목이 두 줄을 넘으면 잘려 보일 수 있으니, 짧고 센 제목이 유리합니다.</div>
+    </section>
+
+    <!-- 11. 7단계 -->
+    <section class="leaf" id="step7">
+      <p class="eyebrow">STEP 7</p>
+      <h2><span class="no">07</span>7단계 본문 조판</h2>
+      <p class="sub">판형과 글꼴을 정하면 PDF에 그대로 적용됩니다. 미리보기로 먼저 확인하십시오.</p>
+
+      <figure class="fig" id="f16">
+        <div class="shot"><img src="/guide/f16-design.jpg" alt="7단계 본문 조판 — 판형, 글꼴, 여백, 강조색" loading="lazy" />
+          <!--ANN:f16-->
+        </div>
+        <figcaption><b>그림 16.</b> ① <b>판형</b> — A4·B5·전자책(6:9). ② <b>글꼴</b> — 명조·바탕·고딕. ③ <b>여백</b> — 좁게·보통·넓게. ④ <b>포인트 컬러</b>와 줄 간격. ⑤ <b>미리보기</b> — 실제 지면으로 확인합니다.</figcaption>
+      </figure>
+
+      <table class="tb">
+        <tr><th style="width:30mm">판형</th><th>이런 때</th></tr>
+        <tr><td><b>A4</b></td><td>인쇄·제본을 염두에 둔 실무서</td></tr>
+        <tr><td><b>B5</b></td><td>읽기 편한 단행본 크기(가장 무난)</td></tr>
+        <tr><td><b>전자책 6:9</b></td><td>휴대폰·태블릿으로만 읽는 책</td></tr>
+      </table>
+      <div class="note"><span class="t">여백은 ‘보통’부터</span>여백을 너무 좁히면 휴대폰에서 답답하고, 너무 넓히면 분량이 늘어납니다. 보통으로 먼저 만들고, 인쇄용이면 넓게로 한 번 더 뽑아 비교해 보십시오.</div>
+    </section>
+
+    <!-- 12. 8단계 -->
+    <section class="leaf" id="step8">
+      <p class="eyebrow">STEP 8</p>
+      <h2><span class="no">08</span>8단계 출간 파일</h2>
+      <p class="sub">표지·목차·본문이 붙은 완성 파일이 나옵니다. 휴대폰에서도 바로 저장됩니다.</p>
+
+      <figure class="fig" id="f17">
+        <div class="shot"><img src="/guide/f17-export.jpg" alt="8단계 출간 파일 — PDF 내려받기와 형식별 내보내기" loading="lazy" />
+          <!--ANN:f17-->
+        </div>
+        <figcaption><b>그림 17.</b> ① <b>책 요약</b> — 장 수·완성된 장·글자 수. ② <b>PDF 파일 내려받기</b> — 표지와 목차가 붙은 판매용 PDF를 바로 저장합니다. ③ <b>형식별 내보내기</b> — MD·HTML·TXT, PC 인쇄.</figcaption>
+      </figure>
+
+      <table class="tb">
+        <tr><th style="width:30mm">파일</th><th>어디에 쓰나</th></tr>
+        <tr><td><b>PDF</b></td><td>판매·배포용. 표지·목차·본문이 조판된 그대로 저장됩니다.</td></tr>
+        <tr><td><b>MD</b></td><td>블로그·노션·전자책 플랫폼에 붙여 넣을 때</td></tr>
+        <tr><td><b>HTML</b></td><td>웹에 그대로 올리거나 이메일 자료로 쓸 때</td></tr>
+        <tr><td><b>TXT</b></td><td>원고만 따로 백업하거나 교정을 맡길 때</td></tr>
+      </table>
+      <div class="note"><span class="t">휴대폰에서 PDF가 안 열리면</span>내려받은 파일은 브라우저의 ‘다운로드’에 있습니다. 파일 앱에서 <b>다운로드</b> 폴더를 열어 확인하십시오. 공유 화면이 뜨면 <b>파일에 저장</b>을 고르시면 됩니다.</div>
+      <div class="note warn"><span class="t">내보내기 전 마지막 점검</span>① 표지 제목과 본문 제목이 같은지 ② 목차의 장 번호가 본문과 맞는지 ③ 실명·주소·사건번호가 지워졌는지 ④ 숫자와 인용의 출처가 적혀 있는지.</div>
+    </section>
+
+    <!-- 13. 곁들임 -->
+    <section class="leaf" id="extra">
+      <p class="eyebrow">PART 13</p>
+      <h2><span class="no">13</span>곁들임 메뉴와 휴대폰</h2>
+      <p class="sub">책을 팔려면 소개가 필요합니다. 판매 페이지와 실습 자료, 그리고 휴대폰 화면.</p>
+
+      <h3>판매 페이지 · 실습 자료 · 내 저자 프로필</h3>
+      <table class="tb">
+        <tr><th style="width:34mm">메뉴</th><th>만들어 주는 것</th></tr>
+        <tr><td><b>판매 페이지</b></td><td>판매 문구(헤드라인·약속·이런 분께)·목차 소개·FAQ·가격대·행동 유도 문구</td></tr>
+        <tr><td><b>실습 자료</b></td><td>워크시트·체크리스트·보너스 부록과 묶음 상품 문구</td></tr>
+        <tr><td><b>내 저자 프로필</b></td><td>문체·경력·대표 문장·자주 쓰는 말·피하는 말을 저장해 모든 책에 재사용</td></tr>
+      </table>
+      <p>저자 프로필을 한 번 채워 두면, 새 책을 펼 때마다 같은 말투로 시작합니다. 책마다 다른 점만 ‘책별 예외’로 덮어쓰면 됩니다.</p>
+
+      <h3>휴대폰에서 쓰기</h3>
+      <figure class="fig" id="f18">
+        <div class="shot"><img src="/guide/f18-mobile.jpg" alt="휴대폰 화면 — 집필실과 단계 이동" loading="lazy" />
+          <!--ANN:f18-->
+        </div>
+        <figcaption><b>그림 18.</b> 휴대폰(390px) 화면. ① <b>☰ 메뉴</b> — 왼쪽 메뉴가 접혀 있습니다. ② <b>단계 이동 줄</b> — 가로로 밀어 단계를 옮깁니다. ③ <b>AI</b> — AI 연결을 엽니다.</figcaption>
+      </figure>
+      <div class="note"><span class="t">휴대폰에서는 이렇게</span>이동 중에는 1~2단계(주제·근거)를, 책상에 앉아 있을 때 4~8단계(집필·조판)를 하시면 편합니다. 파일 첨부는 휴대폰 파일 앱에서 그대로 고를 수 있습니다.</div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="leaf" id="faq">
+      <p class="eyebrow">FAQ 1</p>
+      <h2><span class="no">14</span>자주 묻는 질문</h2>
+      <p class="sub">실제로 가장 많이 받는 질문 열둘입니다.</p>
+      <div class="qa"><p class="q">API 키가 없어도 책이 나오나요?</p><p class="a">나옵니다. <b>기본 엔진</b>은 키 없이 8단계를 끝까지 완주합니다. 다만 문장이 정해진 틀에서 나오므로, 실제로 팔 책은 내 API 키나 구독 웹 연동으로 한 번 더 쓰시길 권합니다.</p></div>
+      <div class="qa"><p class="q">구독 웹 연동은 요금이 따로 나가나요?</p><p class="a">나가지 않습니다. 이미 내고 있는 Claude·ChatGPT·Gemini 구독의 웹 화면을 쓰는 방식이라, 그 구독의 사용 한도 안에서 오갑니다. 대신 복사·붙여넣기 두 번이 필요합니다.</p></div>
+      <div class="qa"><p class="q">전용 코드는 어디에 쓰나요?</p><p class="a">첫 화면의 <b>전용 코드 입력</b>에 넣으시면 됩니다. 코드는 대소문자를 가리지 않고, 한 번 들어가면 서명된 쿠키로 일정 기간 유지됩니다.</p></div>
+      <div class="qa"><p class="q">기간이 끝나면 쓴 원고가 사라지나요?</p><p class="a">아닙니다. 원고는 코드가 아니라 <b>이 브라우저</b>에 저장됩니다. 기간이 끝나면 작성 화면이 잠길 뿐이고, 새 코드를 받아 들어가면 그대로 있습니다.</p></div>
+      <div class="qa"><p class="q">다른 컴퓨터에서 이어 쓸 수 있나요?</p><p class="a">원고는 브라우저마다 따로 보관됩니다. 컴퓨터를 바꾸실 때는 8단계에서 <b>MD</b>나 <b>TXT</b>로 내려받아 옮기시고, 새 컴퓨터 4단계의 ‘이미 써 둔 원고’에 붙여 넣으십시오.</p></div>
+      <div class="qa"><p class="q">휴대폰에서도 PDF가 저장되나요?</p><p class="a">됩니다. 8단계 <b>PDF 파일 내려받기</b>는 인쇄 화면을 거치지 않고 파일을 직접 만듭니다. 공유 화면이 뜨면 ‘파일에 저장’을 고르십시오.</p></div>
+    </section>
+
+    <section class="leaf">
+      <p class="eyebrow">FAQ 2</p>
+      <h2><span class="no">14</span>자주 묻는 질문 (이어서)</h2>
+      <div class="qa"><p class="q">AI가 쓴 글을 그대로 팔아도 되나요?</p><p class="a">그대로는 권하지 않습니다. 사실 확인·인용 표시·내 경험을 더해야 책이 됩니다. 특히 판례·조문·수치·고유명사는 원문으로 확인하시고, 개인 사례는 가명으로 바꾸십시오.</p></div>
+      <div class="qa"><p class="q">분야가 100개나 되는데 고르기 어렵습니다.</p><p class="a">내가 <b>돈을 받고 해 본 일</b>에서 시작하십시오. 그래도 모르겠으면 ‘삶’ 대주제에서 가까운 것을 고르고, 2단계에서 자료를 많이 붙이십시오.</p></div>
+      <div class="qa"><p class="q">원고가 너무 짧게 나옵니다.</p><p class="a">4단계에서 <b>장별 목표 분량</b>을 6,000자로 올리고, 2단계에 내 자료를 붙이십시오. 자료가 많을수록 본문이 두터워집니다.</p></div>
+      <div class="qa"><p class="q">표지를 직접 디자인한 이미지로 쓰고 싶습니다.</p><p class="a">표지는 앱 안의 여섯 가지 스타일로 조판됩니다. 별도 이미지를 쓰시려면 8단계에서 뽑은 PDF의 표지 페이지만 따로 만들어 교체하시면 됩니다.</p></div>
+      <div class="qa"><p class="q">만든 책을 다른 사람과 함께 쓰고 싶습니다.</p><p class="a">원고는 각자의 브라우저에 있습니다. 한 사람이 PDF나 MD로 내려받아 전달하고, 받은 사람이 자기 계정에서 이어 쓰는 방식이 안전합니다.</p></div>
+      <div class="qa"><p class="q">설명서 화면과 제 화면이 조금 다릅니다.</p><p class="a">기능이 늘면 화면이 조금씩 달라집니다. 순서와 이름은 같으니, 그림에서 같은 이름을 찾아 쓰십시오. 크게 달라졌다면 이 설명서가 먼저 갱신됩니다.</p></div>
+      <div class="note"><span class="t">더 물어 보실 것이 있으면</span>첫 화면의 사용 신청서에 남기시거나, 코드를 보내 드린 곳으로 회신해 주십시오. 화면 사진과 함께 적어 주시면 더 빠릅니다.</div>
+    </section>
+
+    <!-- 문제 해결 -->
+    <section class="leaf" id="trouble">
+      <p class="eyebrow">TROUBLESHOOTING</p>
+      <h2><span class="no">15</span>문제 해결</h2>
+      <p class="sub">증상별로 원인과 할 일을 정리했습니다. 대부분은 한 번 새로 고치면 풀립니다.</p>
+      <table class="tb">
+        <tr><th style="width:34mm">증상</th><th>원인</th><th>할 일</th></tr>
+        <tr><td><b>코드를 넣어도 안 들어갑니다</b></td><td>기간 만료·중지, 오타</td><td>코드 다시 확인 → 회신해서 기간 확인</td></tr>
+        <tr><td><b>작성 중 갑자기 코드 화면으로 돌아갑니다</b></td><td>코드가 중지·만료되었거나 세션이 끝났습니다</td><td>코드를 다시 넣으십시오. 원고는 그대로입니다</td></tr>
+        <tr><td><b>글이 생성되지 않고 실패가 뜹니다</b></td><td>AI 응답 지연·한도 초과</td><td><b>다시 쓰기</b> → 안 되면 기본 엔진으로 채우기</td></tr>
+        <tr><td><b>붙인 파일에서 글이 안 나옵니다</b></td><td>스캔 PDF(글자 없음), 암호 걸린 한글 파일</td><td>다른 형식으로 저장해 다시 붙이기</td></tr>
+        <tr><td><b>PDF가 만들어지지 않습니다</b></td><td>탭 메모리 부족, 페이지를 오래 열어 둠</td><td>탭을 새로 고친 뒤 다시 내려받기</td></tr>
+        <tr><td><b>글꼴이 다르게 보입니다</b></td><td>웹 글꼴을 받지 못했습니다</td><td>인터넷 연결 확인 후 새로 고침</td></tr>
+        <tr><td><b>원고가 사라진 것 같습니다</b></td><td>시크릿 창, 다른 브라우저, 저장 공간 정리</td><td>일반 창에서 <b>원고 서가</b> 열기 → 없으면 MD 백업 확인</td></tr>
+        <tr><td><b>휴대폰에서 화면이 잘립니다</b></td><td>가로 화면·확대 상태</td><td>세로로 돌리고 화면을 원래 크기로</td></tr>
+      </table>
+      <div class="note warn"><span class="t">백업은 습관으로</span>브라우저 저장 공간은 사용자가 지우거나 기기에서 정리될 수 있습니다. 중요한 원고는 8단계에서 <b>MD</b>나 <b>PDF</b>로 한 번씩 내려받아 두십시오. 그 파일이 가장 확실한 백업입니다.</div>
+    </section>
+
+    <!-- 보관·보안 -->
+    <section class="leaf" id="privacy">
+      <p class="eyebrow">PRIVACY</p>
+      <h2><span class="no">16</span>내 원고는 어디에 — 보관과 보안</h2>
+      <p class="sub">김작가 AI는 원고를 서버에 쌓지 않습니다. 어디에 무엇이 남는지 정확히 알아 두십시오.</p>
+      <table class="tb">
+        <tr><th style="width:38mm">무엇</th><th>어디에</th><th>밖으로 나가나</th></tr>
+        <tr><td><b>원고·목차·표지 설정</b></td><td>이 브라우저(localStorage)</td><td>나가지 않습니다</td></tr>
+        <tr><td><b>붙인 자료 파일</b></td><td>이 브라우저(뽑은 글자만)</td><td>나가지 않습니다</td></tr>
+        <tr><td><b>내 API 키</b></td><td>이 브라우저 또는 이번 탭</td><td>해당 AI 회사에만 전달</td></tr>
+        <tr><td><b>구독 웹 연동의 글</b></td><td>브라우저 ↔ 구독 중인 AI 웹</td><td>김작가 AI 서버로 가지 않습니다</td></tr>
+        <tr><td><b>전용 코드·신청 정보</b></td><td>운영 서버</td><td>승인·안내 목적으로만 사용</td></tr>
+      </table>
+      <h3>지켜 주실 것</h3>
+      <ul>
+        <li><b>전용 코드는 나눠 쓰지 마십시오.</b> 코드 하나가 곧 사용 기간입니다. 중지되면 그 코드로는 들어갈 수 없습니다.</li>
+        <li><b>공용 컴퓨터에서는</b> 키 보관을 <b>이번 탭에서만</b>으로 두고, 쓰신 뒤 로그아웃하십시오.</li>
+        <li><b>개인정보가 든 자료를 붙일 때</b> — 이름·주민번호·연락처는 지우고 붙이십시오. AI가 만든 문장에 그대로 섞여 들어갈 수 있습니다.</li>
+        <li><b>책에 쓸 사례는</b> 가명·가상으로 바꾸십시오. 실제 사건을 쓰실 때는 의뢰인의 동의를 먼저 받으십시오.</li>
+      </ul>
+      <div class="note"><span class="t">제작</span>김작가 AI 전자책 생성기 · <b>김종엽 변호사</b>(법무법인(유한) 안팍 울산분사무소)가 만들고 운영합니다. 이 설명서의 화면은 실제 서비스 화면을 찍었고, 예시 원고와 인물은 설명을 위해 지어낸 것입니다.</div>
+    </section>
+
+  </main>
+</div>
+
+<footer class="gf only-screen">
+  <b>김작가 AI 전자책 생성기 · 사용설명서</b><br />
+  제작: 김종엽 변호사 (법무법인(유한) 안팍 울산분사무소) · 앱 주소: kimjongyeop-kimjakga-ai.vercel.app<br />
+  이 설명서는 <a href="/downloads/김작가_AI_전자책_생성기_사용설명서.pdf" download>PDF로도 받을 수 있습니다</a>. 화면은 실제 서비스 화면이며, 예시 원고와 인물은 설명을 위해 지어낸 것입니다.
+</footer>
+
+<script>
+(function(){
+  var links=[].slice.call(document.querySelectorAll('.toc a[href^="#"]'));
+  var targets=links.map(function(a){return document.querySelector(a.getAttribute('href'))});
+  function mark(){
+    var y=window.scrollY+140, idx=0;
+    targets.forEach(function(t,i){ if(t&&t.offsetTop<=y) idx=i; });
+    links.forEach(function(a,i){ a.classList.toggle('on', i===idx); });
+  }
+  window.addEventListener('scroll',mark,{passive:true}); mark();
+})();
+</script>
+</body>
+</html>

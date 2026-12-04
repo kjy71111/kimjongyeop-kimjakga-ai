@@ -86,6 +86,16 @@ export function Sidebar({
           {navItem('author', '내 저자 프로필')}
           {navItem('about', '만든 이')}
         </nav>
+        {section('도움말')}
+        <a
+          href="/guide.html"
+          target="_blank"
+          rel="noopener"
+          className="relative flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-left text-[14px] text-paper/70 transition hover:bg-white/[0.04] hover:text-paper"
+        >
+          <span className="w-4 text-center text-[12px] text-gold-line">?</span>
+          사용설명서
+        </a>
 
         <div className="mt-6 rounded-lg border border-white/10 bg-white/[0.03] p-4">
           <p className="mb-3 font-serif text-[13px] font-bold text-paper">원고 현황</p>
