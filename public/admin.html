@@ -110,11 +110,17 @@ a{color:var(--gold)}
         <button data-t="codes" aria-pressed="false">전용 코드</button>
         <button data-t="logs" aria-pressed="false">사용 기록</button>
         <span style="flex:1"></span>
-        <label style="font-size:12px;font-weight:700;color:var(--soft)">승인 기간
-          <select id="aDays"><option value="60">60일</option><option value="30">30일</option><option value="90">90일</option><option value="180">180일</option><option value="0">무제한</option></select>
-        </label>
         <button class="alt" id="reload">새로 고침</button>
         <button class="alt" id="out">로그아웃</button>
+      </div>
+      <div class="tabs" style="margin-top:8px">
+        <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:var(--soft)">
+          <input type="checkbox" id="showDel" style="width:auto" /> 삭제된 신청 보기
+        </label>
+        <span style="flex:1"></span>
+        <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:var(--soft)">승인 기간
+          <select id="aDays"><option value="60">60일</option><option value="30">30일</option><option value="90">90일</option><option value="180">180일</option><option value="0">무제한</option></select>
+        </label>
       </div>
       <div id="approveBox" class="made hidden"></div>
       <p class="note" id="hint">휴대폰에서는 카드로 보입니다. 이름·연락처 고치기는 PC 화면에서 하실 수 있습니다.</p>
@@ -165,9 +171,12 @@ a{color:var(--gold)}
   }
 
   function renderApps(){
-    if(!apps.length){$('#tb').innerHTML='<tr><td style="color:#5B6476;padding:14px 6px">아직 들어온 사용 신청이 없습니다.</td></tr>';return}
+    var showDel=$('#showDel') && $('#showDel').checked;
+    var list=apps.filter(function(a){return showDel || a.status!=='deleted'});
+    var hidden=apps.filter(function(a){return a.status==='deleted'}).length;
+    if(!list.length){$('#tb').innerHTML='<tr><td style="color:#5B6476;padding:14px 6px">'+(hidden?'삭제된 신청 '+hidden+'건만 있습니다. 위의 ‘삭제된 신청 보기’를 켜면 보입니다.':'아직 들어온 사용 신청이 없습니다.')+'</td></tr>';$('#cards').innerHTML='';return}
     var h='<tr><th>접수</th><th>상태</th><th>이름</th><th>연락처</th><th>이메일</th><th>소속</th><th>사용 목적</th><th>코드</th><th>할 일</th></tr>';
-    apps.forEach(function(a){
+    list.forEach(function(a){
       var actions='';
       if(a.status==='waiting'){
         actions='<button class="gold" data-approve="'+esc(a.id)+'">승인·코드 발급</button> '+
@@ -176,6 +185,8 @@ a{color:var(--gold)}
       }else if(a.status==='approved'){
         actions='<button class="alt" data-reissue="'+esc(a.id)+'">기간 연장</button> '+
                 '<button class="red" data-delapp="'+esc(a.id)+'">삭제</button>';
+      }else if(a.status==='deleted'){
+        actions='';
       }else{
         actions='<button class="alt" data-approve="'+esc(a.id)+'">승인·코드 발급</button> '+
                 '<button class="red" data-delapp="'+esc(a.id)+'">삭제</button>';
@@ -187,10 +198,12 @@ a{color:var(--gold)}
          '<td>'+actions+'</td></tr>';
     });
     $('#tb').innerHTML=h;
-    $('#cards').innerHTML=apps.map(function(a){
+    $('#cards').innerHTML=list.map(function(a){
       var actions='';
       if(a.status==='approved'){
         actions='<button class="alt" data-reissue="'+esc(a.id)+'">기간 연장</button><button class="red" data-delapp="'+esc(a.id)+'">삭제</button>';
+      }else if(a.status==='deleted'){
+        actions='';
       }else{
         actions='<button class="gold" data-approve="'+esc(a.id)+'">승인·코드 발급</button>'+(a.status==='waiting'?'<button class="alt" data-hold="'+esc(a.id)+'">보류</button>':'')+'<button class="red" data-delapp="'+esc(a.id)+'">삭제</button>';
       }
@@ -271,7 +284,10 @@ a{color:var(--gold)}
     document.querySelectorAll('[data-phone]').forEach(function(i){i.onchange=async function(){await api({action:'update',code:i.dataset.phone,phone:i.value})}});
     document.querySelectorAll('[data-del]').forEach(function(b){b.onclick=async function(){
       if(!arm(b,'삭제'))return;
-      b.disabled=true;b.textContent='삭제 중…';await api({action:'remove',code:b.dataset.del});await load();
+      b.disabled=true;b.textContent='삭제 중…';
+      var j=await api({action:'remove',code:b.dataset.del});
+      if(j.ok){codes=codes.filter(function(x){return x.code!==b.dataset.del});renderCodes()} // 목록이 잠시 늦게 갱신돼도 바로 사라지게
+      await load();
     }});
   }
 
@@ -291,6 +307,7 @@ a{color:var(--gold)}
   $('#pw').onkeydown=function(e){if(e.key==='Enter')$('#lg').click()};
   $('#lgOut').onclick=$('#out').onclick=async function(){await api({action:'logout'});location.reload()};
   $('#reload').onclick=load;
+  $('#showDel').onchange=render;
   $('#mk').onclick=async function(){
     var b={action:'create',count:Number($('#cCount').value||1),prefix:$('#cPrefix').value,name:$('#cName').value,phone:$('#cPhone').value,email:$('#cEmail').value,memo:$('#cMemo').value,days:Number($('#cDays').value)};
     var j=await api(b);
