@@ -35,3 +35,6 @@ shots-webmode/
 
 # 전 화면 검수 스크린샷(생성물)
 shots-audit/
+
+# 책 규모·분량 점검 스크린샷(생성물)
+shots-scale/

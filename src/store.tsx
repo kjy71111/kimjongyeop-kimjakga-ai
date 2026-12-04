@@ -44,6 +44,7 @@ export function newProject(): BookProject {
     authorId: null,
     authorOverride: {},
     topicCount: 18,
+    bookScale: 'practical',
     targetChars: 5000,
   }
 }
@@ -63,6 +64,7 @@ export function normalizeProject(raw: Partial<BookProject>): BookProject {
     manuscriptFiles: Array.isArray(raw.manuscriptFiles) ? raw.manuscriptFiles : [],
     authorOverride: raw.authorOverride ?? {},
     topicCount: raw.topicCount ?? 18,
+    bookScale: raw.bookScale ?? 'practical',
     targetChars: raw.targetChars ?? 5000,
   } as BookProject
 }

@@ -6,6 +6,7 @@ import { generateBrief, writeChapter } from '../engine/demo'
 import { aiBriefs, aiWriteChapter, AiError, briefsTask, chapterTask, isAiReady, isWebMode, type AiTask, type SectionProgress } from '../engine/ai'
 import { effectiveAuthor, toList } from '../lib/authors'
 import { countChars } from '../lib/text'
+import { charsLabel, expectedVolume, scaleDef } from '../data/scales'
 import { materialStats } from '../lib/material'
 import { useStore } from '../store'
 import type { BookProject, Chapter } from '../types'
@@ -49,6 +50,8 @@ export function Step4() {
   const startRef = useRef(false)
 
   const total = p.chapters.length
+  const volume = useMemo(() => expectedVolume(p), [p])
+  const scale = scaleDef(p.bookScale)
   const totalChars = useMemo(() => p.chapters.reduce((s, c) => s + c.words, 0), [p.chapters])
   const topic = p.topics.find((t) => t.id === p.selectedTopicId) ?? p.topics[0]
 
@@ -263,24 +266,32 @@ export function Step4() {
         )}
 
         <p className="mb-2 mt-6 text-[13px] font-semibold text-ink-soft">장별 목표 분량</p>
-        <div className="grid grid-cols-3 gap-2 rounded-2xl border border-ink-line bg-paper-card p-1.5">
-          {([4000, 5000, 6000] as const).map((n) => (
+        <div className="grid grid-cols-5 gap-1.5 rounded-2xl border border-ink-line bg-paper-card p-1.5">
+          {([4000, 5000, 6000, 8000, 10000] as const).map((n) => (
             <button
               key={n}
               type="button"
               onClick={() => patch({ targetChars: n })}
-              className={`rounded-xl px-2 py-2.5 text-center transition ${p.targetChars === n ? 'bg-paper-warm shadow-sm' : 'hover:bg-paper'}`}
+              className={`rounded-xl px-1 py-2.5 text-center transition ${p.targetChars === n ? 'bg-paper-warm shadow-sm' : 'hover:bg-paper'}`}
             >
-              <span className={`block text-[13.5px] font-bold ${p.targetChars === n ? 'text-ink' : 'text-ink-mute'}`}>{n.toLocaleString('ko-KR')}자</span>
+              <span className={`block text-[11.5px] font-bold sm:text-[13.5px] ${p.targetChars === n ? 'text-ink' : 'text-ink-mute'}`}>
+                {n.toLocaleString('ko-KR')}자
+              </span>
             </button>
           ))}
         </div>
+        <p className="mt-2 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 rounded-xl bg-paper-warm px-3.5 py-2.5 text-[12px] leading-relaxed text-ink-mute">
+          <span className="font-semibold text-ink-soft">예상 전체 분량</span>
+          <span>
+            {scale.label} {volume.chapters}장 · {charsLabel(volume.chars)} · 약 {volume.pages.toLocaleString('ko-KR')}쪽 안팎
+          </span>
+        </p>
         <p className="mt-2 text-[11.5px] text-ink-mute">
           {webOn
             ? '프롬프트에 장별 목표 분량이 함께 적혀 나갑니다. 웹에서 받은 글이 더 길거나 짧아도 그대로 들어가요.'
             : aiOn
-              ? '절마다 나눠 써서 이어 붙여요. 장이 길수록 시간이 더 걸려요.'
-              : '기본 엔진은 예시 문장이라 목표 분량보다 짧게 나와요.'}
+              ? '절마다 나눠 써서 이어 붙여요. 8,000자·10,000자는 한 장을 여러 조각으로 나눠 받아요.'
+              : '기본 엔진은 예시 문장이라 목표 분량보다 짧게 나와요. 긴 책은 AI 모드로 쓰세요.'}
         </p>
 
         <p className="mb-2 mt-6 text-[13px] font-semibold text-ink-soft">저자 프로필</p>
@@ -393,7 +404,7 @@ export function Step4() {
         <Bars sub={7} />
         <h1 className="h1">장별 개요부터 확정해요</h1>
         <p className="mt-2 text-[14px] leading-relaxed text-ink-mute">
-          장별로 6~8개 불릿이에요. 고치고 ‘확정’하면 그 개요대로 본문을 써요. 개요를 먼저 정하면 원고 밀도가 올라가요.
+          장별로 {scale.id === 'practical' ? '6~8' : '8~10'}개 불릿이에요. 고치고 ‘확정’하면 그 개요대로 본문을 써요. 개요를 먼저 정하면 원고 밀도가 올라가요.
         </p>
 
         <div className="mt-4 flex flex-wrap items-center gap-2">
@@ -446,7 +457,7 @@ export function Step4() {
                     {c.title}
                   </p>
                   <span className="flex items-center gap-1.5">
-                    <Badge tone={n >= 6 && n <= 8 ? 'green' : 'gold'}>불릿 {n}개</Badge>
+                    <Badge tone={n >= 6 ? 'green' : 'gold'}>불릿 {n}개</Badge>
                     <button
                       type="button"
                       disabled={!n}

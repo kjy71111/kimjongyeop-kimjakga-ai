@@ -5,6 +5,7 @@ import { applyOutlineCommand, generateOutline, interviewQuestions } from '../eng
 import { aiOutline, isAiReady, isWebMode, outlineTask, type AiTask } from '../engine/ai'
 import { useSpeech } from '../lib/speech'
 import { materialStats } from '../lib/material'
+import { BOOK_SCALES, scaleDef } from '../data/scales'
 import { useStore } from '../store'
 import type { Chapter } from '../types'
 
@@ -30,6 +31,7 @@ export function Step3() {
   const [webOpen, setWebOpen] = useState(false)
 
   const questions = useMemo(() => interviewQuestions(p), [p])
+  const scale = scaleDef(p.bookScale)
   const speech = useSpeech((text) => setAnswer((prev) => (prev ? prev + ' ' : '') + text))
 
   useEffect(() => {
@@ -62,8 +64,12 @@ export function Step3() {
     }
     setBuilding(true)
     try {
+      const wanted = scaleDef(p.bookScale).chapters
       const chapters = isAiReady(ai) ? await aiOutline(p, topic, ai) : await new Promise<Chapter[]>((r) => setTimeout(() => r(generateOutline(p, topic)), 1800))
       patch({ chapters, outlineConfirmed: false })
+      if (isAiReady(ai) && chapters.length !== wanted) {
+        toast(`AI가 ${chapters.length}장으로 만들었어요(목표 ${wanted}장). ‘장 추가’로 채우거나 다시 만들어 주세요.`)
+      }
       setTimeout(() => patch({ subStep: 4 }), 350)
     } catch (e) {
       const msg = e instanceof Error ? e.message : '목차를 만들지 못했어요.'
@@ -122,6 +128,36 @@ export function Step3() {
         <p className="mt-2 text-[14px] leading-relaxed text-ink-mute">
           질문에 하나씩 답하면 내 이야기가 들어간 목차가 나와요. 최대 8개, 모르면 넘어가도 돼요.
         </p>
+
+        <p className="mb-2 mt-6 text-[13px] font-semibold text-ink-soft">책 규모</p>
+        <div className="grid gap-2 sm:grid-cols-3">
+          {BOOK_SCALES.map((s) => {
+            const active = scale.id === s.id
+            return (
+              <button
+                key={s.id}
+                type="button"
+                onClick={() => patch({ bookScale: s.id })}
+                className={`rounded-2xl border px-3 py-3 text-left transition ${
+                  active ? 'border-gold/50 bg-gold-tint/60 shadow-sm' : 'border-ink-line bg-paper-card hover:border-gold/30'
+                }`}
+              >
+                <span className={`block text-[13.5px] font-bold ${active ? 'text-gold-deep' : 'text-ink-soft'}`}>{s.label}</span>
+                <span className={`mt-0.5 block text-[11.5px] leading-snug ${active ? 'text-ink-soft' : 'text-ink-mute'}`}>
+                  {s.chapters}장 · {s.pages}
+                </span>
+              </button>
+            )
+          })}
+        </div>
+        <p className="mt-2 text-[11.5px] leading-relaxed text-ink-mute">
+          프롤로그·에필로그를 더해 {scale.chapters}장, PART {scale.parts}개예요. 4단계에서 장별 분량을 정하면 전체 쪽수가 정해집니다.
+        </p>
+        {partCount > 0 && partCount !== scale.parts && BOOK_SCALES.some((s) => s.id !== scale.id && s.parts === partCount) && (
+          <p className="mt-1 text-[11.5px] leading-relaxed text-gold-deep">
+            지금 목차는 다른 규모(PART {partCount}개)로 만든 것이에요. 이 규모로 다시 만들면 목차가 새로 만들어집니다.
+          </p>
+        )}
 
         <div className="mt-6 grid gap-3 sm:grid-cols-2">
           <div className="rounded-2xl border border-ink-line bg-paper-card p-4">
@@ -248,7 +284,7 @@ export function Step3() {
             <div className="mt-5 rounded-2xl border border-gold-line bg-gold-tint/50 px-5 py-5">
               <p className="text-[13px] font-bold text-ink">받은 답변은 목차로 바로 채워져요</p>
               <p className="mt-1 text-[12px] leading-relaxed text-ink-soft">
-                프롤로그 + PART 5개 + 에필로그와 각 장의 절 구성이 담긴 JSON을 받아옵니다. 앱이 그대로 목차 카드로 바꿔 줍니다.
+                프롤로그 + PART {scale.parts}개 + 에필로그, 장마다 {scale.sections[0]}~{scale.sections[1]}개 절이 담긴 JSON을 받아옵니다. 앱이 그대로 목차 카드로 바꿔 줍니다.
               </p>
               <button type="button" className="btn-primary mt-4 w-full py-3 text-[13.5px]" onClick={() => build()}>
                 📋 목차 프롬프트 만들기
@@ -273,7 +309,9 @@ export function Step3() {
               <Spin className="mt-1.5 h-6 w-6" />
               <div>
                 <h1 className="h1">목차를 설계하고 있어요</h1>
-                <p className="mt-1 text-[13px] text-ink-mute">30초~1분쯤 걸려요</p>
+                <p className="mt-1 text-[13px] text-ink-mute">
+                  {scale.label} · {scale.chapters}장 · 30초~1분쯤 걸려요
+                </p>
               </div>
             </div>
             <div className="mt-6 space-y-2.5">
@@ -294,7 +332,10 @@ export function Step3() {
             patch({ chapters, outlineConfirmed: false })
             setWebOpen(false)
             setTimeout(() => patch({ subStep: 4 }), 350)
-            return `목차 ${chapters.length}장을 채웠어요.`
+            const wanted = scaleDef(p.bookScale).chapters
+            return chapters.length === wanted
+              ? `목차 ${chapters.length}장을 채웠어요.`
+              : `목차 ${chapters.length}장을 채웠어요. 목표는 ${wanted}장이에요 — ‘장 추가’로 채우거나 다시 받아 보세요.`
           }}
         />
       </div>
@@ -383,7 +424,14 @@ export function Step3() {
         <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-leaf text-[12px] text-white">✓</span>
         <div>
           <h1 className="h1">{p.outlineConfirmed ? '이 목차로 확정했어요' : '목차 초안이 나왔어요'}</h1>
-          <p className="mt-1 text-[13px] text-ink-mute">총 {p.chapters.length}개 · {partCount >= 6 ? '두꺼운 책' : partCount >= 5 ? '보통 책' : '얇은 책'} · PART {partCount}개</p>
+          <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-ink-mute">
+            <span>
+              총 {p.chapters.length}장 · {scale.label} · PART {partCount}개
+            </span>
+            <button type="button" className="text-[11.5px] font-semibold text-gold underline" onClick={() => patch({ subStep: 1 })}>
+              규모 바꾸기
+            </button>
+          </p>
           {materialStats(p.research.attachments).count > 0 && (
             <p className="mt-1 text-[12px] text-ink-mute">
               📎 첨부한 자료 {materialStats(p.research.attachments).count}개(

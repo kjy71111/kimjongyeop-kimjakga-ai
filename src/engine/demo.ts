@@ -1,12 +1,14 @@
 import type {
   AddonBundle,
   BookProject,
+  BookScale,
   Chapter,
   DetailPage,
   ResearchReport,
   TopicIdea,
 } from '../types'
 import { getField } from '../data/fields'
+import { scaleDef } from '../data/scales'
 import { countChars, formal, j, josa, pick, seeded, shorten, toNoun, toTone } from '../lib/text'
 import { buildStats } from '../lib/researchStats'
 import { manuscriptMaterial, materialStats } from '../lib/material'
@@ -295,13 +297,178 @@ const BADGE_SETS = [
   ['실전', '반전'],
 ]
 
+/** PART 하나의 뼈대. 규모에 따라 앞에서부터 골라 쓴다. */
+interface PartBlueprint {
+  title: (c: Ctx) => string
+  summary: (c: Ctx) => string
+  change: string
+  sections: (c: Ctx) => string[]
+}
+
+/**
+ * PART 20개의 뼈대 — 진단 → 기준 → 도구 → 실행 → 유지 → 사례 → 확장 순서.
+ * 규모별로 SCALE_PART_PLAN에서 골라 쓰므로, 긴 책은 앞의 흐름을 그대로 이어 간다.
+ */
+const PART_BLUEPRINTS: Record<string, PartBlueprint> = {
+  start: {
+    title: () => '이 책이 다루는 것과 다루지 않는 것',
+    summary: (c) => `${j(c.kw, '을/를')} 어디까지 다루고 어디서 멈출지 먼저 선을 긋습니다. 기대를 맞추면 끝까지 읽게 됩니다.`,
+    change: '무엇을 얻고 무엇을 얻지 못하는지 알게 됩니다',
+    sections: () => ['이 책의 범위', '읽는 순서와 방법'],
+  },
+  diag: {
+    title: (c) => `왜 ${shorten(c.core, 18)}에서 같은 자리로 돌아오는가`,
+    summary: (c) => `같은 문제가 되풀이되는 까닭은 능력이 아니라 ${c.cause}. 막히는 지점을 먼저 짚어 냅니다.`,
+    change: '나를 탓하는 대신, 반복되는 구조를 보게 됩니다',
+    sections: () => ['반복되는 장면', '원인은 의지가 아니다'],
+  },
+  cause: {
+    title: () => '원인은 의지가 아니라 구조다',
+    summary: (c) => `${c.myth}는 말이 왜 어긋나는지, 시간·기준·확인 장치의 세 가지로 풀어 봅니다.`,
+    change: '탓할 곳이 아니라 고칠 곳을 찾습니다',
+    sections: () => ['시간이 없어서가 아니다', '기준과 확인 장치'],
+  },
+  myth: {
+    title: (c) => `${shorten(c.core, 14)}에 대해 흔히 믿는 말 바로잡기`,
+    summary: (c) => `${j(c.kw, '에')} 대해 흔히 믿는 말을 하나씩 사실과 견줍니다. 틀린 믿음을 지우면 남는 행동이 보입니다.`,
+    change: '잘못된 전제를 지우고 시작합니다',
+    sections: () => ['흔한 오해와 사실', '오해가 만든 습관'],
+  },
+  prin: {
+    title: (c) => `${j(c.obj, '을/를')} 다루는 나만의 기준`,
+    summary: (c) => `남이 정해 준 정답은 내 상황에서 자주 어긋납니다. ${j(c.obj, '을/를')} 판단하는 기준을 내 것으로 세우는 장입니다.`,
+    change: '남의 정답 대신 내 상황을 읽는 기준이 생깁니다',
+    sections: () => ['기준을 세우는 세 가지 질문', '남의 기준을 내 것으로 바꾸는 법'],
+  },
+  questions: {
+    title: () => '판단을 줄여 주는 세 가지 질문',
+    summary: (c) => `무엇을 위해 하는지, 언제 멈출지, 무엇으로 확인할지. 세 질문에 답을 적어 두면 ${j(c.metric, '을/를')} 볼 때마다 새로 고민하지 않아도 됩니다.`,
+    change: '고민의 시간이 줄고 실행의 시간이 늘어납니다',
+    sections: () => ['무엇을 위해 하는가', '언제 멈출 것인가', '무엇으로 확인할 것인가'],
+  },
+  tool: {
+    title: () => '바로 쓰는 판단 도구 — 한 장 점검표',
+    summary: (c) => `${j(c.metric, '을/를')} 확인하는 표와 체크리스트를 그대로 쓸 수 있게 정리합니다.`,
+    change: '머릿속 기준이 종이 위 도구가 됩니다',
+    sections: () => ['한 장 점검표', '표를 채우는 순서'],
+  },
+  mistakes: {
+    title: () => '자주 하는 실수 열 가지',
+    summary: () => '시작 전에 고르는 순서를 잘못 짜서 생기는 실수를 모았습니다. 같은 자리에서 멈추지 않게 미리 봅니다.',
+    change: '돈과 시간을 날리는 순서를 피합니다',
+    sections: () => ['시작 단계의 실수', '유지 단계의 실수'],
+  },
+  meth: {
+    title: () => '첫 2주, 하나만 해보기',
+    summary: (c) => `첫 2주에 할 일은 ${j(c.action, '을/를')} 하는 것입니다. 크게 바꾸지 않고 확인 가능한 것부터 시작합니다.`,
+    change: '생각이 아니라 손이 먼저 움직입니다',
+    sections: () => ['이번 주에 할 세 가지', '기록하는 방법'],
+  },
+  routine: {
+    title: () => '하루 20분 루틴 만들기',
+    summary: (c) => `${j(c.action, '을/를')} 하루 20분, 일주일에 네 번. 무너지지 않는 빈도로 설계합니다.`,
+    change: '의지가 아니라 시간표가 일하게 됩니다',
+    sections: () => ['시간을 정하는 법', '루틴이 깨질 때'],
+  },
+  record: {
+    title: () => '기록과 측정 — 숫자로 확인하기',
+    summary: (c) => `한 줄 기록이 2주 뒤 내 상황의 지도가 됩니다. ${j(c.metric, '을/를')} 어떻게 남길지 정합니다.`,
+    change: '감이 아니라 기록으로 판단합니다',
+    sections: () => ['한 줄 기록법', '2주마다 돌아보기'],
+  },
+  env: {
+    title: () => '시간·돈·관계라는 조건 점검',
+    summary: () => '아무리 좋은 방법도 조건이 맞지 않으면 오래가지 않습니다. 지금 쓸 수 있는 시간과 돈, 도움을 받을 사람을 정리합니다.',
+    change: '내 조건에서 실제로 돌아가는 계획이 됩니다',
+    sections: () => ['쓸 수 있는 시간 계산', '도움을 요청할 사람'],
+  },
+  main: {
+    title: () => '흔들리는 날을 지나는 최소 장치',
+    summary: () => '흔들리는 날을 전제로 설계합니다. 컨디션이 나쁜 날에도 할 수 있는 최소 장치를 만듭니다.',
+    change: '무너진 날이 한 달의 실패로 번지지 않습니다',
+    sections: () => ['흔들림은 반드시 온다', '최소 장치 만들기'],
+  },
+  restart: {
+    title: () => '무너진 뒤 다시 시작하는 법',
+    summary: () => '중요한 것은 다시 시작하는 속도입니다. 하루 안에 돌아오는 규칙을 미리 정해 둡니다.',
+    change: '끊긴 기록을 다시 잇는 습관이 생깁니다',
+    sections: () => ['재시작 규칙', '주변 환경 손보기'],
+  },
+  cases: {
+    title: () => '실제 사례 — 같은 자리에서 달라진 사람들',
+    summary: (c) => `${j(c.reader, '의')} 사례를 가명으로 정리했습니다. 잘된 순서와 실패한 순서를 함께 봅니다.`,
+    change: '내 상황과 견줄 기준이 생깁니다',
+    sections: () => ['사례 1·2·3', '사례에서 배운 것'],
+  },
+  qna: {
+    title: () => '막힐 때 펼치는 Q&A',
+    summary: () => '가장 많이 나오는 질문에 짧게 답합니다. 시작이 미뤄질 때, 중간에 흥미를 잃을 때, 주변의 반대가 있을 때.',
+    change: '막혀도 책 안에서 답을 찾습니다',
+    sections: () => ['시작이 미뤄질 때', '중간에 흔들릴 때'],
+  },
+  templates: {
+    title: () => '그대로 쓰는 서식과 체크리스트',
+    summary: () => '점검표·기록지·요청 문장을 그대로 쓸 수 있게 정리했습니다. 빈칸만 채우면 됩니다.',
+    change: '오늘 바로 쓸 도구가 손에 남습니다',
+    sections: () => ['점검표와 기록지', '상황별 문장 예시'],
+  },
+  expert: {
+    title: () => '전문가는 이렇게 판단한다',
+    summary: (c) => `${c.field} 현장에서 실제로 쓰는 판단 기준을 정리합니다. 결과보다 순서를 봅니다.`,
+    change: '전문가의 눈으로 내 상황을 봅니다',
+    sections: () => ['현장의 판단 기준', '숫자로 보는 함정'],
+  },
+  expand: {
+    title: () => '다른 영역으로 옮기기',
+    summary: (c) => `${j(c.obj, '에서')} 만든 기준은 일과 관계에도 그대로 적용됩니다. 옮길 때 주의할 점을 짚습니다.`,
+    change: '한 곳에서 얻은 원리가 다른 곳에서도 통합니다',
+    sections: () => ['일과 관계에 적용하기', '속도를 늦추는 법'],
+  },
+  result90: {
+    title: (c) => `90일 뒤, ${c.win}`,
+    summary: (c) => `90일 뒤 남는 것을 확인합니다. ${c.win}은 대개 이 지점에서 나타납니다.`,
+    change: '결과가 아니라 태도의 변화를 확인합니다',
+    sections: () => ['달라진 것을 확인하는 법', '다음 단계로 옮기기'],
+  },
+}
+
+/** 규모별 PART 구성 — 앞에서부터 이어지는 한 권의 흐름이 되도록 순서를 맞춘다. */
+const SCALE_PART_PLAN: Record<BookScale, string[]> = {
+  practical: ['diag', 'prin', 'meth', 'main', 'result90'],
+  standard: ['start', 'diag', 'cause', 'prin', 'questions', 'meth', 'routine', 'record', 'main', 'restart', 'cases', 'templates', 'result90'],
+  expert: [
+    'start',
+    'diag',
+    'cause',
+    'myth',
+    'prin',
+    'questions',
+    'tool',
+    'mistakes',
+    'meth',
+    'routine',
+    'record',
+    'env',
+    'main',
+    'restart',
+    'cases',
+    'qna',
+    'templates',
+    'expert',
+    'expand',
+    'result90',
+  ],
+}
+
 export function generateOutline(p: BookProject, topic: TopicIdea): Chapter[] {
   const c = buildContext(p)
   const field = getField(p.fieldId)
-  const n = c.n
+  const scale = scaleDef(p.bookScale)
   const uid = () => Math.random().toString(36).slice(2, 9)
+  const sec = (title: string) => ({ id: 'sec-' + uid(), title })
+  const plan = SCALE_PART_PLAN[scale.id] ?? SCALE_PART_PLAN.practical
 
-  const parts: Chapter[] = [
+  const chapters: Chapter[] = [
     {
       id: 'ch-' + uid(),
       kind: 'prologue',
@@ -313,118 +480,80 @@ export function generateOutline(p: BookProject, topic: TopicIdea): Chapter[] {
       body: '',
       words: 0,
     },
-    {
-      id: 'ch-' + uid(),
-      kind: 'part',
-      title: `왜 같은 자리에서 반복되는가`,
-      badges: BADGE_SETS[0],
-      summary: `같은 문제가 되풀이되는 까닭은 능력이 아니라 ${c.cause}. 막히는 지점을 먼저 짚어 냅니다.`,
-      change: '나를 탓하는 대신, 반복되는 구조를 보게 됩니다',
-      sections: [
-        { id: 'sec-' + uid(), title: '반복되는 장면' },
-        { id: 'sec-' + uid(), title: '원인은 의지가 아니다' },
-      ],
-      body: '',
-      words: 0,
-    },
-    {
-      id: 'ch-' + uid(),
-      kind: 'part',
-      title: `기준을 내 것으로 바꾸는 법`,
-      badges: BADGE_SETS[1],
-      summary: `남이 정해 준 정답은 내 상황에서 자주 어긋납니다. ${j(c.obj, '을/를')} 판단하는 기준을 내 것으로 세우는 장입니다.`,
-      change: '남의 정답 대신 내 상황을 읽는 기준이 생깁니다',
-      sections: [
-        { id: 'sec-' + uid(), title: '기준을 세우는 세 가지 질문' },
-        { id: 'sec-' + uid(), title: '남의 기준을 내 것으로 바꾸는 법' },
-      ],
-      body: '',
-      words: 0,
-    },
-    {
-      id: 'ch-' + uid(),
-      kind: 'part',
-      title: `첫 2주에 하는 작은 실행`,
-      badges: BADGE_SETS[2],
-      summary: `첫 2주에 할 일은 ${j(c.action, '을/를')} 하는 것입니다. 크게 바꾸지 않고 확인 가능한 것부터 시작합니다.`,
-      change: '생각이 아니라 손이 먼저 움직입니다',
-      sections: [
-        { id: 'sec-' + uid(), title: '이번 주에 할 세 가지' },
-        { id: 'sec-' + uid(), title: '기록하는 방법' },
-      ],
-      body: '',
-      words: 0,
-    },
-    {
-      id: 'ch-' + uid(),
-      kind: 'part',
-      title: `흔들리는 날의 최소 장치`,
-      badges: BADGE_SETS[3],
-      summary: `흔들리는 날을 전제로 설계합니다. 컨디션이 나쁜 날에도 할 수 있는 최소 장치를 만듭니다.`,
-      change: '무너진 날이 한 달의 실패로 번지지 않습니다',
-      sections: [
-        { id: 'sec-' + uid(), title: '흔들림은 반드시 온다' },
-        { id: 'sec-' + uid(), title: '최소 장치 만들기' },
-      ],
-      body: '',
-      words: 0,
-    },
-    {
-      id: 'ch-' + uid(),
-      kind: 'part',
-      title: `90일 뒤 남는 것`,
-      badges: BADGE_SETS[4],
-      summary: `90일 뒤 남는 것을 확인합니다. ${c.win}은 대개 이 지점에서 나타납니다.`,
-      change: '결과가 아니라 태도의 변화를 확인합니다',
-      sections: [
-        { id: 'sec-' + uid(), title: '달라진 것을 확인하는 법' },
-        { id: 'sec-' + uid(), title: '다음 단계로 옮기기' },
-      ],
-      body: '',
-      words: 0,
-    },
-    {
-      id: 'ch-' + uid(),
-      kind: 'epilogue',
-      title: `이제, 조금 편안한 마음으로`,
-      badges: ['공감'],
-      summary: '책을 덮은 뒤 오늘 할 한 가지만 남깁니다.',
-      change: '읽은 책이 오늘의 행동 하나로 바뀝니다',
-      sections: [],
-      body: '',
-      words: 0,
-    },
   ]
-
-  // 주제·분야에 맞춰 PART 제목을 다듬는다
-  parts[1].title = `왜 ${shorten(c.core, 18)}에서 같은 자리로 돌아오는가`
-  parts[2].title = `${j(pick(field.lex.objects, n), '을/를')} 다루는 나만의 기준`
-  parts[3].title = `첫 2주, 하나만 해보기`
-  parts[4].title = '흔들리는 날을 지나는 최소 장치'
-  parts[5].title = `90일 뒤, ${c.win}`
-  parts[6].title = '이제, 조금 편안한 마음으로'
-
-  const tplItems = field.legal?.outlineTemplate
-  if (tplItems && tplItems.length === parts.length) {
-    tplItems.forEach((t, k) => {
-      parts[k].title = t.title
-      parts[k].sections = t.sections.map((title) => ({ id: 'sec-' + uid(), title }))
+  plan.forEach((id, i) => {
+    const b = PART_BLUEPRINTS[id] ?? PART_BLUEPRINTS.diag
+    chapters.push({
+      id: 'ch-' + uid(),
+      kind: 'part',
+      title: b.title(c),
+      badges: BADGE_SETS[i % BADGE_SETS.length],
+      summary: b.summary(c),
+      change: b.change,
+      sections: b.sections(c).map((t) => sec(t)),
+      body: '',
+      words: 0,
     })
-    const must = field.legal!.mustInclude
-    for (let k = 1; k <= 5; k++) {
-      parts[k].summary = `${j(tplItems[k].title, "을/를")} 다룹니다. 핵심 소재: ${pick(must, k - 1)}. 사례 인물은 가명으로 씁니다.`
+  })
+  chapters.push({
+    id: 'ch-' + uid(),
+    kind: 'epilogue',
+    title: '이제, 조금 편안한 마음으로',
+    badges: ['공감'],
+    summary: '책을 덮은 뒤 오늘 할 한 가지만 남깁니다.',
+    change: '읽은 책이 오늘의 행동 하나로 바뀝니다',
+    sections: [],
+    body: '',
+    words: 0,
+  })
+
+  // ── 법률 분야: 분야 뼈대(사실관계·절차·기한)를 우선한다 ──
+  const legal = field.legal
+  if (legal) {
+    const partsOnly = chapters.filter((x) => x.kind === 'part')
+    const tplParts = legal.outlineTemplate.filter((t) => t.kind === 'part')
+    if (partsOnly.length === tplParts.length) {
+      // 실용 전자책(5 PART) — 뼈대 그대로
+      partsOnly.forEach((ch, k) => {
+        ch.title = tplParts[k].title
+        ch.sections = tplParts[k].sections.map(sec)
+        ch.summary = `${j(tplParts[k].title, '을/를')} 다룹니다. 핵심 소재: ${pick(legal.mustInclude, k)}. 사례 인물은 가명으로 씁니다.`
+      })
+    } else {
+      // 단행본·전문서 — 뼈대 5개를 기본으로 두고, '실전 사례 → 심화 쟁점 → 체크리스트' 묶음을 뒤에 이어 붙인다
+      const rounds: { suffix: string; sections: string[] | null }[] = [
+        { suffix: '', sections: null },
+        { suffix: '실전 사례', sections: ['사례 1·2·3(가명)', '사례에서 배운 것', '확인 체크리스트'] },
+        { suffix: '심화 쟁점', sections: ['쟁점 정리', '판례·조문 확인', '실무 대응'] },
+        { suffix: '체크리스트', sections: ['단계별 체크리스트', '기한 점검', '증거 목록 점검'] },
+      ]
+      let k = 0
+      for (let r = 0; r < rounds.length && k < partsOnly.length; r++) {
+        for (let t = 0; t < tplParts.length && k < partsOnly.length; t++) {
+          const theme = tplParts[t]
+          const round = rounds[r]
+          const ch = partsOnly[k]
+          ch.title = round.suffix ? `${theme.title} — ${round.suffix}` : theme.title
+          ch.sections = (round.sections ?? theme.sections).map(sec)
+          ch.summary = round.suffix
+            ? `${j(theme.title, '을/를')} ${round.suffix}로 풀어 봅니다. 핵심 소재: ${pick(legal.mustInclude, k)}. 사례 인물은 가명으로 씁니다.`
+            : `${j(theme.title, '을/를')} 다룹니다. 핵심 소재: ${pick(legal.mustInclude, k)}. 사례 인물은 가명으로 씁니다.`
+          k++
+        }
+      }
     }
   }
 
   if (topic) {
-    // 선택한 주제의 예상 목차 방향을 PART 2에 반영
-    parts[2].summary = `${topic.hook}. ${parts[2].summary}`
+    // 선택한 주제의 예상 목차 방향을 '기준' 장에 반영
+    const planIdx = plan.indexOf('prin')
+    const target = planIdx >= 0 ? chapters[planIdx + 1] : chapters[1]
+    if (target) target.summary = `${topic.hook}. ${target.summary}`
   }
 
-  return parts
+  return chapters
 }
 
-/* ------------------------------------------------------------------ */
 /* 4단계 — 원고                                                         */
 /* ------------------------------------------------------------------ */
 
@@ -445,7 +574,7 @@ const P_OPEN: Para[] = [
   (c) =>
     `당신이 이 책을 집어 든 이유는 아마 하나일 겁니다. ${c.pain}. 여기저기서 조언은 들었지만, 정작 내 상황에 맞는 순서는 없었을 것입니다.`,
   (c) =>
-    `책을 준비하면서 가장 많이 받은 질문은 “그래서 무엇부터 해야 하나요”였습니다. 이 책은 그 질문에 순서로 답합니다. PART 1은 진단, PART 2는 기준, PART 3은 실행, PART 4는 유지, PART 5는 확장입니다.`,
+    `책을 준비하면서 가장 많이 받은 질문은 “그래서 무엇부터 해야 하나요”였습니다. 이 책은 그 질문에 순서로 답합니다. 지금 겪는 장면을 진단하고, 흔들리지 않는 기준을 세우고, 작은 실행으로 옮긴 뒤, 무너지는 날을 지나 다음 단계로 넘어가는 순서입니다.`,
   (c) => (c.exp ? `저 역시 ${c.exp}의 시간을 지나왔습니다. 잘하고 싶어서 방법을 자주 바꿨고, 그때마다 끝까지 남는 것은 생각보다 적었습니다.` : null),
   (c) =>
     `이 책에는 특별한 비법이 없습니다. 대신 ${j(c.obj, '을/를')} 바라보는 순서와, ${j(c.metric, '을/를')} 확인하는 방법이 담겨 있습니다. 그것만으로도 대부분의 시행착오는 줄어듭니다.`,
@@ -614,24 +743,19 @@ function takeUnique(pool: Para[], c: Ctx, start: number, count: number, used: Se
 export function writeChapter(p: BookProject, chapter: Chapter, index: number): string {
   const c = buildContext(p)
   const field = getField(p.fieldId)
-  const role = chapter.kind === 'prologue' ? 'open' : chapter.kind === 'epilogue' ? 'expand' : (['diag', 'prin', 'meth', 'main', 'expand'] as const)[Math.min(Math.max(index - 1, 0), 4)]
+  // 장이 많아도 역할이 한쪽으로 몰리지 않게 다섯 역할을 돌려 쓴다(예시 문장의 결을 유지)
+  const role = chapter.kind === 'prologue' ? 'open' : chapter.kind === 'epilogue' ? 'expand' : (['diag', 'prin', 'meth', 'main', 'expand'] as const)[Math.max(index - 1, 0) % 5]
   const used = new Set<string>()
 
   let md = ''
   if (chapter.kind === 'prologue') {
     const paras = takeUnique(poolFor('open'), c, c.n + index * 3, 6, used)
     md = paras.slice(0, 5).join('\n\n')
-    md +=
-      '\n\n**이 책의 순서**\n\n' +
-      [
-        'PART 1 — 지금 반복되는 장면을 진단합니다.',
-        'PART 2 — 흔들리지 않는 기준을 세웁니다.',
-        'PART 3 — 첫 2주에 할 일을 정합니다.',
-        'PART 4 — 흔들리는 날을 위한 장치를 만듭니다.',
-        'PART 5 — 90일 뒤의 모습을 확인합니다.',
-      ]
-        .map((s) => `- ${s}`)
-        .join('\n')
+    // 이 책의 실제 PART 구성을 그대로 보여 준다(규모에 따라 5~20개)
+    const partList = p.chapters.filter((x) => x.kind === 'part')
+    const shown = partList.slice(0, 8).map((x, i) => `PART ${i + 1} — ${x.title}`)
+    if (partList.length > shown.length) shown.push(`… 그 밖에 ${partList.length - shown.length}개 장`)
+    md += '\n\n**이 책의 순서**\n\n' + (shown.length ? shown : ['PART 1 — 지금 반복되는 장면을 진단합니다.']).map((s) => `- ${s}`).join('\n')
     md += `\n\n${paras[5] ?? ''}`
   } else if (chapter.kind === 'epilogue') {
     const paras = takeUnique(poolFor('expand'), c, c.n + index * 3, 4, used)

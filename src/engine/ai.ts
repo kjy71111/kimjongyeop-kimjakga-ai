@@ -6,6 +6,7 @@ import { authorSystemBlock, effectiveAuthor } from '../lib/authors'
 import { LEGAL_COMMON_RULES } from '../data/fieldsLaw'
 import { markCitations } from '../lib/legal'
 import { manuscriptMaterial, researchMaterial } from '../lib/material'
+import { chapterTargetChars, scaleDef } from '../data/scales'
 import { ensureSession, goGate } from '../lib/session'
 
 export class AiError extends Error {
@@ -49,7 +50,8 @@ export interface AiResult {
   truncated: boolean
 }
 
-/** 장 하나(최대 6,000자 안팎)를 한 번에 받을 수 있는 출력 한도 */
+/** 한 번의 호출로 받을 수 있는 글자 수 상한(넘으면 절을 나눠 여러 번 부른다) */
+const MAX_CHARS_PER_CALL = 3500
 const GEMINI_MAX_OUTPUT = 32768 // 2.5 계열은 생각(thinking) 토큰도 이 한도에서 빠진다
 const ANTHROPIC_MAX_OUTPUT = 16000
 const OPENAI_MAX_OUTPUT = 16000
@@ -341,14 +343,18 @@ ${rules}
 [이 분야 책에 꼭 들어갈 소재] ${legal.mustInclude.join(', ')}`
 }
 
-function legalOutlineHint(p: BookProject): string {
+function legalOutlineHint(p: BookProject, partCount: number): string {
   const legal = getField(p.fieldId).legal
   if (!legal) return ''
   const lines = legal.outlineTemplate.map((t, i) => {
     const head = t.kind === 'prologue' ? '프롤로그' : t.kind === 'epilogue' ? '에필로그' : `PART ${i}`
     return `- ${head}: ${t.title}${t.sections.length ? ` (절: ${t.sections.join(' / ')})` : ''}`
   })
-  return `\n아래 법률 분야 목차 뼈대를 기본으로 삼으세요. 제목 표현은 주제에 맞게 다듬어도 되지만 구조와 순서는 유지합니다.\n${lines.join('\n')}\n`
+  const guide =
+    partCount <= 5
+      ? '아래 법률 분야 목차 뼈대를 기본으로 삼으세요. 제목 표현은 주제에 맞게 다듬어도 되지만 구조와 순서는 유지합니다.'
+      : `아래 법률 분야 뼈대의 순서를 기본으로 삼고, PART ${partCount}개에 맞게 각 주제를 '기본 → 실전 사례 → 심화 쟁점 → 체크리스트'로 나누어 늘리세요. 뼈대의 주제가 빠지지 않게 하고, 구조와 순서는 유지합니다.`
+  return `\n${guide}\n${lines.join('\n')}\n`
 }
 
 const TONE_TEXT = (p: BookProject) =>
@@ -487,18 +493,22 @@ export async function aiResearch(p: BookProject, topic: TopicIdea, s: AiSettings
 
 /* ---------------- 3단계 ---------------- */
 export function outlineTask(p: BookProject, topic: TopicIdea): AiTask<Chapter[]> {
+  const scale = scaleDef(p.bookScale)
+  const [smin, smax] = scale.sections
   const prompt = `${projectBrief(p)}
 주제: ${topic.title}
 자료 조사 인사이트: ${p.research.report?.insight ?? ''}
 ${materialBlock(p, 3000)}
-이 책의 목차를 만들어 주세요. 프롤로그 1개 + PART 5개 + 에필로그 1개.
-${legalOutlineHint(p)}각 PART는 2~3개의 절을 갖고, 배지는 "공감","내 경험","반전","실전","데이터" 중 1~2개를 고르세요.
+이 책의 목차를 만들어 주세요. 규모: ${scale.label} — 프롤로그 1개 + PART ${scale.parts}개 + 에필로그 1개(총 ${scale.parts + 2}장, ${scale.pages} 분량).
+${legalOutlineHint(p, scale.parts)}각 PART는 ${smin}~${smax}개의 절을 갖고, 배지는 "공감","내 경험","반전","실전","데이터" 중 1~2개를 고르세요.
+장이 많으므로 summary는 1~2문장으로 짧게, 절 제목은 10~16자로 씁니다. PART끼리 같은 이야기를 반복하지 말고, 앞 PART에서 세운 것을 다음 PART가 이어받게 구성하세요.
 
 JSON만 출력:
-{"chapters":[{"kind":"prologue|part|epilogue","title":"...","badges":["공감"],"summary":"이 장의 핵심 내용 1~2문장","change":"→ 변화 포인트 한 문장","sections":["절 제목","절 제목"]}]}`
+{"chapters":[{"kind":"prologue|part|epilogue","title":"...","badges":["공감"],"summary":"이 장의 핵심 내용 1~2문장","change":"→ 변화 포인트 한 문장","sections":["절 제목","절 제목","절 제목"]}]}
+chapters 배열은 정확히 ${scale.parts + 2}개(프롤로그 1 + PART ${scale.parts} + 에필로그 1)를 채우세요.`
   return {
-    label: '3단계 · 목차',
-    hint: '프롤로그 + PART 5개 + 에필로그와 각 장의 절 구성을 받습니다.',
+    label: `3단계 · 목차 (${scale.label} ${scale.parts + 2}장)`,
+    hint: `프롤로그 + PART ${scale.parts}개 + 에필로그와 각 장의 절 구성을 받습니다.`,
     system: systemFor(p),
     prompt,
     json: true,
@@ -532,13 +542,15 @@ export async function aiOutline(p: BookProject, topic: TopicIdea, s: AiSettings)
 /* ---------------- 4단계 ---------------- */
 /** 4-2 장별 개요: 장마다 불릿 6~8개. 한 번 호출로 모든 장의 개요를 받는다(출력이 짧다). */
 export function briefsTask(p: BookProject, chapters: Chapter[]): AiTask<Record<string, string[]>> {
+  const lo = p.bookScale === 'practical' ? 6 : 8
+  const hi = p.bookScale === 'practical' ? 8 : 10
   const list = chapters
     .map((c) => `- id:${c.id} | ${kindLabel(c)} | ${c.title} | 핵심: ${c.summary} | 절: ${c.sections.map((x) => x.title).join(' / ') || '(없음)'}`)
     .join('\n')
   const prompt = `${projectBrief(p)}
 ${materialBlock(p, 2500)}
 아래 장들의 '장별 개요'를 만들어 주세요. 개요는 본문을 쓰기 전 설계도입니다.
-- 장마다 불릿 6~8개. 각 불릿은 이 장에서 실제로 다룰 내용 한 가지(주장·사례·방법·체크 포인트)를 한 문장으로.
+- 장마다 불릿 ${lo}~${hi}개. 각 불릿은 이 장에서 실제로 다룰 내용 한 가지(주장·사례·방법·체크 포인트)를 한 문장으로.
 - 절이 있으면 절 순서를 따라 불릿을 배치합니다.
 - 장끼리 같은 사례·같은 조언이 겹치지 않게 나눕니다.
 
@@ -548,7 +560,7 @@ ${list}
 JSON만 출력: {"chapters":[{"id":"...","bullets":["...","..."]}]}`
   return {
     label: `4단계 · 장별 개요 (${chapters.length}장)`,
-    hint: '장마다 불릿 6~8개짜리 설계도를 받습니다.',
+    hint: `장마다 불릿 ${lo}~${hi}개짜리 설계도를 받습니다.`,
     system: systemFor(p),
     prompt,
     json: true,
@@ -557,7 +569,7 @@ JSON만 출력: {"chapters":[{"id":"...","bullets":["...","..."]}]}`
       const map: Record<string, string[]> = {}
       for (const c of data.chapters ?? []) {
         if (c && typeof c.id === 'string' && Array.isArray(c.bullets)) {
-          map[c.id] = c.bullets.map((b) => String(b).trim()).filter(Boolean).slice(0, 8)
+          map[c.id] = c.bullets.map((b) => String(b).trim()).filter(Boolean).slice(0, hi)
         }
       }
       if (!Object.keys(map).length) throw emptyError('장별 개요')
@@ -577,7 +589,8 @@ export async function aiBriefs(p: BookProject, chapters: Chapter[], s: AiSetting
 export function chapterTask(p: BookProject, chapter: Chapter): AiTask<string> {
   const sections = chapter.sections.length ? chapter.sections.map((x) => x.title) : [chapter.title]
   const single = !chapter.sections.length
-  const perSection = Math.round(p.targetChars / sections.length / 100) * 100
+  const target = chapterTargetChars(p.targetChars, chapter.kind)
+  const perSection = Math.round(target / sections.length / 100) * 100
   const brief = chapter.brief?.length ? chapter.brief.map((b) => `- ${b}`).join('\n') : '(개요 없음 — 핵심 내용과 절 구성을 따르세요)'
   const digest = previousDigest(p, chapter)
   const prompt = `${projectBrief(p)}
@@ -591,7 +604,8 @@ ${brief}
 절 구성: ${single ? '(절 구분 없음 — 장 전체를 자연스러운 소제목 없이)' : sections.join(' / ')}
 ${digest ? `\n앞 장에서 이미 다룬 내용(같은 사례·같은 조언을 반복하지 마세요):\n${digest}\n` : ''}
 조건:
-- 전체 분량: 약 ${p.targetChars.toLocaleString('ko-KR')}자(공백 포함).${single ? '' : ` 절마다 약 ${perSection.toLocaleString('ko-KR')}자씩.`}
+- 전체 분량: 약 ${target.toLocaleString('ko-KR')}자(공백 제외).${single ? '' : ` 절마다 약 ${perSection.toLocaleString('ko-KR')}자씩.`}
+- 분량이 많으므로 절마다 소제목을 붙이고, 한 절이 끝나면 문단을 바꾸어 호흡을 조절합니다.
 - 개요의 불릿을 빠짐없이 구체적으로 풉니다.
 - 문체: ${TONE_TEXT(p)} (이 책에서 고른 문체가 저자 기본 어조보다 우선)
 - 문단은 4~6문장. 구체적인 장면·숫자·행동을 씁니다.
@@ -621,8 +635,9 @@ export interface SectionProgress {
 
 /**
  * 4-3 본문: 절 단위로 나눠 호출하고 이어 붙인다(내 API 키 모드).
- * 장 목표 분량(4,000~6,000자)을 절 수로 나눠 절마다 요구하고, 앞 절 끝부분과 앞 장 요약을 넘겨 흐름을 잇고 반복을 줄인다.
- * 한 절이라도 실패하면 장 전체를 실패로 돌린다(부분 원고를 섞지 않음).
+ * 장 목표 분량(4,000~10,000자)을 절 수로 나눠 절마다 요구하고, 한 조각이 3,500자를 넘으면 절을 다시 나누어 부른다.
+ * 앞 조각 끝부분과 앞 장 요약을 넘겨 흐름을 잇고 반복을 줄인다.
+ * 한 조각이라도 실패하면 장 전체를 실패로 돌린다(부분 원고를 섞지 않음).
  */
 export async function aiWriteChapter(
   p: BookProject,
@@ -632,16 +647,30 @@ export async function aiWriteChapter(
 ): Promise<AiResult> {
   const sections = chapter.sections.length ? chapter.sections.map((x) => x.title) : [chapter.title]
   const single = !chapter.sections.length
-  const perSection = Math.round(p.targetChars / sections.length / 100) * 100
+  const target = chapterTargetChars(p.targetChars, chapter.kind)
+  // 절이 길어 한 번에 받기 어려우면(장별 8,000·10,000자) 절을 몇 조각으로 나눠 부른다
+  const rawPer = target / sections.length
+  const chunks = Math.max(1, Math.ceil(rawPer / MAX_CHARS_PER_CALL))
+  const perChunk = Math.round(rawPer / chunks / 100) * 100
+  const total = sections.length * chunks
   const brief = chapter.brief?.length ? chapter.brief.map((b) => `- ${b}`).join('\n') : '(개요 없음 — 핵심 내용과 절 구성을 따르세요)'
   const digest = previousDigest(p, chapter)
-  const parts: string[] = []
+  const pieces: string[][] = sections.map(() => [])
   let truncated = false
+  let prevTail = ''
+  let step = 0
 
-  for (let i = 0; i < sections.length; i++) {
-    onSection?.({ index: i, total: sections.length, title: sections[i] })
-    const prevTail = parts.length ? parts[parts.length - 1].slice(-900) : ''
-    const prompt = `${projectBrief(p)}
+  for (let si = 0; si < sections.length; si++) {
+    for (let ci = 0; ci < chunks; ci++) {
+      const label = chunks > 1 ? `${sections[si]} (${ci + 1}/${chunks})` : sections[si]
+      onSection?.({ index: step++, total, title: label })
+      const where = single
+        ? chunks > 1
+          ? `장 전체를 ${chunks}개로 나눠 쓰는 중 ${ci + 1}번째 부분`
+          : '장 전체'
+        : `${si + 1}/${sections.length}번째 절 「${sections[si]}」${chunks > 1 ? ` 중 ${ci + 1}/${chunks}번째 부분` : ''}`
+      const last = si === sections.length - 1 && ci === chunks - 1
+      const prompt = `${projectBrief(p)}
 ${materialBlock(p, 1500)}${manuscriptBlock(p, 1200)}
 책의 한 장을 절 단위로 쓰고 있습니다.
 장 제목: ${chapter.title} (${kindLabel(chapter)})
@@ -650,20 +679,25 @@ ${materialBlock(p, 1500)}${manuscriptBlock(p, 1200)}
 장 전체 개요(확정본):
 ${brief}
 절 구성: ${sections.join(' / ')}
-${digest ? `\n앞 장에서 이미 다룬 내용(같은 사례·같은 조언을 반복하지 마세요):\n${digest}\n` : ''}${prevTail ? `\n바로 앞 절의 끝부분(자연스럽게 이어 쓰세요):\n…${prevTail}\n` : ''}
-이번에 쓸 부분: ${single ? '장 전체' : `${i + 1}/${sections.length}번째 절 「${sections[i]}」`}
+${digest ? `\n앞 장에서 이미 다룬 내용(같은 사례·같은 조언을 반복하지 마세요):\n${digest}\n` : ''}${prevTail ? `\n바로 앞 부분의 끝(자연스럽게 이어 쓰세요):\n…${prevTail}\n` : ''}
+이번에 쓸 부분: ${where}
 
 조건:
-- 분량: 약 ${perSection.toLocaleString('ko-KR')}자(공백 포함). 개요 중 이 절에 해당하는 불릿을 빠짐없이 구체적으로 풉니다.
+- 분량: 약 ${perChunk.toLocaleString('ko-KR')}자(공백 제외). 개요 중 이 부분에 해당하는 불릿을 빠짐없이 구체적으로 풉니다.
 - 문체: ${TONE_TEXT(p)} (이 책에서 고른 문체가 저자 기본 어조보다 우선)
 - 문단은 4~6문장. 구체적인 장면·숫자·행동을 씁니다.
-${i === sections.length - 1 ? '- 이 장의 마지막 부분이므로 "이번 주에 해볼 것" 목록 3개로 마무리합니다.\n' : ''}- 마크다운 본문만 출력합니다. 장 제목(#)과 절 제목(##)은 쓰지 않습니다(앱이 붙입니다).`
-    const r = await callAiFull(s, systemFor(p), prompt)
-    if (r.truncated) truncated = true
-    parts.push(r.text.trim().replace(/^#{1,3}\s.*\n+/, ''))
+${ci > 0 ? '- 앞 부분에서 이어진 곳부터 시작하고, 이미 쓴 내용을 되풀이하지 않습니다.\n' : ''}${last ? '- 이 장의 마지막 부분이므로 "이번 주에 해볼 것" 목록 3개로 마무리합니다.\n' : ''}- 마크다운 본문만 출력합니다. 장 제목(#)과 절 제목(##)은 쓰지 않습니다(앱이 붙입니다).`
+      const r = await callAiFull(s, systemFor(p), prompt)
+      if (r.truncated) truncated = true
+      const text = r.text.trim().replace(/^#{1,3}\s.*\n+/, '')
+      pieces[si].push(text)
+      prevTail = text.slice(-900)
+    }
   }
 
-  const joined = single ? parts[0] : sections.map((t, i) => `## ${t}\n\n${parts[i]}`).join('\n\n')
+  const joined = single
+    ? pieces[0].join('\n\n')
+    : sections.map((t, i) => `## ${t}\n\n${pieces[i].join('\n\n')}`).join('\n\n')
   // 판례·조문 인용에 [근거 확인 필요]를 빠짐없이(AI가 빠뜨려도 로컬에서 붙인다)
   return { text: markCitations(joined), truncated }
 }

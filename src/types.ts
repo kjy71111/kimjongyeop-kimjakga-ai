@@ -233,7 +233,12 @@ export interface AuthorProfile {
 export type AuthorOverride = Partial<Omit<AuthorProfile, 'id' | 'updatedAt'>>
 
 export type TopicCount = 10 | 18 | 24
-export type TargetChars = 4000 | 5000 | 6000
+
+/** 장별 목표 분량(공백 제외 글자 수) */
+export type TargetChars = 4000 | 5000 | 6000 | 8000 | 10000
+
+/** 책 규모 — 3단계에서 고른다. PART 수와 장마다 붙는 절 수가 달라진다. */
+export type BookScale = 'practical' | 'standard' | 'expert'
 
 export interface BookProject {
   id: string
@@ -279,6 +284,8 @@ export interface BookProject {
   authorId: string | null
   authorOverride: AuthorOverride
   topicCount: TopicCount
+  /** 책 규모(실용 전자책·표준 단행본·전문서) */
+  bookScale: BookScale
   /** 장별 목표 분량 */
   targetChars: TargetChars
 }
