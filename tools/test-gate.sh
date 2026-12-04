@@ -57,6 +57,25 @@ code -b /tmp/kg-admin.txt -X POST -H 'Content-Type: application/json' -d "{\"act
 sleep 0.3
 chk "다시 사용하면 앱 열림" 200 "$(code -b /tmp/kg-sess.txt "$B/")"
 
+# ---------- 캐시 기본값(5분)에서도 방금 발급한 코드가 바로 열리는지 ----------
+kill $SRV 2>/dev/null
+sleep 0.4
+PORT2=8096
+B2="http://localhost:$PORT2"
+LOCAL_DB=1 LOCAL_DB_PATH=$DB GATE=on PORT=$PORT2 \
+  SESSION_SECRET=0123456789abcdef0123456789abcdef0123456789abcdef \
+  ADMIN_PASSWORD=TestAdminPassword1234 \
+  node tools/dev-gate-server.mjs > /tmp/kg-test2.log 2>&1 &
+SRV2=$!
+trap 'kill $SRV 2>/dev/null; kill $SRV2 2>/dev/null' EXIT
+sleep 1.5
+# 캐시를 먼저 데운다(코드가 아직 없을 때 한 번 읽게 함)
+code "$B2/welcome.html" > /dev/null
+curl -s -c /tmp/kg-admin2.txt -X POST -H 'Content-Type: application/json' -d '{"action":"login","password":"TestAdminPassword1234"}' "$B2/api/admin" > /dev/null
+NEWC=$(curl -s -b /tmp/kg-admin2.txt -X POST -H 'Content-Type: application/json' -d '{"action":"create","count":1,"name":"새 코드","days":30}' "$B2/api/admin" | python3 -c 'import json,sys;print(json.load(sys.stdin)["made"][0])')
+curl -s -c /tmp/kg-sess2.txt -X POST -H 'Content-Type: application/json' -d "{\"action\":\"redeem\",\"code\":\"$NEWC\"}" "$B2/api/session" > /dev/null
+chk "캐시가 남아 있어도 새 코드는 바로 열림 ($NEWC)" 200 "$(code -b /tmp/kg-sess2.txt "$B2/")"
+
 echo
 echo "통과 $pass · 실패 $fail"
 [ "$fail" = "0" ]

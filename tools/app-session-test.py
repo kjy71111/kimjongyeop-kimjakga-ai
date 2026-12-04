@@ -39,6 +39,16 @@ try:
     from playwright.sync_api import sync_playwright
     with sync_playwright() as p:
         b = p.chromium.launch()
+        # 다른 사이트로 튕기는 next 값이 막히는지 (gate.html?next=//example.com)
+        ctx = b.new_context(viewport={"width": 1200, "height": 800})
+        pg = ctx.new_page()
+        pg.goto(BASE + "/gate.html?next=//example.com", wait_until="load", timeout=30000)
+        pg.fill("#code", code)
+        pg.click("#btn")
+        pg.wait_for_timeout(3000)
+        ok = pg.url.startswith(BASE + "/")
+        print("open-redirect guard:", "OK" if ok else "FAIL", pg.url)
+        ctx.close()
         for name, w, h in [("app-1440", 1440, 1000), ("app-390", 390, 844)]:
             ctx = b.new_context(viewport={"width": w, "height": h})
             pg = ctx.new_page()

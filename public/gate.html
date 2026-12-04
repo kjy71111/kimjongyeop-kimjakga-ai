@@ -50,7 +50,9 @@ hr{border:0;border-top:1px solid var(--line);margin:18px 0}
   </div>
 </div>
 <script>
-var q=new URLSearchParams(location.search),next=q.get('next')||'/';
+var q=new URLSearchParams(location.search),raw=q.get('next')||'/';
+// '/'로 시작하되 '//'(다른 사이트)와 '\\'는 막는다
+var next=/^\/(?!\/|\\)/.test(raw)?raw:'/';
 document.getElementById('f').addEventListener('submit',async function(e){
   e.preventDefault();
   var inp=document.getElementById('code'),btn=document.getElementById('btn'),msg=document.getElementById('msg');
@@ -60,7 +62,7 @@ document.getElementById('f').addEventListener('submit',async function(e){
   try{
     var r=await fetch('/api/session',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'redeem',code:code})});
     var j=await r.json();
-    if(j.ok){msg.className='msg ok';msg.textContent='확인되었습니다. 작성 화면으로 들어갑니다…';location.replace(next.startsWith('/')?next:'/');return}
+    if(j.ok){msg.className='msg ok';msg.textContent='확인되었습니다. 작성 화면으로 들어갑니다…';location.replace(next);return}
     msg.className='msg bad';msg.textContent=j.msg||'코드를 확인하지 못했습니다.';
   }catch(err){msg.className='msg bad';msg.textContent='서버에 연결하지 못했습니다. 잠시 뒤 다시 시도해 주세요.'}
   btn.disabled=false;btn.textContent='입장하기';
