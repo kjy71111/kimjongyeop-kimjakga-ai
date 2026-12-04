@@ -6,7 +6,7 @@ cd "$(dirname "$0")/.."
 export PATH=/workspace/.tooling/node/bin:$PATH
 DB=/tmp/kg-test-db.json
 rm -f "$DB" /tmp/kg-admin.txt /tmp/kg-sess.txt
-PORT=8099
+PORT=${KG_TEST_PORT:-8099}
 LOCAL_DB=1 LOCAL_DB_PATH="$DB" GATE=on GATE_CACHE_MS=0 PORT=$PORT \
   SESSION_SECRET=0123456789abcdef0123456789abcdef0123456789abcdef \
   ADMIN_PASSWORD=TestAdminPassword1234 \
