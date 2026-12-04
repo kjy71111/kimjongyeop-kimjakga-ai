@@ -142,7 +142,7 @@ export function Sidebar({
         <div className="mt-2.5 flex items-center justify-between gap-2 text-[10.5px] text-paper/55">
           <span>
             전용 코드 <b className="tracking-[0.06em] text-gold-line">{session.code}</b>
-            {session.until > 0 && <span className="ml-1">{new Date(session.until).toLocaleDateString('ko-KR')}까지</span>}
+            <span className="ml-1">{session.expires > 0 ? `${new Date(session.expires).toLocaleDateString('ko-KR')}까지` : '기간 무제한'}</span>
           </span>
           <button type="button" onClick={() => void end()} className="shrink-0 underline decoration-paper/30 underline-offset-2 hover:text-gold-line">
             로그아웃

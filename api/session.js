@@ -17,7 +17,7 @@ export default async function handler(req, res) {
       const c = db.codes[p.c]
       const bad = codeProblem(c)
       if (bad) return res.status(403).json({ ok: false, msg: bad })
-      return res.json({ ok: true, code: p.c, name: (c && c.name) || '', until: p.exp })
+      return res.json({ ok: true, code: p.c, name: (c && c.name) || '', until: p.exp, expires: Number((c && c.expires) || 0) })
     }
 
     if (req.method !== 'POST') return res.status(405).json({ ok: false })
