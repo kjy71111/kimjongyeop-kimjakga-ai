@@ -29,3 +29,6 @@ scripts/
 # 화면 점검 스크린샷
 tools/shots/
 shots/
+
+# 구독 웹 연동 검증 스크린샷
+shots-webmode/

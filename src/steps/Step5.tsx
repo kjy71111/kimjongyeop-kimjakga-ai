@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Spin, Toggle, Markdown, Badge, ProgressBar } from '../components/ui'
 import { WebJobList } from '../components/WebAssist'
 import { polishChapters, generateOutline } from '../engine/demo'
-import { aiPolishChapter, isAiReady, isWebMode, polishTask } from '../engine/ai'
+import { aiPolishChapter, AiError, isAiReady, isWebMode, polishTask } from '../engine/ai'
 import { countChars } from '../lib/text'
 import { useStore } from '../store'
 import { StyleCheck } from '../components/StyleCheck'
@@ -167,6 +167,11 @@ export function Step5() {
                     onApply: (body: string) => {
                       const before = countChars(c.body)
                       const afterChars = countChars(body)
+                      if (afterChars < 200) {
+                        throw new AiError(
+                          `붙여넣은 글이 너무 짧아요(${afterChars.toLocaleString('ko-KR')}자). AI 답변 전체를 복사했는지 확인하고 다시 붙여넣어 주세요.`,
+                        )
+                      }
                       patch((prev) => ({
                         chapters: prev.chapters.map((x) => (x.id === c.id ? { ...x, body, words: afterChars } : x)),
                         polish: { ...prev.polish, appliedAt: Date.now() },

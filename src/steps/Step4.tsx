@@ -3,7 +3,7 @@ import { ProgressBar, Spin, Badge, Markdown } from '../components/ui'
 import { FileAttach } from '../components/FileAttach'
 import { WebAssist, WebJobList } from '../components/WebAssist'
 import { generateBrief, writeChapter } from '../engine/demo'
-import { aiBriefs, aiWriteChapter, briefsTask, chapterTask, isAiReady, isWebMode, type AiTask, type SectionProgress } from '../engine/ai'
+import { aiBriefs, aiWriteChapter, AiError, briefsTask, chapterTask, isAiReady, isWebMode, type AiTask, type SectionProgress } from '../engine/ai'
 import { effectiveAuthor, toList } from '../lib/authors'
 import { countChars } from '../lib/text'
 import { materialStats } from '../lib/material'
@@ -515,7 +515,13 @@ export function Step4() {
       task: chapterTask(p, c),
       done: c.body.trim() ? `${c.words.toLocaleString('ko-KR')}자` : undefined,
       onApply: (body: string) => {
-        applyDelta(c.id, { body, words: countChars(body), gen: 'ai' as const, error: undefined, truncated: false })
+        const chars = countChars(body)
+        if (chars < 200) {
+          throw new AiError(
+            `붙여넣은 글이 너무 짧아요(${chars.toLocaleString('ko-KR')}자). AI가 “요청을 이해하지 못했습니다” 같은 답을 보낸 것은 아닌지 확인하고, 본문 전체를 다시 붙여넣어 주세요.`,
+          )
+        }
+        applyDelta(c.id, { body, words: chars, gen: 'ai' as const, error: undefined, truncated: false })
         return '본문을 넣었어요. 다음 장으로 이어가세요.'
       },
     }))
