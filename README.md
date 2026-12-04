@@ -43,6 +43,7 @@
 | `/welcome.html` | 소개·8단계·7개 대주제 42개 분야·사용 신청서·코드 입력 | 누구나 |
 | `/gate.html` | 전용 코드 입력 | 누구나 |
 | `/admin.html` | 관리자(비밀번호 로그인) — 신청 승인/보류/삭제, 코드 발급·중지·삭제·기록 | 누구나(비밀번호 필요) |
+| `/guide.html` | 사용설명서(8단계·AI 연결 3가지·FAQ·문제 해결) + PDF 내려받기 | 누구나 |
 | `/` | 작성 화면(Vite 앱) | 전용 코드 세션만 |
 
 - 잠금은 `middleware.js`가 맡습니다. 서명된 세션 쿠키(`kg_s`, HMAC-SHA256)가 없거나, 코드가 중지·만료면 `/`와 `/assets/*`를 내주지 않고 `/welcome.html`·`/gate.html`로 보냅니다.
@@ -71,6 +72,7 @@ api/admin.js         관리자(로그인·신청·코드·기록)
 public/welcome.html  첫 화면(정적)
 public/gate.html     코드 입력
 public/admin.html    관리자 화면
+public/guide.html    사용설명서(공개) — 화면 캡처는 public/guide/, PDF는 public/downloads/
 src/lib/session.ts   앱 쪽 세션 확인
 src/session.tsx      작성 화면을 세션 안에서만 연다
 tools/               로컬 시험 서버·시험 스크립트·화면 캡처

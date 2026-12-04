@@ -96,7 +96,7 @@ http
         res.end(await mw.text())
         return
       }
-      const ok = await serveStatic(res, url.pathname)
+      const ok = await serveStatic(res, decodeURIComponent(url.pathname))
       if (!ok) {
         res.statusCode = 404
         res.end('not found')
