@@ -51,6 +51,8 @@ img{max-width:100%}
 .btn-ghost{background:var(--warm);color:var(--ink)}
 .hero .meta{margin-top:22px;padding-top:14px;border-top:1px solid rgba(201,169,110,.28);display:flex;flex-wrap:wrap;gap:8px}
 .hero .meta span{font-size:11.5px;color:rgba(246,243,236,.9);border:1px solid rgba(201,169,110,.4);border-radius:6px;padding:4px 9px;font-family:'Noto Serif KR',serif}
+.hero .pilotline{margin:14px 0 0;font-size:12px;line-height:1.7;color:rgba(246,243,236,.72)}
+.hero .pilotline:before{content:"· ";color:var(--goldline)}
 /* 섹션 */
 section.block{padding:38px 0 6px}
 .h2{display:flex;align-items:center;gap:12px;margin:0 0 4px}
@@ -116,9 +118,6 @@ label.f textarea{min-height:76px;resize:vertical}
 .codebox{display:flex;gap:8px;margin-top:6px}
 .codebox input{flex:1;min-width:0;padding:12px;font:inherit;font-size:16px;letter-spacing:.18em;text-align:center;text-transform:uppercase;border:1px solid var(--line);border-radius:8px;background:#fff;outline:none;font-weight:700}
 .codebox input:focus{border-color:var(--gold);box-shadow:0 0 0 4px rgba(154,119,66,.14)}
-.idx{background:var(--tint);border:1px dashed rgba(201,169,110,.6);border-radius:12px;padding:15px}
-.idx ol{margin:8px 0 0;padding-left:18px;font-size:12.5px;line-height:1.85;color:var(--soft)}
-.idx li::marker{color:var(--gold);font-weight:700}
 /* 연계 사이트 */
 .sites{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
 @media(max-width:860px){.sites{grid-template-columns:repeat(2,1fr)}}
@@ -139,10 +138,9 @@ footer p{margin:0;font-size:11.5px;color:var(--mute);line-height:1.9}
   <nav>
     <a class="hide" href="#steps">8단계</a>
     <a class="hide" href="#fields">분야</a>
-    <a class="hide" href="#apply">사용 신청</a>
+    <a class="hide" href="#apply">이용 안내</a>
     <a class="gd" href="/guide.html">사용설명서</a>
-    <a href="#gate">전용 코드</a>
-    <a class="cta" href="#apply">사용 신청하기</a>
+    <a class="cta" href="/gate.html">전용 코드로 시작하기</a>
   </nav>
 </div></div>
 
@@ -152,10 +150,10 @@ footer p{margin:0;font-size:11.5px;color:var(--mute);line-height:1.9}
     <h1>내 실무와 강의를,<br /><u>한 권의 책으로</u></h1>
     <p class="lead">주제 기획부터 근거 정리, 목차 설계, 초고, 퇴고, 표지와 조판까지. 여덟 단계를 차례로 밟으면 판매할 수 있는 전자책 파일이 나옵니다.</p>
     <div class="btns">
-      <a class="btn btn-gold" href="#apply">사용 신청하기</a>
-      <a class="btn btn-line" href="#gate">전용 코드 입력해서 시작하기 →</a>
+      <a class="btn btn-gold" href="/gate.html">전용 코드로 시작하기</a>
       <a class="btn btn-line" href="/guide.html">사용설명서 보기</a>
     </div>
+    <p class="pilotline">현재 지인 및 강의 수강생 대상 시범 운영(승인제) 중입니다.</p>
     <div class="meta"><span>API 키 없이도 끝까지</span><span>PDF · MD · HTML 내려받기</span><span>휴대폰에서도</span></div>
     <div class="sess" id="sess">
       <b>이미 코드를 받으셨나요?</b> <span id="sessWho"></span>
@@ -206,28 +204,21 @@ footer p{margin:0;font-size:11.5px;color:var(--mute);line-height:1.9}
   </section>
 
   <section class="block" id="apply">
-    <div class="h2"><h2>사용 신청</h2><i></i></div>
-    <p class="sub">작성 화면은 승인받은 <b>전용 코드</b>로 들어갑니다. 아래에 신청을 남겨 주시면 확인한 뒤 코드를 보내 드립니다. (첫 화면은 코드 없이도 볼 수 있습니다.)</p>
+    <div class="h2"><h2>이용 안내</h2><i></i></div>
+    <p class="sub">작성 화면은 승인받은 <b>전용 코드</b>로 들어갑니다. 첫 화면은 코드 없이도 볼 수 있습니다.</p>
     <div class="pilot" role="note">
       <b>현재 지인 및 강의 수강생 대상 시범 운영(승인제) 중입니다.</b>
-      <span>일반 신청은 정식 공개 시 순차 안내드리겠습니다.</span>
+      <span>일반 사용 신청은 받지 않습니다. 정식 공개 시 이 화면에서 순차 안내드리겠습니다.</span>
     </div>
     <div class="apply">
       <div class="card">
-        <h3>사용 신청서</h3>
-        <p class="h">확인 후 순서대로 전용 코드를 보내 드립니다. 시범 운영 기간에는 지인·강의 수강생 신청을 먼저 살펴봅니다.</p>
-        <form id="applyForm" novalidate>
-          <div class="row2">
-            <label class="f">이름 <input name="name" placeholder="홍길동" autocomplete="name" maxlength="30" required /></label>
-            <label class="f">연락처 <input name="phone" placeholder="010-1234-5678" inputmode="tel" autocomplete="tel" maxlength="14" /></label>
-          </div>
-          <label class="f">이메일 <input name="email" placeholder="you@example.com" inputmode="email" autocomplete="email" maxlength="120" /></label>
-          <label class="f">소속·직업 (선택) <input name="job" placeholder="예: 변호사, 강사, 소상공인" maxlength="60" /></label>
-          <label class="f">어떤 책을 쓰실 건가요? (선택) <textarea name="purpose" placeholder="예: 형사 첫 상담 때 놓치는 것을 정리한 실무서를 쓰고 싶습니다." maxlength="800"></textarea></label>
-          <button class="btn btn-navy" type="submit" id="applyBtn" style="width:100%">사용 신청 보내기</button>
-          <p class="form-msg" id="applyMsg"></p>
-          <p class="fine">이름·연락처·이메일·사용 목적은 승인과 안내 연락 목적으로만 씁니다. 다른 곳에 넘기지 않습니다.</p>
-        </form>
+        <h3>전용 코드로 시작하기</h3>
+        <p class="h">전용 코드를 받으신 분은 바로 시작하실 수 있습니다.</p>
+        <a class="btn btn-navy" style="width:100%" href="/gate.html">전용 코드로 시작하기 →</a>
+        <p class="fine">코드는 대소문자를 가리지 않습니다. 기간이 끝났거나 사용이 중지된 코드는 들어갈 수 없습니다.</p>
+        <hr style="border:0;border-top:1px solid var(--line);margin:16px 0 12px" />
+        <b style="font-size:13px;color:var(--navy)">강의 수강 및 이용 문의</b>
+        <p class="fine" style="margin-top:4px">전용 코드 발급과 강의 안내는 아래 메일로 문의해 주십시오.<br /><a href="mailto:kjy7111@gmail.com" style="color:var(--gold);font-weight:700">kjy7111@gmail.com</a></p>
       </div>
       <div>
         <div class="card" id="gate">
@@ -241,15 +232,6 @@ footer p{margin:0;font-size:11.5px;color:var(--mute);line-height:1.9}
             <p class="form-msg" id="codeMsg"></p>
           </form>
           <p class="fine">코드는 대소문자를 가리지 않습니다. 기간이 끝났거나 사용이 중지된 코드는 들어갈 수 없습니다.</p>
-        </div>
-        <div class="idx" style="margin-top:14px">
-          <b style="font-size:13px;color:var(--navy)">신청하고 나면</b>
-          <ol>
-            <li>신청 내용을 확인합니다 (보통 하루 안)</li>
-            <li>전용 코드와 사용 기간을 알려 드립니다</li>
-            <li>첫 화면의 <b>전용 코드 입력</b>에 넣으면 작성 화면이 열립니다</li>
-            <li>원고는 김종엽 변호사가 직접 검토한 흐름으로 완성됩니다</li>
-          </ol>
         </div>
       </div>
     </div>
@@ -282,21 +264,6 @@ footer p{margin:0;font-size:11.5px;color:var(--mute);line-height:1.9}
   fetch('/api/session',{headers:{'Accept':'application/json'}}).then(function(r){return r.ok?r.json():null}).then(function(j){
     if(j&&j.ok){var s=$('#sess');s.style.display='flex';$('#sessWho').textContent='코드 '+(j.code||'')+(j.until?' · '+new Date(j.until).toLocaleDateString('ko-KR')+'까지':'')+(j.name?' · '+j.name+' 님':'');}
   }).catch(function(){});
-
-  var af=$('#applyForm');
-  if(af)af.addEventListener('submit',async function(e){
-    e.preventDefault();
-    var d=new FormData(af),btn=$('#applyBtn'),msg=$('#applyMsg');
-    var p={name:d.get('name'),phone:d.get('phone'),email:d.get('email'),job:d.get('job'),purpose:d.get('purpose')};
-    if(!p.name||String(p.name).trim().length<2){msg.className='form-msg bad';msg.textContent='이름을 두 글자 이상 적어 주세요.';return}
-    if(!String(p.email||'').trim()&&!String(p.phone||'').trim()){msg.className='form-msg bad';msg.textContent='연락받을 이메일이나 휴대폰 번호를 하나는 적어 주세요.';return}
-    btn.disabled=true;btn.textContent='보내는 중…';msg.className='form-msg';msg.textContent='';
-    var j=await api('/api/apply',p);
-    btn.disabled=false;btn.textContent='사용 신청 보내기';
-    msg.className='form-msg '+(j.ok?'ok':'bad');
-    msg.textContent=j.msg||(j.ok?'신청이 접수되었습니다.':'보내지 못했습니다. 잠시 뒤 다시 시도해 주세요.');
-    if(j.ok)af.reset();
-  });
 
   var cf=$('#codeForm');
   if(cf)cf.addEventListener('submit',async function(e){
