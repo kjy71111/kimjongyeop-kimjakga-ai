@@ -4,7 +4,7 @@
 import { verify, getCookie, loadDB, S_COOKIE, codeProblem } from './lib/core.js'
 
 export const config = {
-  matcher: ['/((?!api/|welcome\\.html|gate\\.html|admin\\.html|guide\\.html|downloads/|guide/|favicon\\.svg|favicon\\.ico|robots\\.txt).*)'],
+  matcher: ['/((?!api/|welcome\\.html|gate\\.html|admin\\.html|guide\\.html|downloads/|guide/|favicon\\.svg|favicon\\.ico|robots\\.txt|site-stats\\.js).*)'],
   runtime: 'nodejs',
 }
 
@@ -13,7 +13,7 @@ let cache = { t: 0, codes: null }
 // (앱은 열 때마다 /api/session 으로 다시 확인하므로 여기 캐시는 느슨해도 된다.)
 const CACHE_MS = Number(process.env.GATE_CACHE_MS ?? 300000)
 
-const PUBLIC = ['/api/', '/welcome.html', '/gate.html', '/admin.html', '/guide.html', '/downloads/', '/guide/', '/favicon.svg', '/favicon.ico', '/robots.txt']
+const PUBLIC = ['/api/', '/welcome.html', '/gate.html', '/admin.html', '/guide.html', '/downloads/', '/guide/', '/favicon.svg', '/favicon.ico', '/robots.txt', '/site-stats.js']
 
 async function activeCodes(force = false) {
   if (!force && cache.codes && Date.now() - cache.t < CACHE_MS) return cache.codes
