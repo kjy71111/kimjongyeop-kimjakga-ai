@@ -29,6 +29,8 @@ button:disabled{background:#c9cdd6;cursor:not-allowed}
 .msg{margin:12px 0 0;font-size:13px;font-weight:700;min-height:20px}
 .ok{color:#2e7d4f}.bad{color:#9a3b2b}
 .fine{margin:14px 0 0;font-size:11.5px;color:var(--mute);line-height:1.7}
+.pilot{margin:0 0 16px;border:1px solid var(--goldline);border-radius:9px;background:var(--tint);padding:10px 12px;font-size:11.8px;line-height:1.65;color:#6b5220}
+.pilot b{color:#8a6520}
 a{color:#8a6520;text-underline-offset:2px}
 hr{border:0;border-top:1px solid var(--line);margin:18px 0}
 </style>
@@ -40,13 +42,14 @@ hr{border:0;border-top:1px solid var(--line);margin:18px 0}
     <p class="k">MEMBER CODE</p>
     <h1>전용 코드 입력</h1>
     <p class="h">발급받은 전용 코드를 넣으면 작성 화면이 열립니다.</p>
+    <p class="pilot">현재 지인 및 강의 수강생 대상 <b>시범 운영(승인제)</b> 중입니다. 일반 신청은 정식 공개 시 순차 안내드리겠습니다.</p>
     <form id="f" novalidate>
       <input id="code" name="code" placeholder="ABC123" autocomplete="off" spellcheck="false" aria-label="전용 코드" maxlength="20" autofocus />
       <button id="btn" type="submit">입장하기</button>
       <p class="msg" id="msg"></p>
     </form>
     <hr />
-    <p class="fine">코드가 없으시면 <a href="/welcome.html#apply">첫 화면에서 사용 신청</a>을 남겨 주세요. 확인 후 코드를 보내 드립니다.<br />기간이 끝났거나 사용이 중지된 코드는 들어갈 수 없습니다.</p>
+    <p class="fine">코드가 없으시면 <a href="/welcome.html#apply">첫 화면에서 사용 신청</a>을 남겨 주세요. 시범 운영 기간에는 지인·강의 수강생 신청을 먼저 살펴봅니다.<br />기간이 끝났거나 사용이 중지된 코드는 들어갈 수 없습니다.</p>
   </div>
 </div>
 <script>
