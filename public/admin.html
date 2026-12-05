@@ -85,6 +85,12 @@ a{color:var(--gold)}
 
   <div id="app" class="hidden">
     <section class="card">
+      <b>방문 · 내려받기 · 신청 현황</b>
+      <div data-site-stats="box" data-visit="off" style="margin-top:10px"></div>
+      <p class="note">방문은 브라우저마다 하루 한 번, PDF는 내려받기 단추를 누른 횟수입니다. 신청은 접수된 전체 건수입니다.</p>
+    </section>
+
+    <section class="card">
       <div class="stats" id="st"><div class="stat"><span>불러오는 중…</span></div></div>
     </section>
 
@@ -148,6 +154,7 @@ a{color:var(--gold)}
   }
   async function loadOv(){var j=await api({action:'overview'});if(j.ok)ov=j;drawOv()}
   function drawOv(){
+    if(window.SiteStats) window.SiteStats.renderExtra({'사용 신청': (ov.waiting||0)+(ov.approved||0)+(ov.held||0)});
     $('#st').innerHTML=
       '<div class="stat"><b>'+(ov.waiting||0)+'</b><span>승인 대기 신청</span></div>'+
       '<div class="stat"><b>'+(ov.approved||0)+'</b><span>승인한 신청</span></div>'+
@@ -343,5 +350,6 @@ a{color:var(--gold)}
   load();
 })();
 </script>
+<script src="/site-stats.js" data-site="kimjakga" data-kinds="pdf:사용설명서 PDF 다운로드"></script>
 </body>
 </html>
