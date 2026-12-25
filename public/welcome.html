@@ -264,7 +264,7 @@ footer p{margin:0;font-size:11.5px;color:var(--mute);line-height:1.9}
   var api=async function(url,body){var r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body||{})});try{return await r.json()}catch(e){return {ok:false,msg:'서버 응답을 읽지 못했습니다.'}}};
   // 이미 코드로 들어와 있으면 '작성 화면으로' 안내를 띄운다
   fetch('/api/session',{headers:{'Accept':'application/json'}}).then(function(r){return r.ok?r.json():null}).then(function(j){
-    if(j&&j.ok){var s=$('#sess');s.style.display='flex';$('#sessWho').textContent='코드 '+(j.code||'')+(j.until?' · '+new Date(j.until).toLocaleDateString('ko-KR')+'까지':'')+(j.name?' · '+j.name+' 님':'');}
+    if(j&&j.ok){var s=$('#sess');s.style.display='flex';$('#sessWho').textContent=(j.code==='__OWNER__'?'김종엽 변호사님 전용':('코드 '+(j.code||'')+(j.name?' · '+j.name+' 님':'')))+(j.until?' · '+new Date(j.until).toLocaleDateString('ko-KR')+'까지':'');}
   }).catch(function(){});
 
   var cf=$('#codeForm');
