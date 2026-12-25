@@ -7,7 +7,10 @@ export PATH=/workspace/.tooling/node/bin:$PATH
 DB=/tmp/kg-test-db.json
 rm -f "$DB" /tmp/kg-admin.txt /tmp/kg-sess.txt
 PORT=${KG_TEST_PORT:-8099}
-LOCAL_DB=1 LOCAL_DB_PATH="$DB" GATE=on GATE_CACHE_MS=0 PORT=$PORT \
+# 변호사님 전용 바로입장 시험용 키(시험할 때마다 새로 만든다. 실제 키가 아니다).
+OKEY=$(python3 -c 'import secrets;print(secrets.token_urlsafe(24))')
+OHASH=$(printf %s "$OKEY" | sha256sum | cut -d' ' -f1)
+LOCAL_DB=1 LOCAL_DB_PATH="$DB" GATE=on GATE_CACHE_MS=0 PORT=$PORT OWNER_KEY_HASH="$OHASH" \
   SESSION_SECRET=0123456789abcdef0123456789abcdef0123456789abcdef \
   ADMIN_PASSWORD=TestAdminPassword1234 \
   node tools/dev-gate-server.mjs > /tmp/kg-test.log 2>&1 &
@@ -47,6 +50,26 @@ chk "코드 있으면 앱 열림" 200 "$(code -b /tmp/kg-sess.txt "$B/")"
 SESS=$(curl -s -b /tmp/kg-sess.txt "$B/api/session")
 echo "$SESS" | grep -q '"ok":true' && chk "세션 확인" ok ok || chk "세션 확인" ok "$SESS"
 chk "코드 있으면 앱 자산 열림" 200 "$(code -b /tmp/kg-sess.txt "$B/assets/$ASSET")"
+
+# ---------- 변호사님 전용 바로입장(?key=) ----------
+chk "틀린 key는 그대로 첫 화면으로" 302 "$(code "$B/?key=wrong-key-value")"
+WRONGHDR=$(curl -s -D - -o /dev/null "$B/?key=wrong-key-value" | grep -ci 'set-cookie: kg_s=')
+chk "틀린 key는 쿠키를 주지 않음" 0 "$WRONGHDR"
+curl -s -D /tmp/kg-owner-hdr.txt -o /dev/null -c /tmp/kg-owner.txt "$B/?key=$OKEY"
+chk "맞는 key는 302" 302 "$(head -1 /tmp/kg-owner-hdr.txt | awk '{print $2}')"
+chk "맞는 key는 kg_s 쿠키 발급" 1 "$(grep -ci 'set-cookie: kg_s=' /tmp/kg-owner-hdr.txt)"
+LOC=$(grep -i '^location:' /tmp/kg-owner-hdr.txt | tr -d '\r' | awk '{print $2}')
+chk "key를 뗀 주소로 이동" "$B/" "$LOC"
+chk "전용 세션으로 앱 열림" 200 "$(code -b /tmp/kg-owner.txt "$B/")"
+chk "전용 세션으로 앱 자산 열림" 200 "$(code -b /tmp/kg-owner.txt "$B/assets/$ASSET")"
+OSESS=$(curl -s -b /tmp/kg-owner.txt "$B/api/session")
+echo "$OSESS" | grep -q '"ok":true' && echo "$OSESS" | grep -q '"code":"__OWNER__"' && chk "전용 세션 확인" ok ok || chk "전용 세션 확인" ok "$OSESS"
+echo "$OSESS" | grep -q '김종엽 변호사' && chk "전용 세션 이름" ok ok || chk "전용 세션 이름" ok "$OSESS"
+
+code -b /tmp/kg-admin.txt -X POST -H 'Content-Type: application/json' -d "{\"action\":\"update\",\"code\":\"$CODE\",\"active\":\"0\"}" "$B/api/admin" > /dev/null
+sleep 0.3
+chk "코드 중지 중에도 전용 세션은 앱 열림" 200 "$(code -b /tmp/kg-owner.txt "$B/")"
+chk "코드 중지 중에도 전용 세션 확인" 200 "$(code -b /tmp/kg-owner.txt "$B/api/session")"
 
 code -b /tmp/kg-admin.txt -X POST -H 'Content-Type: application/json' -d "{\"action\":\"update\",\"code\":\"$CODE\",\"active\":\"0\"}" "$B/api/admin" > /dev/null
 sleep 0.3

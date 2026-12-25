@@ -14,6 +14,7 @@ import {
   allow,
   ipOf,
   S_COOKIE,
+  OWNER_CODE,
   SESSION_DAYS,
   DAY,
   envMissing,
@@ -33,6 +34,8 @@ export default async function handler(req, res) {
         p = null
       }
       if (!p || p.k !== 's') return res.status(401).json({ ok: false, msg: '전용 코드 인증이 필요합니다.' })
+      // 변호사님 전용 세션은 코드 저장소를 보지 않고 바로 통과시킨다.
+      if (p.c === OWNER_CODE) return res.json({ ok: true, code: OWNER_CODE, name: '김종엽 변호사', until: p.exp, expires: 0 })
       const db = await loadDB()
       const c = db.codes[p.c]
       const bad = codeProblem(c)
